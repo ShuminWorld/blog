@@ -75,8 +75,8 @@ directories, because unrelated content changes may already exist.
 git add src/content/posts/{generated-file}.mdx public/images/{copied-image}
 ```
 
-Do not stage `.codex/`, `AGENTS.md`, `.claude/`, or unrelated content while
-creating a migration commit.
+Do not stage `.codex/`, `AGENTS.md`, or unrelated content while creating a
+migration commit.
 
 Use a Conventional Commit message:
 
@@ -88,8 +88,8 @@ feat: migrate WordPress post '{title}'
 - HTML to MDX conversion complete
 ```
 
-Do not include Claude-specific co-author trailers in Codex commits unless the
-user requests them.
+Do not include tool-specific co-author trailers in Codex commits unless the user
+requests them.
 
 ## Push And PR
 

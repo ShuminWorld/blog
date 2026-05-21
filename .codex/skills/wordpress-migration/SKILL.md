@@ -5,9 +5,9 @@ description: Migrate a single legacy WordPress post from the Synology NAS WordPr
 
 # WordPress Migration
 
-Use this skill to reproduce the old `.claude/agents/` WordPress migration
-pipeline in Codex. The Claude setup split the process into three sub-agents;
-Codex should treat them as three explicit workflow phases.
+Use this Codex skill to migrate legacy WordPress posts through three explicit
+workflow phases. Dedicated Codex subagents for those phases live in
+`.codex/agents/`.
 
 ## Workflow
 
@@ -28,9 +28,13 @@ Load only the file needed for the current phase:
 - `references/migration-pr.md`: use when applying converted files to the repo,
   validating, committing, pushing, and opening a PR.
 
-The original Claude prompts remain in `.claude/agents/*.md`. Prefer the Codex
-references above for day-to-day work; use `.claude/agents/*.md` only when checking
-source parity.
+## Codex Subagents
+
+Use these when the user explicitly asks for subagents or delegated agent work:
+
+- `wp_reader`: phase 1 extraction from WordPress into `/tmp/wp-migration/post.json`.
+- `content_processor`: phase 2 conversion into Astro MDX and public image assets.
+- `migration_pr`: phase 3 application, build validation, commit, push, and PR.
 
 ## Guardrails
 
