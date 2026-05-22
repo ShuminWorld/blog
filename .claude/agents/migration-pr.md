@@ -1,1 +1,0 @@
-../../.codex/skills/wordpress-migration/references/migration-pr.md

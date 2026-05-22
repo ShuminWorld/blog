@@ -4,9 +4,8 @@ This repository is Shumin's World, a personal technical blog built with Astro 6,
 MDX, Tailwind CSS v4, Pagefind search, Giscus comments, and Cloudflare deployment.
 
 Use this file as the first operational reference when working as a Codex agent.
-`CLAUDE.md`, `.claude/agents/*.md`, and `README.md` contain overlapping background
-context, but this file is the concise source for coding workflow and
-project-specific guardrails.
+`README.md` contains additional background context, but this file is the concise
+source for coding workflow and project-specific guardrails.
 
 ## Project Shape
 
@@ -114,16 +113,19 @@ Use the repo-local Codex skill at
 Synology NAS, migration, legacy posts, converting WordPress HTML to Astro MDX,
 or creating a migration PR.
 
-The older `.claude/agents/` directory documents the same workflow as three
-Claude sub-agents. Treat those files as source references, but prefer the Codex
-skill for operational guidance.
+The skill uses three Codex workflow references:
 
-- Phase 1 maps to `.claude/agents/wp-reader.md`: read one WordPress post from the
-  Synology NAS and write `/tmp/wp-migration/post.json`.
-- Phase 2 maps to `.claude/agents/content-processor.md`: convert the JSON and
-  copied images into Astro MDX plus public image assets.
-- Phase 3 maps to `.claude/agents/migration-pr.md`: apply files to the repo,
-  validate the build, create `feat/migrate-{slug}`, commit, push, and open a PR.
+- Phase 1 uses subagent `wp_reader` and
+  `.codex/skills/wordpress-migration/references/wp-reader.md`: read one
+  WordPress post from the Synology NAS and write `/tmp/wp-migration/post.json`.
+- Phase 2 uses
+  subagent `content_processor` and
+  `.codex/skills/wordpress-migration/references/content-processor.md`: convert
+  the JSON and copied images into Astro MDX plus public image assets.
+- Phase 3 uses subagent `migration_pr` and
+  `.codex/skills/wordpress-migration/references/migration-pr.md`: apply files
+  to the repo, validate the build, create `feat/migrate-{slug}`, commit, push,
+  and open a PR.
 
 When doing this workflow as Codex:
 
