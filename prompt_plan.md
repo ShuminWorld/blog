@@ -1,82 +1,65 @@
-# Shumin's World - 구현 계획
+# Shumin's World - 구현 이력과 다음 계획
 
-## Phase 1: 프로젝트 초기 세팅
-- [ ] `npm create astro@latest` 로 Astro 프로젝트 생성
-- [ ] Tailwind CSS 통합 (`@astrojs/tailwind`)
-- [ ] MDX 통합 (`@astrojs/mdx`)
-- [ ] TypeScript strict mode 설정
-- [ ] Prettier + ESLint 설정
-- [ ] `tsconfig.json` 경로 별칭 설정 (`@/components`, `@/layouts` 등)
-- [ ] Git 초기화 및 GitHub 원격 저장소 연결
-- [ ] `.gitignore` 작성
+초기 스캐폴딩 계획을 현재 상태 기준으로 정리한 문서입니다. 오래된 Astro 4, Tailwind v3, Docker 배포 계획은 더 이상 기준으로 삼지 않습니다.
 
-## Phase 2: 콘텐츠 스키마 & 샘플 포스트
-- [ ] `src/content/config.ts` — MDX frontmatter 스키마 정의 (zod)
-- [ ] 샘플 MDX 포스트 3개 작성 (Phase 테스트용)
-- [ ] `draft` 필드 처리 (빌드 시 제외 로직)
+## 완료된 기반 작업
 
-## Phase 3: 레이아웃 & 공통 컴포넌트
-- [ ] `BaseLayout.astro` — HTML head (SEO, OG 태그), 폰트 로딩
-- [ ] `Header.astro` — 로고, 네비게이션, 모바일 메뉴
-- [ ] `Footer.astro` — 저작권, 링크
-- [ ] `PostCard.astro` — 홈 목록에서 사용하는 카드 컴포넌트
-- [ ] Tailwind 기본 Typography 스타일 (`@tailwindcss/typography`)
+- [x] Astro 6 프로젝트 구성
+- [x] MDX 통합
+- [x] Tailwind CSS v4 통합
+- [x] TypeScript/Astro path alias 구성
+- [x] ESLint + Prettier 구성
+- [x] Astro content collection 스키마 구성
+- [x] 샘플/이전 포스트 MDX 추가
+- [x] `draft` 제외 로직 적용
+- [x] 공통 레이아웃과 SEO 메타 구성
+- [x] Header, Footer, PostCard 구성
+- [x] Callout, ImageCaption MDX 컴포넌트 구성
+- [x] 포스트 상세 페이지 구성
+- [x] 태그 목록과 태그별 포스트 페이지 구성
+- [x] Pagefind 검색 페이지와 헤더 검색 모달 구성
+- [x] 다크모드 토글 구성
+- [x] RSS와 sitemap 구성
+- [x] Cloudflare 배포 workflow 구성
+- [x] PR preview workflow 구성
+- [x] WordPress 이전용 Codex skill과 subagent 설정 구성
 
-## Phase 4: 핵심 페이지 구현
-- [ ] `src/pages/index.astro` — 포스트 목록 + 페이지네이션
-- [ ] `src/pages/posts/[slug].astro` — 포스트 상세 (TOC, 이전/다음)
-- [ ] `src/pages/tags/index.astro` — 태그 목록
-- [ ] `src/pages/tags/[tag].astro` — 태그별 포스트
-- [ ] `src/pages/about.astro` — About 페이지
+## 현재 남은 작업
 
-## Phase 5: MDX 커스텀 컴포넌트
-- [ ] `Callout.astro` — info / warn / danger 강조 박스
-- [ ] `ImageCaption.astro` — 캡션 이미지
-- [ ] 코드 블록 Shiki 테마 설정 (밝은 테마)
-- [ ] MDX 컴포넌트 전역 등록
+### 콘텐츠
 
-## Phase 6: SEO & 성능
-- [ ] `@astrojs/sitemap` 설정
-- [ ] `public/robots.txt` 작성
-- [ ] Open Graph 이미지 메타태그
-- [ ] 예상 읽기 시간 유틸 함수
-- [ ] Lighthouse 점검 (Performance 90+, SEO 100)
+- [ ] About 페이지 내용을 실제 프로필과 링크 중심으로 보강
+- [ ] Playground 카테고리별 대표 포스트 확충
+- [ ] Personal 공개 기준 정리 후 첫 포스트 작성 또는 이전
+- [ ] WordPress 이전 대상 우선순위 선정
+- [ ] `docs/wordpress-migration-status.md`를 주기적으로 최신화
 
-## Phase 7: Docker + 배포
-- [ ] `Dockerfile` 작성 (멀티 스테이지: build → nginx)
-- [ ] `docker-compose.yml` 작성
-- [ ] `.github/workflows/deploy.yml` — GitHub Actions CI/CD
-  - `main` push → 빌드 → Docker Hub/ghcr.io push → SSH 원격 배포
-- [ ] 서버 Nginx/Caddy 리버스 프록시 설정 예시 문서화
-- [ ] 커스텀 도메인 DNS 연결 가이드
+### SEO / 배포
 
-## 의존성
+- [ ] 커스텀 도메인 연결
+- [ ] `astro.config.mjs`의 `site` 값을 실제 도메인으로 변경
+- [ ] `public/robots.txt`의 Sitemap URL을 실제 도메인으로 변경
+- [ ] 기본 OG 이미지 또는 포스트별 OG 이미지 전략 결정
+- [ ] Lighthouse 점검
 
-```
-Phase 1 → Phase 2 → Phase 3 → Phase 4
-                              ↓
-                         Phase 5, Phase 6 (병렬 가능)
-                              ↓
-                         Phase 7
-```
+### 기능
 
-## 주요 패키지
+- [ ] 홈 포스트 목록 페이지네이션 또는 필터 추가
+- [ ] Cloudflare Web Analytics 활성화
+- [ ] 방문자 수 또는 포스트 조회수 표시 방식 결정
+- [ ] 이미지 최적화/외부 호스팅 전략 결정
+- [ ] 소셜 공유 버튼 필요성 검토
 
-```json
-{
-  "dependencies": {
-    "astro": "^4.x",
-    "@astrojs/mdx": "^3.x",
-    "@astrojs/tailwind": "^5.x",
-    "@astrojs/sitemap": "^3.x",
-    "@tailwindcss/typography": "^0.5.x"
-  },
-  "devDependencies": {
-    "tailwindcss": "^3.x",
-    "typescript": "^5.x",
-    "eslint": "^8.x",
-    "prettier": "^3.x",
-    "prettier-plugin-astro": "^0.x"
-  }
-}
-```
+## 권장 작업 순서
+
+1. 도메인과 SEO URL 정리
+2. About 페이지와 대표 콘텐츠 보강
+3. WordPress 글 선별 이전
+4. 콘텐츠 수 증가 후 목록/탐색 UX 개선
+5. Analytics와 조회수 같은 운영 지표 추가
+
+## 검증 기준
+
+- 문서 또는 콘텐츠만 바꾼 경우: frontmatter와 링크를 확인합니다.
+- 라우트, 레이아웃, 검색, RSS, sitemap을 바꾼 경우: `npm run lint`와 `npm run build`를 실행합니다.
+- WordPress 이전 PR을 만들 경우: 반드시 `npm run build`를 통과한 뒤 정확한 migration 파일만 stage합니다.

@@ -5,64 +5,63 @@ description: Migrate a single legacy WordPress post from the Synology NAS WordPr
 
 # WordPress Migration
 
-Use this Codex skill to migrate legacy WordPress posts through three explicit
-workflow phases. Dedicated Codex subagents for those phases live in
-`.codex/agents/`.
+NAS WordPress의 기존 글을 Astro MDX 포스트로 단일 이전할 때 사용하는 Codex skill입니다. 전체 WordPress를 한 번에 복사하지 않고, 공개할 글 하나를 골라 추출, 변환, 검증, PR까지 단계적으로 진행합니다.
 
-## Workflow
+## 언제 사용하나
 
-1. **Read the WordPress post**: collect metadata, HTML body, terms, and referenced
-   upload images from the Synology NAS WordPress instance.
-2. **Convert to Astro MDX**: transform HTML to Markdown/MDX, generate frontmatter,
-   remap WordPress upload images to `/images/...`, and validate the result.
-3. **Apply and PR**: copy the MDX and images into the repo, run the build, commit
-   on `feat/migrate-{slug}`, push, and create a PR.
+사용자가 다음 주제를 언급하면 이 skill을 사용합니다.
 
-## References
+- WordPress migration
+- NAS WordPress 콘텐츠
+- legacy post 이전
+- WordPress HTML을 Astro MDX로 변환
+- 이전 PR 생성
 
-Load only the file needed for the current phase:
+## 3단계 workflow
 
-- `references/wp-reader.md`: use when selecting or extracting a WordPress post.
-- `references/content-processor.md`: use when converting extracted post data into
-  Astro MDX and public image assets.
-- `references/migration-pr.md`: use when applying converted files to the repo,
-  validating, committing, pushing, and opening a PR.
+| 단계 | 담당 subagent | 입력 | 출력 |
+|------|---------------|------|------|
+| 1. 읽기 | `wp_reader` | WordPress post ID, slug, 또는 title | `/tmp/wp-migration/post.json`, 참조 이미지 |
+| 2. 변환 | `content_processor` | `post.json`, 복사된 이미지 | Astro MDX, public image 후보 |
+| 3. 적용/PR | `migration_pr` | 변환된 MDX와 이미지 | repo 반영, build 검증, branch/commit/PR |
 
-## Codex Subagents
+단계별 세부 지침은 필요한 파일만 읽습니다.
 
-Use these when the user explicitly asks for subagents or delegated agent work:
+- `references/wp-reader.md`: 대상 글 조회, 메타데이터 추출, 참조 이미지 복사
+- `references/content-processor.md`: HTML to MDX 변환, frontmatter 생성, 이미지 경로 변환
+- `references/migration-pr.md`: repo 적용, build 검증, branch, commit, push, PR
 
-- `wp_reader`: phase 1 extraction from WordPress into `/tmp/wp-migration/post.json`.
-- `content_processor`: phase 2 conversion into Astro MDX and public image assets.
-- `migration_pr`: phase 3 application, build validation, commit, push, and PR.
+## Subagent 사용 기준
+
+명시적으로 subagent 작업을 요청받았거나 단계 분리가 유용한 경우에 사용합니다.
+
+- `wp_reader`: WordPress에서 원본 데이터만 추출합니다.
+- `content_processor`: 추출 결과를 MDX와 public image 구조로만 변환합니다.
+- `migration_pr`: 변환 결과를 저장소에 적용하고 PR 준비까지 담당합니다.
+
+각 subagent는 자기 단계 밖의 작업을 하지 않습니다.
 
 ## Guardrails
 
-- Ask for a post ID, slug, or title if the user has not provided a target.
-- If the target slug already exists as `.md` or `.mdx` under `src/content/posts/`,
-  warn the user and continue only after they confirm overwrite or choose a
-  different target.
-- Never print database passwords, tokens, SSH private key contents, or secret
-  values.
-- Redact secrets from command errors before summarizing them.
-- Copy only images referenced by the target post. Do not copy the full WordPress
-  uploads directory.
-- Keep temporary artifacts under `/tmp/wp-migration/` unless the user asks to
-  remove them.
-- Validate frontmatter against `src/content.config.ts`.
-- Run `npm run build` before creating a commit or PR.
-- Do not create a migration PR if the build fails.
-- Ask for confirmation before branch changes, SSH/network reads, `git push`, or
-  `gh pr create` when the action has not already been explicitly requested.
-- Preserve unrelated local changes; check `git status --short` before branch,
-  copy, commit, or push operations.
+- 대상 post ID, slug, title이 없으면 먼저 사용자에게 물어봅니다.
+- 이전 전 WordPress slug와 `src/content/posts/*.md(x)` slug를 비교합니다.
+- 이미 같은 slug가 있으면 덮어쓰기 전에 경고하고 확인을 받습니다.
+- DB password, token, SSH private key, secret 값은 출력하지 않습니다.
+- command error를 요약할 때도 secret은 반드시 redaction합니다.
+- 대상 글이 실제로 참조한 이미지만 복사합니다. 전체 uploads 디렉터리는 복사하지 않습니다.
+- 임시 산출물은 사용자가 요청하지 않는 한 `/tmp/wp-migration/`에 둡니다.
+- 생성 MDX frontmatter는 `src/content.config.ts` 스키마와 맞아야 합니다.
+- migration commit 또는 PR 생성 전 `npm run build`를 통과해야 합니다.
+- build가 실패하면 PR을 만들지 않습니다.
+- branch 변경, SSH/network 읽기, `git push`, `gh pr create`는 사용자가 명시적으로 요청했거나 승인한 경우에만 진행합니다.
+- unrelated local changes를 보존합니다. branch, copy, commit, push 전에는 `git status --short`를 확인합니다.
 
-## Output
+## 완료 보고
 
-At the end of a migration, report:
+이전이 끝나면 다음을 짧게 보고합니다.
 
-- migrated post title, date, and slug
-- MDX file path
-- number of copied or remapped images
-- validation result
-- branch name and PR URL, if created
+- 이전한 글 제목, 날짜, slug
+- 생성 또는 적용한 MDX 경로
+- 복사/변환한 이미지 수
+- 검증 결과
+- branch 이름, commit hash, PR URL

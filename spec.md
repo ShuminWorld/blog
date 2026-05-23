@@ -1,100 +1,84 @@
-# Shumin's World - 기능 명세
+# Shumin's World - 현재 기능 명세
 
-## Feature 1: 포스트 목록 (홈)
+이 문서는 현재 코드 기준의 기능 명세입니다. 초기 계획과 다르게 구현된 부분은 현재 구현을 기준으로 정리합니다.
 
-### 요구사항
-1. 전체 포스트를 최신순으로 나열
-2. 각 포스트 카드에 제목, 날짜, 태그, 짧은 설명(description) 표시
-3. 페이지네이션 또는 무한 스크롤 (초기: 페이지네이션)
-4. 반응형: 모바일 1열, 태블릿 2열, 데스크탑 2~3열
+## 콘텐츠 모델
 
-### 데이터 모델 (MDX Frontmatter)
+포스트는 Astro content collection으로 관리합니다.
+
 ```yaml
 ---
 title: "포스트 제목"
-date: 2024-01-01
-description: "짧은 설명 (SEO meta description 겸용)"
-tags: ["tag1", "tag2"]
-draft: false          # true면 빌드에서 제외
-cover: "/images/posts/cover.png"   # 선택
+date: 2026-03-15
+description: "SEO 설명"
+tags: ["programming", "astro"]
+category: "Programming"
+subcategory: "Bomb Lab"
+draft: false
+cover: "/images/posts/example/cover.png"
 ---
 ```
 
----
+필수 필드:
 
-## Feature 2: 포스트 상세
+- `title`
+- `date`
+- `description`
+- `tags`
 
-### 요구사항
-1. MDX 렌더링 (Markdown + JSX 컴포넌트)
-2. 코드 블록 신택스 하이라이팅 (Shiki)
-3. 목차(TOC) 자동 생성 — h2, h3 기준
-4. 이전/다음 포스트 네비게이션
-5. 예상 읽기 시간 표시
-6. 소셜 공유 버튼 (선택)
+선택 필드:
 
-### MDX 내 사용 가능 컴포넌트
-- `<Callout type="info|warn|danger">` — 강조 박스
-- `<ImageCaption src="" alt="" caption="">` — 캡션 이미지
-- (추후 확장) 차트, 코드 플레이그라운드 등
+- `category`: `AI`, `Computer Architecture`, `Programming`, `Digital Logic`, `NAS`, `Series`
+- `subcategory`
+- `draft`
+- `cover`
 
----
+## 현재 지원 기능
 
-## Feature 3: 태그 시스템
+| 기능 | 요구사항 | 현재 구현 |
+|------|----------|-----------|
+| 홈 포스트 목록 | 공개 포스트를 최신순으로 표시 | 구현됨. 페이지네이션은 아직 없음 |
+| 포스트 상세 | MDX 렌더링, 코드 하이라이트, 읽기 시간, 이전/다음 글 | 구현됨 |
+| 목차 | H2/H3 기반 목차 | 구현됨. xl 이상 화면에서 우측 고정 |
+| 태그 시스템 | 전체 태그, 태그별 목록, 포스트 태그 링크 | 구현됨 |
+| 검색 | Pagefind 검색 | 구현됨. 검색 페이지와 헤더 모달 지원 |
+| 다크모드 | 시스템 설정 감지, 수동 토글, 저장 | 구현됨 |
+| 모바일 네비게이션 | 작은 화면 메뉴 | 구현됨 |
+| 댓글 | 포스트별 댓글 | 구현됨. Giscus 사용 |
+| SEO | title, description, canonical, OG, Twitter Card | 구현됨. 실제 도메인 값은 추후 갱신 필요 |
+| RSS | RSS feed | 구현됨 |
+| Sitemap | sitemap 자동 생성 | 구현됨 |
+| Playground | 기술 카테고리별 탐색 | 구현됨 |
+| Personal | 개인 글 목록 | 구현됨. `personal` 태그 기반 |
+| WordPress 이전 | 단일 글 추출, 변환, PR workflow | Codex skill과 문서로 지원 |
+| PR Preview | PR별 Cloudflare Pages preview | GitHub Actions로 구현됨 |
 
-### 요구사항
-1. 태그 목록 페이지 (`/tags`) — 전체 태그와 포스트 수 표시
-2. 태그별 포스트 목록 페이지 (`/tags/[tag]`)
-3. 포스트 상세에서 태그 클릭 시 해당 태그 페이지로 이동
+## 추후 구현 후보
 
----
+| 기능 | 상태 | 메모 |
+|------|------|------|
+| 홈 페이지네이션 | 미구현 | 포스트 수가 늘어난 뒤 우선순위 상승 |
+| 커스텀 도메인 연결 | 미구현 | `astro.config.mjs`의 `site`, `robots.txt` 업데이트 필요 |
+| OG 이미지 자동 생성 | 미구현 | 기본 OG 이미지 또는 포스트별 자동 생성 검토 |
+| Cloudflare Web Analytics | 준비됨 | `BaseLayout.astro`에 주석 처리된 스크립트 있음 |
+| 조회수/방문자 수 | 미구현 | Cloudflare KV, D1, Supabase 중 선택 필요 |
+| 이미지 최적화/외부 호스팅 | 미구현 | 콘텐츠 증가 후 Cloudinary 또는 R2 검토 |
+| 소셜 공유 버튼 | 미구현 | 포스트 상세 하단 또는 제목 영역 후보 |
+| 더 풍부한 About 페이지 | 일부 구현 | 자기소개, 기술 스택, 주요 링크 보강 필요 |
+| WordPress 콘텐츠 선별 이전 | 진행 중 | `docs/wordpress-migration-status.md` 기준으로 대상 선정 |
 
-## Feature 4: About 페이지
-
-### 요구사항
-1. 간단한 자기소개
-2. 기술 스택 목록
-3. GitHub / SNS 링크
-
----
-
-## Feature 5: 반응형 레이아웃 & 테마
-
-### 요구사항
-1. 기본 테마: 밝은 색상 (Light mode 기본)
-2. 다크모드 토글 버튼 제공 (선택적으로 추후 추가)
-3. 모바일(< 640px) / 태블릿(640~1024px) / 데스크탑(> 1024px) 대응
-4. 폰트: 가독성 좋은 sans-serif (Pretendard 또는 Inter)
-
----
-
-## Feature 6: SEO & 메타데이터
-
-### 요구사항
-1. 각 페이지별 `<title>`, `<meta description>` 자동 생성
-2. Open Graph 태그 (SNS 공유 미리보기)
-3. sitemap.xml 자동 생성 (`@astrojs/sitemap`)
-4. robots.txt
-
----
-
-## Feature 7: Docker + CI/CD 배포
-
-### 요구사항
-1. `Dockerfile` — Nginx 기반 정적 파일 서빙
-2. `docker-compose.yml` — 포트 매핑, 볼륨 설정
-3. GitHub Actions workflow — `main` push 시 자동 빌드 & 배포
-4. 배포 흐름:
-   - 빌드 → Docker 이미지 생성 → 레지스트리 push → 서버 SSH 접속 → `docker-compose up -d`
-5. 커스텀 도메인 연결 (Nginx/Caddy 리버스 프록시 설정 예시 포함)
-
----
-
-## 비기능 요구사항
+## 비기능 목표
 
 | 항목 | 목표 |
 |------|------|
 | Lighthouse Performance | 90점 이상 |
 | Lighthouse SEO | 100점 |
 | Lighthouse Accessibility | 90점 이상 |
-| 첫 페이지 로드 (LCP) | < 2.5초 |
-| 모바일 가독성 | 최소 폰트 16px, 충분한 줄간격 |
+| LCP | 2.5초 이하 |
+| 모바일 가독성 | 최소 16px급 본문, 충분한 줄간격 |
+
+## 구현 원칙
+
+- 포스트/검색/태그/RSS는 build-time static generation을 기본으로 합니다.
+- 사용자의 글 읽기 경험을 우선해 조용하고 가독성 높은 UI를 유지합니다.
+- 기능 추가보다 콘텐츠 품질, URL/SEO 정확도, 마이그레이션 안정성을 우선합니다.

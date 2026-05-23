@@ -4,148 +4,133 @@
 
 **블로그 주소:** [blog.km-hero-lee.workers.dev](https://blog.km-hero-lee.workers.dev)
 
----
+## 한눈에 보기
 
-## 기술 스택
+| 항목 | 현재 상태 |
+|------|-----------|
+| 프레임워크 | Astro 6 |
+| 콘텐츠 | Astro 콘텐츠 컬렉션 + MDX |
+| 스타일링 | Tailwind CSS v4 + `@tailwindcss/typography` |
+| 검색 | Pagefind, 빌드 시점 인덱싱 |
+| 댓글 | Giscus, GitHub Discussions 기반 |
+| 배포 | Cloudflare Pages/Workers 정적 배포 |
+| 자동화 | GitHub Actions, main 배포와 PR 미리보기 |
+| 코드 품질 | ESLint + Prettier |
 
-| 역할 | 기술 |
-|------|------|
-| Framework | [Astro](https://astro.build) v6 |
-| Content | MDX (Markdown + JSX) |
-| Styling | Tailwind CSS v4 + @tailwindcss/typography |
-| Deployment | Cloudflare Workers (Static Assets) |
-| CI/CD | GitHub Actions |
-| Search | [Pagefind](https://pagefind.app) (빌드 타임 인덱싱) |
-| Comments | [Giscus](https://giscus.app) (GitHub Discussions 기반) |
-| Code Quality | ESLint + Prettier |
+## 현재 지원되는 기능
 
----
+| 영역 | 기능 | 구현 위치 |
+|------|------|-----------|
+| 포스트 목록 | 공개 포스트를 최신순으로 표시하고 초안은 제외 | `src/pages/index.astro` |
+| 포스트 상세 | MDX 렌더링, Shiki 코드 하이라이트, 읽기 시간, 이전/다음 글 | `src/pages/posts/[slug].astro` |
+| 목차 | H2/H3 기반 목차와 현재 섹션 강조 | `src/pages/posts/[slug].astro` |
+| 검색 | Pagefind 검색 페이지와 헤더 검색 모달, `Cmd/Ctrl+K` 단축키 | `src/pages/search.astro`, `src/components/Header.astro` |
+| 태그 | 전체 태그 목록과 태그별 포스트 목록 | `src/pages/tags/` |
+| 카테고리 탐색 | Playground에서 `category`와 `subcategory` 기준 필터링 | `src/pages/playground.astro` |
+| 개인 글 | `personal` 태그 포스트만 모아 표시 | `src/pages/personal.astro` |
+| 다크모드 | 시스템 설정 감지, 토글, `localStorage` 유지 | `src/layouts/BaseLayout.astro`, `src/components/Header.astro` |
+| 댓글 | 포스트 하단 Giscus 댓글 | `src/components/Comments.astro` |
+| 코드 복사 | 코드 블록 복사 버튼 | `src/layouts/BaseLayout.astro` |
+| 검색 엔진 최적화 | title, description, canonical, OG, Twitter Card | `src/layouts/BaseLayout.astro` |
+| RSS | `/rss.xml` 피드 | `src/pages/rss.xml.ts` |
+| Sitemap | Astro sitemap 통합 | `astro.config.mjs` |
+| WordPress 이전 | NAS WordPress 단일 글을 MDX로 이전하는 Codex 스킬 | `.codex/skills/wordpress-migration/` |
 
-## 구현된 기능
+## 추후 구현하거나 정리할 기능
 
-| 기능 | 설명 |
-|------|------|
-| 다크모드 토글 | 헤더 버튼으로 전환, 시스템 설정 자동 감지, localStorage 유지 |
-| 전문 검색 | 헤더 🔍 아이콘 또는 `Cmd+K` / `Ctrl+K` 로 모달 검색 |
-| 댓글 | 포스트 하단 Giscus 댓글창 (GitHub 계정으로 로그인) |
-| 코드 복사 | 코드 블록 호버 시 Copy 버튼 표시 |
-| 목차 (TOC) | 데스크탑에서 포스트 우측 사이드바에 고정 표시 |
-| 태그 분류 | 네비게이션 카테고리별 태그 페이지 |
-| RSS 피드 | `/rss.xml` |
-| 사이트맵 | 자동 생성 (`sitemap-index.xml`) |
-| SEO | OG 태그, Twitter Card, canonical URL |
-| 읽기 시간 | 포스트 헤더에 예상 읽기 시간 표시 |
-| 이전/다음 포스트 | 포스트 하단 네비게이션 |
-
----
+| 우선순위 | 작업 | 이유 |
+|----------|------|------|
+| 높음 | 커스텀 도메인 연결 후 `astro.config.mjs`의 `site` 값과 `public/robots.txt` 업데이트 | canonical, sitemap, 검색 엔진 최적화 URL 정확도 개선 |
+| 높음 | 실제 공개 콘텐츠 확충과 About 페이지 보강 | 현재 사이트의 콘텐츠 밀도 개선 |
+| 높음 | WordPress 이전 대상 선별과 마이그레이션 진행 | 기존 NAS 글을 재활용하고 검색 가능한 콘텐츠 확장 |
+| 중간 | OG 이미지 자동 생성 또는 기본 OG 이미지 정리 | SNS 공유 품질 개선 |
+| 중간 | Cloudflare Web Analytics 활성화 | 방문 흐름 확인 |
+| 중간 | 방문자 수 또는 포스트 조회수 표시 | 인기 글과 콘텐츠 반응 파악 |
+| 중간 | 홈 목록 페이지네이션 또는 연도/카테고리 필터 | 포스트 수 증가 시 탐색성 유지 |
+| 낮음 | 이미지 외부 호스팅 또는 최적화 파이프라인 | 저장소 용량과 로딩 성능 관리 |
+| 낮음 | 소셜 공유 버튼 | 포스트 공유 편의성 |
+| 낮음 | Lighthouse 점검과 접근성 세부 개선 | 성능/SEO 목표 검증 |
 
 ## 프로젝트 구조
 
-```
+```text
 blog/
-├── .github/
-│   └── workflows/
-│       └── deploy.yml          # GitHub Actions: 자동 빌드 & Cloudflare 배포
+├── .codex/
+│   ├── agents/                         # WordPress 이전 단계별 하위 에이전트 설정
+│   └── skills/wordpress-migration/      # WordPress 단일 글 이전 스킬
+├── .github/workflows/
+│   ├── deploy.yml                       # main push 배포
+│   └── preview.yml                      # PR 미리보기 배포
+├── docs/
+│   ├── nas-ssh-setup.md
+│   ├── wordpress-content-review.md
+│   └── wordpress-migration-status.md
 ├── public/
 │   ├── favicon.ico
 │   ├── favicon.svg
+│   ├── images/
 │   └── robots.txt
 ├── src/
-│   ├── components/
-│   │   ├── Callout.astro       # MDX 강조 박스 (info / tip / warn / danger)
-│   │   ├── Comments.astro      # Giscus 댓글 컴포넌트
-│   │   ├── Footer.astro
-│   │   ├── Header.astro        # 네비게이션, 검색 모달, 다크모드 토글
-│   │   ├── ImageCaption.astro  # 캡션 이미지
-│   │   └── PostCard.astro      # 포스트 목록 카드
-│   ├── content/
-│   │   └── posts/              # MDX 포스트 파일
-│   ├── layouts/
-│   │   └── BaseLayout.astro    # 공통 레이아웃 (SEO, OG 태그, 다크모드 초기화)
-│   ├── pages/
-│   │   ├── index.astro         # 홈 (포스트 목록)
-│   │   ├── about.astro         # About 페이지
-│   │   ├── search.astro        # 검색 페이지 (Pagefind UI)
-│   │   ├── rss.xml.ts          # RSS 피드
-│   │   ├── posts/
-│   │   │   └── [slug].astro    # 포스트 상세 (TOC 사이드바, 읽기시간, 댓글)
-│   │   └── tags/
-│   │       ├── index.astro     # 전체 태그 목록
-│   │       └── [tag].astro     # 태그별 포스트 목록
-│   ├── styles/
-│   │   └── global.css          # Tailwind 설정, 다크모드 variant, Shiki 테마
+│   ├── components/                      # Header, Footer, PostCard, Comments 등
+│   ├── content/posts/                   # MDX 포스트
+│   ├── layouts/BaseLayout.astro          # 공통 레이아웃과 검색 엔진 최적화
+│   ├── pages/                           # 라우트 페이지
+│   ├── styles/global.css
 │   ├── utils/
-│   │   ├── readingTime.ts      # 예상 읽기시간 계산
-│   │   └── url.ts              # base URL 헬퍼
-│   └── content.config.ts       # 콘텐츠 스키마 정의 (Astro v6)
+│   └── content.config.ts                # 콘텐츠 스키마
 ├── astro.config.mjs
-├── wrangler.toml               # Cloudflare Workers 설정
-├── tsconfig.json
-├── eslint.config.mjs
-├── prettier.config.mjs
-└── package.json
+├── package.json
+└── wrangler.toml
 ```
-
----
 
 ## 로컬 개발
 
+Node.js 22 이상을 사용합니다.
+
 ```bash
-# 의존성 설치
 npm install
-
-# 개발 서버 실행 (http://localhost:4321)
 npm run dev
-
-# 프로덕션 빌드 (Astro 빌드 + Pagefind 인덱싱)
 npm run build
-
-# 빌드 결과 미리보기
 npm run preview
-
-# 린트
 npm run lint
-
-# 코드 포맷
 npm run format
 ```
 
-> **참고:** `npm run build`는 Astro 빌드 후 Pagefind 인덱싱(`pagefind --site dist`)을 자동으로 실행합니다. 로컬에서 검색 기능을 테스트하려면 `npm run preview`로 확인하세요.
+- `npm run dev`: Astro 개발 서버 실행, 기본 주소는 `http://localhost:4321`
+- `npm run build`: Astro 빌드 후 `pagefind --site dist` 실행
+- `npm run preview`: 빌드 결과 미리보기, Pagefind 검색 확인에 사용
+- `npm run lint`: ESLint 검사
+- `npm run format`: Prettier 포맷 적용
 
----
+## 포스트 작성
 
-## 포스트 작성 방법
+포스트는 `src/content/posts/` 아래에 `.md` 또는 `.mdx`로 추가합니다. 파일명이 포스트 slug가 됩니다.
 
-`src/content/posts/` 폴더에 `.mdx` 파일을 추가합니다.
-
-**파일명이 URL 경로가 됩니다:**
-```
-my-post.mdx → /posts/my-post/
-```
-
-**frontmatter 형식:**
 ```yaml
 ---
 title: "포스트 제목"
 date: 2026-03-15
-description: "짧은 설명 (SEO meta description 겸용)"
-tags: ["tag1", "tag2"]
-draft: false          # true면 빌드에서 제외
-cover: "/images/posts/cover.png"  # 선택 (OG 이미지로 사용)
+description: "짧은 SEO 설명"
+tags: ["programming", "astro"]
+category: "Programming"
+draft: false
+cover: "/images/posts/example/cover.png"
 ---
 ```
 
-**태그 카테고리 (네비게이션 메뉴와 연결):**
+필수 프론트매터는 `title`, `date`, `description`, `tags`입니다.
 
-| 메뉴 | 태그 |
-|------|------|
-| Research | `research` |
-| Programming | `programming` |
-| Series | `series` |
-| English | `english` |
-| Personal | `personal` |
+`category`는 선택 필드이며 현재 허용 값은 다음과 같습니다.
 
-**MDX 커스텀 컴포넌트:**
+- `AI`
+- `Computer Architecture`
+- `Programming`
+- `Digital Logic`
+- `NAS`
+- `Series`
+
+MDX에서 사용할 수 있는 컴포넌트:
+
 ```mdx
 <Callout type="info">정보 메시지</Callout>
 <Callout type="tip">팁 메시지</Callout>
@@ -155,75 +140,41 @@ cover: "/images/posts/cover.png"  # 선택 (OG 이미지로 사용)
 <ImageCaption src="/images/example.png" alt="설명" caption="이미지 캡션" />
 ```
 
----
+## 문서 지도
 
-## WordPress 콘텐츠 이전/리뷰
+| 문서 | 용도 |
+|------|------|
+| `AGENTS.md` | Codex 작업 규칙과 프로젝트 안전 기준 |
+| `spec.md` | 현재 기능 명세와 다음 구현 후보 |
+| `prompt_plan.md` | 구현 이력과 남은 작업 체크리스트 |
+| `docs/wordpress-content-review.md` | WordPress 글 공개 이전 판단 기준 |
+| `docs/wordpress-migration-status.md` | WordPress 글 이전 현황 대시보드 |
+| `docs/nas-ssh-setup.md` | NAS SSH 접속 설정 참고 |
+| `.codex/skills/wordpress-migration/SKILL.md` | WordPress 단일 글 이전 Codex 작업 흐름 |
 
-기존 NAS WordPress 글은 바로 전체 이전하지 않고, 먼저 공개 여부를 리뷰한 뒤 선별 이전합니다.
+## WordPress 콘텐츠 이전
 
-- 리뷰 기준과 현재 Astro 구조 매핑: [`docs/wordpress-content-review.md`](docs/wordpress-content-review.md)
-- Migration status dashboard: [`docs/wordpress-migration-status.md`](docs/wordpress-migration-status.md)
-- NAS SSH 접속 참고: [`docs/nas-ssh-setup.md`](docs/nas-ssh-setup.md)
-- 실제 단일 글 이전은 `.codex/skills/wordpress-migration/SKILL.md`의 워크플로를 따릅니다.
+기존 NAS WordPress 글은 전체 자동 이전하지 않고, 공개 가치와 보안 정보를 먼저 검토한 뒤 단일 글 단위로 이전합니다.
+
+1. 이전 대상 글의 ID, slug, 또는 title을 정합니다.
+2. `.codex/skills/wordpress-migration/SKILL.md`의 3단계 작업 흐름을 따릅니다.
+3. 생성된 MDX와 이미지를 검증하고 `npm run build`를 통과한 뒤 PR을 만듭니다.
+
+자세한 현황은 `docs/wordpress-migration-status.md`를 참고합니다.
 
 ## 배포
 
-`main` 브랜치에 push하면 GitHub Actions가 자동으로 빌드 후 Cloudflare에 배포합니다.
+`main` 브랜치에 push하면 `.github/workflows/deploy.yml`이 실행되어 빌드 후 Cloudflare로 배포합니다. PR에는 `.github/workflows/preview.yml`이 Cloudflare Pages 미리보기를 생성하고 PR 댓글에 미리보기 URL을 남깁니다.
 
-```bash
-git add .
-git commit -m "docs: 새 포스트 추가"
-git push
-```
-
-### 필요한 GitHub Secrets
+필요한 GitHub 비밀값:
 
 | Secret | 설명 |
 |--------|------|
-| `CLOUDFLARE_API_TOKEN` | Cloudflare API 토큰 (Edit Cloudflare Workers 권한) |
+| `CLOUDFLARE_API_TOKEN` | Cloudflare API 토큰 |
 | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare 계정 ID |
 
----
+## 라이선스
 
-## TODO
-
-### 콘텐츠
-- [ ] About 페이지 상세 작성
-- [ ] 카테고리별 첫 포스트 작성 (Research, Programming, Series, English, Personal)
-
-### SEO / 성능
-- [ ] 커스텀 도메인 연결 및 `astro.config.mjs` `site` 값 업데이트
-- [ ] `public/robots.txt` Sitemap URL을 실제 도메인으로 변경
-- [ ] OG 이미지 자동 생성
-- [ ] Lighthouse 점검 (목표: Performance 90+, SEO 100)
-
-### 기능
-- [ ] 방문자 수 / 포스트 조회수 표시 (Supabase 또는 Cloudflare Workers KV)
-- [ ] Cloudflare Web Analytics 연동 (`BaseLayout.astro` 주석 처리된 스크립트 활성화)
-- [ ] 이미지 외부 호스팅 연동 (Cloudinary 등, 저장소 용량 절감)
-
----
-
-## License
-
-MIT License
+MIT 라이선스
 
 Copyright (c) 2026 Kyungmin Lee
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.

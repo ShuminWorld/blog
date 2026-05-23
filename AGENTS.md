@@ -1,33 +1,38 @@
-# Codex Agent Guide
+# Codex 에이전트 가이드
 
-This repository is Shumin's World, a personal technical blog built with Astro 6,
-MDX, Tailwind CSS v4, Pagefind search, Giscus comments, and Cloudflare deployment.
+이 저장소는 Shumin's World, Astro 6 기반 개인 기술 블로그입니다. Codex가 작업할 때는 이 문서를 첫 운영 기준으로 사용하고, 배경 설명은 `README.md`와 `docs/` 문서를 함께 확인합니다.
 
-Use this file as the first operational reference when working as a Codex agent.
-`README.md` contains additional background context, but this file is the concise
-source for coding workflow and project-specific guardrails.
+## 작업 원칙
 
-## Project Shape
+- 시작할 때 `git status --short`로 사용자 변경사항을 확인합니다.
+- 사용자가 만든 변경은 되돌리지 않습니다. 관련 없는 변경은 그대로 둡니다.
+- 요청과 직접 연결되는 파일만 수정합니다.
+- 코드보다 문서가 문제를 해결한다면 문서만 고칩니다.
+- 기존 Astro, MDX, Tailwind 스타일을 우선 따릅니다.
+- 기능/레이아웃 변경은 가능하면 `npm run lint`와 `npm run build`로 확인합니다.
+- 콘텐츠 변경은 프론트매터가 `src/content.config.ts` 스키마를 만족하는지 확인합니다.
 
-- `src/pages/`: route pages. Important routes include `index.astro`, `search.astro`,
-  `personal.astro`, `playground.astro`, `rss.xml.ts`, `posts/[slug].astro`, and
-  `tags/[tag].astro`.
-- `src/components/`: reusable Astro components such as `Header`, `Footer`,
-  `PostCard`, `Callout`, `ImageCaption`, and `Comments`.
-- `src/layouts/BaseLayout.astro`: common HTML shell, SEO metadata, OG/Twitter tags,
-  and dark-mode initialization.
-- `src/content/posts/`: MDX blog posts. The file name becomes the post slug.
-- `src/content.config.ts`: Astro content collection schema.
-- `src/styles/global.css`: Tailwind CSS setup, typography, dark mode, and code block
-  styling.
-- `src/utils/`: small shared helpers such as reading-time and URL helpers.
-- `.github/workflows/`: CI/CD for main deployment and PR previews.
-- `public/`: static assets such as favicon and robots.txt.
-- `dist/`: generated build output. Do not edit by hand.
+## 프로젝트 구조
 
-## Commands
+| 경로 | 역할 |
+|------|------|
+| `src/pages/` | 라우트 페이지. 홈, 검색, Playground, 개인 글, RSS, 포스트 상세, 태그 페이지 |
+| `src/components/` | `Header`, `Footer`, `PostCard`, `Callout`, `ImageCaption`, `Comments` 등 |
+| `src/layouts/BaseLayout.astro` | 공통 HTML 뼈대, 검색 엔진 최적화, OG/Twitter 메타, 다크모드 초기화 |
+| `src/content/posts/` | `.md`/`.mdx` 포스트 원본 |
+| `src/content.config.ts` | Astro 콘텐츠 컬렉션 스키마 |
+| `src/styles/global.css` | Tailwind CSS, 타이포그래피, 다크모드, 코드 블록 스타일 |
+| `src/utils/` | 읽기 시간, URL 헬퍼 |
+| `.github/workflows/` | main 배포와 PR 미리보기 |
+| `.codex/skills/wordpress-migration/` | NAS WordPress 단일 글 이전 작업 흐름 |
+| `.codex/agents/` | WordPress 이전 단계별 하위 에이전트 설정 |
+| `docs/` | WordPress 이전 리뷰, 현황, NAS 접속 참고 |
+| `public/` | favicon, robots.txt, 정적 이미지 |
+| `dist/` | 빌드 산출물. 직접 편집하지 않습니다. |
 
-Use Node.js 22 or newer.
+## 명령어
+
+Node.js 22 이상을 사용합니다.
 
 ```bash
 npm install
@@ -38,131 +43,108 @@ npm run lint
 npm run format
 ```
 
-- `npm run dev` starts the Astro dev server, usually at `http://localhost:4321`.
-- `npm run build` runs `astro build` and then `pagefind --site dist`.
-- Use `npm run preview` after a production build when checking Pagefind search.
-- Run `npm run lint` after code changes when practical.
-- Run `npm run build` after changes that affect routes, content collections, MDX,
-  RSS, sitemap, Pagefind, or deployment behavior.
+- `npm run dev`: Astro 개발 서버 실행
+- `npm run build`: Astro 빌드 후 Pagefind 인덱싱
+- `npm run preview`: 빌드 결과와 Pagefind 검색 확인
+- `npm run lint`: ESLint 검사
+- `npm run format`: Prettier 포맷 적용
 
-## Coding Conventions
+## 코드 규칙
 
-- Prefer the existing Astro component style and local helpers before introducing
-  new abstractions.
-- Keep TypeScript strict-friendly. Avoid `any` unless there is a concrete reason.
-- Use PascalCase for component files, for example `PostCard.astro`.
-- Use kebab-case for normal route file names when adding new pages.
-- Keep formatting compatible with `prettier.config.mjs`: 2 spaces, semicolons,
-  single quotes, trailing commas where valid, and 100 character print width.
-- Tailwind classes should follow the existing mobile-first style.
-- Avoid editing generated output such as `dist/` or package manager artifacts unless
-  the task specifically requires dependency changes.
+- TypeScript는 엄격한 타입 검사에 맞게 작성하고 `any`는 명확한 이유가 있을 때만 사용합니다.
+- 컴포넌트 파일은 PascalCase를 사용합니다. 예: `PostCard.astro`
+- 일반 route 파일은 kebab-case를 사용합니다.
+- Prettier 설정을 따릅니다: 공백 2칸, 세미콜론, 작은따옴표, 가능한 곳의 trailing comma, 100자 줄 너비.
+- Tailwind 클래스는 기존 모바일 우선 패턴과 읽기 중심 디자인을 유지합니다.
+- `dist/`, 패키지 관리자 산출물, 빌드 결과는 요청 없이는 편집하지 않습니다.
 
-## Content Rules
+## 콘텐츠 규칙
 
-Posts live in `src/content/posts/` and may be `.md` or `.mdx`.
+포스트는 `src/content/posts/` 아래 `.md` 또는 `.mdx` 파일입니다. 파일명이 slug가 됩니다.
 
-Required frontmatter:
+필수 프론트매터:
 
 ```yaml
 ---
-title: "Post title"
+title: "포스트 제목"
 date: 2026-03-15
-description: "Short SEO-friendly description"
+description: "짧은 검색 엔진 최적화 설명"
 tags: ["tag1", "tag2"]
 ---
 ```
 
-Optional frontmatter:
+선택 프론트매터:
 
 ```yaml
 category: "Programming"
+subcategory: "Bomb Lab"
 draft: false
 cover: "/images/posts/cover.png"
 ```
 
-- `category` must be one of `AI`, `Computer Architecture`, `Programming`,
-  `Digital Logic`, `NAS`, or `Series`.
-- `draft: true` posts are treated as drafts by the site logic.
-- MDX posts may use:
+`category` 허용 값:
+
+- `AI`
+- `Computer Architecture`
+- `Programming`
+- `Digital Logic`
+- `NAS`
+- `Series`
+
+MDX에서 사용할 수 있는 컴포넌트:
 
 ```mdx
-<Callout type="info">Information</Callout>
-<Callout type="tip">Tip</Callout>
-<Callout type="warn">Warning</Callout>
-<Callout type="danger">Danger</Callout>
+<Callout type="info">정보</Callout>
+<Callout type="tip">팁</Callout>
+<Callout type="warn">주의</Callout>
+<Callout type="danger">위험</Callout>
 
-<ImageCaption src="/images/example.png" alt="Description" caption="Caption" />
+<ImageCaption src="/images/example.png" alt="설명" caption="캡션" />
 ```
 
-## Feature Notes
+## 현재 기능 메모
 
-- Search is powered by Pagefind and depends on build output in `dist/pagefind`.
-- Comments use Giscus in `src/components/Comments.astro`.
-- The header owns navigation, search modal behavior, keyboard shortcut handling,
-  and dark-mode toggle behavior.
-- Post detail pages include table of contents, reading time, previous/next post
-  navigation, and comments.
-- RSS is generated by `src/pages/rss.xml.ts`.
-- Sitemap support is configured through `@astrojs/sitemap` in `astro.config.mjs`.
+- 검색은 Pagefind 기반이며 `npm run build` 이후 `dist/pagefind`에 인덱스가 생성됩니다.
+- 헤더는 네비게이션, 모바일 메뉴, 검색 모달, 검색 단축키, 다크모드 토글을 담당합니다.
+- 포스트 상세는 H2/H3 목차, 읽기 시간, 이전/다음 글, Giscus 댓글을 포함합니다.
+- Playground는 `category`와 `subcategory` 기반 필터 UI입니다.
+- 개인 글 페이지는 `personal` 태그가 있는 공개 포스트만 보여줍니다.
+- RSS는 `src/pages/rss.xml.ts`, sitemap은 `@astrojs/sitemap`이 담당합니다.
 
-## WordPress Migration Skill
+## WordPress 이전 스킬
 
-Use the repo-local Codex skill at
-`.codex/skills/wordpress-migration/SKILL.md` when a task mentions WordPress,
-Synology NAS, migration, legacy posts, converting WordPress HTML to Astro MDX,
-or creating a migration PR.
+WordPress, NAS, 기존 글, 이전, 가져오기, MDX 변환, 이전 PR이 언급되면 저장소 안의 로컬 스킬을 사용합니다.
 
-The skill uses three Codex workflow references:
+스킬 위치:
 
-- Phase 1 uses subagent `wp_reader` and
-  `.codex/skills/wordpress-migration/references/wp-reader.md`: read one
-  WordPress post from the Synology NAS and write `/tmp/wp-migration/post.json`.
-- Phase 2 uses
-  subagent `content_processor` and
-  `.codex/skills/wordpress-migration/references/content-processor.md`: convert
-  the JSON and copied images into Astro MDX plus public image assets.
-- Phase 3 uses subagent `migration_pr` and
-  `.codex/skills/wordpress-migration/references/migration-pr.md`: apply files
-  to the repo, validate the build, create `feat/migrate-{slug}`, commit, push,
-  and open a PR.
+```text
+.codex/skills/wordpress-migration/SKILL.md
+```
 
-When doing this workflow as Codex:
+3단계 작업 흐름:
 
-- Ask for a target post ID, slug, or title if the user has not specified one.
-- Before migrating, compare WordPress slugs with existing `.md` and `.mdx` files
-  in `src/content/posts/` and warn before overwriting an already migrated post.
-- Do not print database passwords, tokens, SSH private key contents, or other
-  secrets; redact secrets from command errors before summarizing them.
-- Copy only images referenced by the target post, not the full WordPress uploads
-  directory.
-- Keep temporary migration artifacts in `/tmp/wp-migration/` unless the user asks
-  to clean them up.
-- Validate generated MDX frontmatter against `src/content.config.ts`.
-- Run `npm run build` before creating a migration commit or PR.
-- If creating branches, pushing, or opening PRs, confirm the intended branch name,
-  stage only exact migration files, and avoid disturbing unrelated local changes.
+1. `wp_reader`: NAS WordPress에서 대상 글과 참조 이미지만 추출해 `/tmp/wp-migration/post.json` 작성
+2. `content_processor`: JSON과 이미지를 Astro MDX와 공개 이미지 구조로 변환
+3. `migration_pr`: 변환 결과를 저장소에 적용하고 빌드 검증 후 브랜치, 커밋, PR 생성
 
-## Deployment
+안전 기준:
 
-- The production workflow runs on pushes to `main`.
-- `.github/workflows/deploy.yml` installs with `npm ci`, builds, then deploys via
-  Cloudflare Wrangler.
-- `.github/workflows/preview.yml` builds pull requests and deploys Cloudflare Pages
-  previews.
-- `wrangler.toml` serves static assets from `./dist`.
-- Required GitHub secrets are `CLOUDFLARE_API_TOKEN` and
-  `CLOUDFLARE_ACCOUNT_ID`.
+- 대상 글 ID, slug, title이 없으면 먼저 확인합니다.
+- WordPress slug가 이미 `src/content/posts/`에 있으면 덮어쓰기 전 사용자에게 알립니다.
+- DB 비밀번호, 토큰, SSH 개인 키 등 비밀값은 출력하지 않습니다.
+- 전체 uploads 디렉터리를 복사하지 말고 대상 글이 참조한 이미지만 복사합니다.
+- 임시 산출물은 사용자가 요청하지 않는 한 `/tmp/wp-migration/`에 둡니다.
+- MDX 프론트매터는 `src/content.config.ts`로 검증합니다.
+- 이전 커밋 또는 PR 전에는 `npm run build`를 통과시킵니다.
+- 브랜치 변경, push, PR 생성은 사용자가 명시적으로 요청했거나 승인한 범위에서만 진행합니다.
 
-## Agent Workflow
+## 문서 정리 기준
 
-- Start by checking `git status --short` and avoid overwriting user changes.
-- Read nearby files before editing; this project is small enough that local context
-  usually beats guessing.
-- Keep changes scoped to the requested behavior.
-- For UI changes, preserve the existing blog look: quiet, readable, responsive,
-  and typography-first.
-- For content-only changes, validate frontmatter against `src/content.config.ts`.
-- For behavior or layout changes, prefer `npm run lint` plus `npm run build` when
-  time allows.
-- Mention any commands that could not be run, especially build or lint.
+- `README.md`: 사람을 위한 프로젝트 개요, 현재 기능, 다음 작업
+- `AGENTS.md`: Codex를 위한 작업 규칙과 안전 기준
+- `spec.md`: 현재 기능 명세와 구현 후보
+- `prompt_plan.md`: 구현 이력과 남은 체크리스트
+- `docs/wordpress-*.md`: WordPress 이전 관련 장기 기록
+- `.codex/skills/**`: 실제 Codex 작업 흐름
+
+문서를 고칠 때는 오래된 계획과 현재 구현 상태가 충돌하지 않도록, "완료", "현재 지원", "추후 구현"을 분리해서 씁니다.
