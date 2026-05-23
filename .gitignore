@@ -35,3 +35,6 @@ Thumbs.db
 .claude/handoff.md
 .claude/checkpoints/
 .claude/web-checklist-state.json
+
+# Local tool state
+.omx/
