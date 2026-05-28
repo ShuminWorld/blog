@@ -1,0 +1,99 @@
+name: Reusable PR Preview
+
+on:
+  workflow_call:
+    inputs:
+      pr_number:
+        required: true
+        type: string
+      head_ref:
+        required: true
+        type: string
+      head_sha:
+        required: true
+        type: string
+      source_issue_number:
+        required: false
+        type: string
+    outputs:
+      preview_url:
+        value: ${{ jobs.preview.outputs.preview_url }}
+      preview_status:
+        value: ${{ jobs.preview.outputs.preview_status }}
+      unavailable_reason:
+        value: ${{ jobs.preview.outputs.unavailable_reason }}
+    secrets:
+      CLOUDFLARE_API_TOKEN:
+        required: false
+      CLOUDFLARE_ACCOUNT_ID:
+        required: false
+
+jobs:
+  preview:
+    name: Build & Deploy Preview
+    runs-on: ubuntu-latest
+    outputs:
+      preview_url: ${{ steps.result.outputs.preview_url }}
+      preview_status: ${{ steps.result.outputs.preview_status }}
+      unavailable_reason: ${{ steps.result.outputs.unavailable_reason }}
+    steps:
+      - name: Check preview secrets
+        id: guard
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "available=false" >> "$GITHUB_OUTPUT"
+            echo "reason=Cloudflare preview secrets are not configured." >> "$GITHUB_OUTPUT"
+          else
+            echo "available=true" >> "$GITHUB_OUTPUT"
+            echo "reason=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout
+        if: steps.guard.outputs.available == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.head_ref }}
+
+      - name: Setup Node.js
+        if: steps.guard.outputs.available == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.guard.outputs.available == 'true'
+        run: npm ci
+
+      - name: Build
+        if: steps.guard.outputs.available == 'true'
+        run: npm run build
+
+      - name: Deploy Preview to Cloudflare Pages
+        if: steps.guard.outputs.available == 'true'
+        id: deploy
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy ./dist --project-name=blog --branch=${{ inputs.head_ref }}
+
+      - name: Set preview result
+        id: result
+        env:
+          DEPLOYMENT_URL: ${{ steps.deploy.outputs.deployment-url }}
+          AVAILABLE: ${{ steps.guard.outputs.available }}
+          UNAVAILABLE_REASON: ${{ steps.guard.outputs.reason }}
+        run: |
+          if [ "$AVAILABLE" = "true" ] && [ -n "$DEPLOYMENT_URL" ]; then
+            echo "preview_url=$DEPLOYMENT_URL" >> "$GITHUB_OUTPUT"
+            echo "preview_status=success" >> "$GITHUB_OUTPUT"
+            echo "unavailable_reason=" >> "$GITHUB_OUTPUT"
+          else
+            echo "preview_url=" >> "$GITHUB_OUTPUT"
+            echo "preview_status=unavailable" >> "$GITHUB_OUTPUT"
+            echo "unavailable_reason=$UNAVAILABLE_REASON" >> "$GITHUB_OUTPUT"
+          fi

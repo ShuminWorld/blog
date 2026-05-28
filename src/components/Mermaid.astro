@@ -1,0 +1,33 @@
+---
+interface Props {
+  chart: string;
+  title?: string;
+}
+
+const { chart, title } = Astro.props;
+const id = `mermaid-${Math.random().toString(36).slice(2)}`;
+---
+
+<figure class="not-prose my-8 overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
+  {title && <figcaption class="border-b border-gray-100 px-4 py-2 text-sm font-medium text-gray-600 dark:border-gray-800 dark:text-gray-300">{title}</figcaption>}
+  <div class="overflow-x-auto p-4">
+    <pre id={id} class="mermaid text-center">{chart}</pre>
+  </div>
+</figure>
+
+<script>
+  import mermaid from 'mermaid';
+
+  const initializeMermaid = async () => {
+    const isDark = document.documentElement.classList.contains('dark');
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'strict',
+      theme: isDark ? 'dark' : 'default',
+    });
+
+    await mermaid.run({ querySelector: '.mermaid' });
+  };
+
+  initializeMermaid().catch(() => undefined);
+</script>

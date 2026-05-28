@@ -1,0 +1,22 @@
+name: IT News
+description: Request an AI-assisted IT news blog draft.
+title: "[IT News] "
+labels: ["it news"]
+body:
+  - type: input
+    id: topic
+    attributes:
+      label: Topic
+      description: Topic, headline, or product/event name.
+    validations:
+      required: true
+  - type: input
+    id: seed_url
+    attributes:
+      label: Seed URL
+      description: Optional starting URL.
+  - type: textarea
+    id: angle
+    attributes:
+      label: Notes / angle
+      description: Optional explanation angle or target audience.

@@ -1,0 +1,27 @@
+---
+interface Props {
+  code: string;
+  title?: string;
+  src?: string;
+}
+
+const { code, title, src } = Astro.props;
+---
+
+<figure class="not-prose my-8 overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
+  {title && <figcaption class="border-b border-gray-100 px-4 py-2 text-sm font-medium text-gray-600 dark:border-gray-800 dark:text-gray-300">{title}</figcaption>}
+  <div class="overflow-x-auto p-4">
+    {
+      src ? (
+        <img src={src} alt={title ?? 'PlantUML diagram'} class="mx-auto max-w-full" loading="lazy" />
+      ) : (
+        <>
+          <p class="mb-3 text-sm text-gray-500 dark:text-gray-400">
+            PlantUML diagrams are kept as source by default. Export locally or provide a reviewed static image URL via <code>src</code>.
+          </p>
+          <pre class="rounded-lg bg-gray-900 p-4 text-sm text-gray-100"><code>{code}</code></pre>
+        </>
+      )
+    }
+  </div>
+</figure>

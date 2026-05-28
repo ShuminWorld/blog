@@ -1,0 +1,11 @@
+{
+  "action": "labeled",
+  "issue": {
+    "number": 42,
+    "title": "Duplicate event check",
+    "html_url": "https://github.com/shumin215/blog/issues/42",
+    "body": "Opened and labeled events for the same issue must not create duplicate PRs.",
+    "labels": [{ "name": "it news" }],
+    "user": { "login": "shumin215" }
+  }
+}

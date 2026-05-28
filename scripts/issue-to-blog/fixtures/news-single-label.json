@@ -1,0 +1,11 @@
+{
+  "action": "labeled",
+  "issue": {
+    "number": 43,
+    "title": "New AI accelerator announcement",
+    "html_url": "https://github.com/shumin215/blog/issues/43",
+    "body": "### Topic\nNew AI accelerator announcement\n\n### Angle\nExplain architecture and developer impact.",
+    "labels": [{ "name": "it news" }],
+    "user": { "login": "shumin215" }
+  }
+}

@@ -8,7 +8,18 @@ const posts = defineCollection({
     date: z.coerce.date(),
     description: z.string(),
     tags: z.array(z.string()).default([]),
-    category: z.enum(['AI', 'Computer Architecture', 'Programming', 'Digital Logic', 'NAS', 'Series']).optional(),
+    category: z
+      .enum([
+        'AI',
+        'Computer Architecture',
+        'Programming',
+        'Digital Logic',
+        'NAS',
+        'Series',
+        'IT News',
+        'Paper Review',
+      ])
+      .optional(),
     subcategory: z.string().optional(),
     draft: z.boolean().default(false),
     cover: z.string().optional(),

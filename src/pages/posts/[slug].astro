@@ -3,6 +3,8 @@ import { getCollection, render } from 'astro:content';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Callout from '@components/Callout.astro';
 import ImageCaption from '@components/ImageCaption.astro';
+import Mermaid from '@components/Mermaid.astro';
+import PlantUML from '@components/PlantUML.astro';
 import Comments from '@components/Comments.astro';
 import { getReadingTime } from '@utils/readingTime';
 import { url } from '@utils/url';
@@ -102,7 +104,7 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
         prose-code:text-emerald-600 dark:prose-code:text-emerald-400 prose-code:bg-emerald-50 dark:prose-code:bg-emerald-950 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:text-sm prose-code:font-normal
         prose-pre:bg-gray-900 prose-pre:text-gray-100
         prose-blockquote:border-emerald-300 dark:prose-blockquote:border-emerald-700 prose-blockquote:text-gray-600 dark:prose-blockquote:text-gray-400">
-        <Content components={{ Callout, ImageCaption }} />
+        <Content components={{ Callout, ImageCaption, Mermaid, PlantUML }} />
       </div>
 
       <!-- Previous/next posts -->

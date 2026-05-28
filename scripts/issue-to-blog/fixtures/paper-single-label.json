@@ -1,0 +1,11 @@
+{
+  "action": "opened",
+  "issue": {
+    "number": 41,
+    "title": "Attention Is All You Need",
+    "html_url": "https://github.com/shumin215/blog/issues/41",
+    "body": "### Paper title\nAttention Is All You Need\n\n### Authors\nVaswani et al.\n\n### Venue\nNeurIPS 2017",
+    "labels": [{ "name": "paper review" }],
+    "user": { "login": "shumin215" }
+  }
+}

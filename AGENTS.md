@@ -90,6 +90,8 @@ cover: "/images/posts/cover.png"
 - `Digital Logic`
 - `NAS`
 - `Series`
+- `IT News`
+- `Paper Review`
 
 MDX에서 사용할 수 있는 컴포넌트:
 
@@ -148,3 +150,42 @@ WordPress, NAS, 기존 글, 이전, 가져오기, MDX 변환, 이전 PR이 언�
 - `.codex/skills/**`: 실제 Codex 작업 흐름
 
 문서를 고칠 때는 오래된 계획과 현재 구현 상태가 충돌하지 않도록, "완료", "현재 지원", "추후 구현"을 분리해서 씁니다.
+
+## Issue-to-Blog 자동화
+
+GitHub Issues에서 기존 라벨을 사용해 블로그 초안 PR을 만들 수 있습니다.
+
+- `paper review`: `Paper Review` 카테고리 글 생성
+- `it news`: `IT News` 카테고리 글 생성
+
+관련 파일:
+
+- `.github/workflows/issue-to-blog.yml`
+- `.github/workflows/preview-reusable.yml`
+- `.github/workflows/preview.yml`
+- `.github/ISSUE_TEMPLATE/paper-review.yml`
+- `.github/ISSUE_TEMPLATE/it-news.yml`
+- `scripts/issue-to-blog/`
+- `.codex/agents/paper-review-researcher.md`
+- `.codex/agents/it-news-researcher.md`
+- `.codex/skills/blog-post-writer/SKILL.md`
+
+운영 경계:
+
+- 실제 issue-triggered PR 생성은 `APPROVED_AI_PROVIDER=openai`, `OPENAI_API_KEY`,
+  `ALLOW_LIVE_AI_PROVIDER=true`가 모두 있을 때만 수행합니다.
+- fixture/mock 생성은 테스트와 명시적 dry-run 전용입니다.
+- 유료 API 가입, 새 외부 서비스 가입/결제, 로그인/구독 자료 접근은 하지 않습니다.
+- 원문 figure를 저장소에 직접 재배포하지 않습니다.
+- 생성 PR은 자동 merge하지 않습니다.
+- 생성 콘텐츠는 `.tmp/issue-to-blog/<issue-number>/`에 먼저 쓰고 검증 후
+  `src/content/posts/`로 복사합니다.
+- 생성 Markdown/MDX는 import/export, 임의 JSX, script, event handler, 실행 가능한 raw HTML,
+  비허용 컴포넌트를 포함하면 안 됩니다.
+- 허용 MDX 컴포넌트는 `Callout`, `ImageCaption`, `Mermaid`, `PlantUML`입니다.
+- 변경 후 `npm run test`, `npm run lint`, `npm run build`로 검증합니다.
+
+시각화:
+
+- Mermaid는 경량 block/flow/timeline 다이어그램의 기본 선택입니다.
+- PlantUML은 복잡한 다이어그램용이며, 기본은 non-runtime source/static export 방식입니다.

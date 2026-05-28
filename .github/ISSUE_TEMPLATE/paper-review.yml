@@ -1,0 +1,34 @@
+name: Paper Review
+description: Request an AI-assisted paper review blog draft.
+title: "[Paper Review] "
+labels: ["paper review"]
+body:
+  - type: input
+    id: paper_title
+    attributes:
+      label: Paper title
+      description: Full paper title.
+    validations:
+      required: true
+  - type: input
+    id: authors
+    attributes:
+      label: Authors
+      description: Main authors or author list.
+    validations:
+      required: true
+  - type: input
+    id: venue
+    attributes:
+      label: Conference / journal
+      description: Venue, journal, or workshop name.
+  - type: input
+    id: url
+    attributes:
+      label: URL / DOI / arXiv
+      description: Optional public source URL.
+  - type: textarea
+    id: angle
+    attributes:
+      label: Notes / angle
+      description: Optional focus for the review.

@@ -1,0 +1,11 @@
+{
+  "action": "opened",
+  "issue": {
+    "number": 44,
+    "title": "Ambiguous content request",
+    "html_url": "https://github.com/shumin215/blog/issues/44",
+    "body": "This issue has both labels and should fail safely.",
+    "labels": [{ "name": "paper review" }, { "name": "it news" }],
+    "user": { "login": "shumin215" }
+  }
+}

@@ -1,0 +1,88 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import test from 'node:test';
+import { normalizeIssueEvent, selectTargetLabel } from './parser.mjs';
+import { assertSafeGeneratedContent, assertSourceThresholds, writeValidatedPost } from './content.mjs';
+import { liveAiEnabled, mockArticle } from './provider.mjs';
+
+test('paper-single-label normalizes a paper review issue', () => {
+  const event = fixture('paper-single-label');
+  const issue = normalizeIssueEvent(event);
+  assert.equal(issue.ok, true);
+  assert.equal(issue.label, 'paper review');
+  assert.equal(issue.category, 'Paper Review');
+});
+
+test('news-single-label normalizes an IT news issue', () => {
+  const event = fixture('news-single-label');
+  const issue = normalizeIssueEvent(event);
+  assert.equal(issue.ok, true);
+  assert.equal(issue.label, 'it news');
+  assert.equal(issue.category, 'IT News');
+});
+
+test('conflicting-labels is rejected', () => {
+  const event = fixture('conflicting-labels');
+  const selected = selectTargetLabel(event.issue);
+  assert.equal(selected.ok, false);
+  assert.equal(selected.reason, 'conflicting-labels');
+});
+
+test('duplicate-opened-labeled fixture keeps same issue number for idempotency checks', () => {
+  const event = fixture('duplicate-opened-labeled');
+  const issue = normalizeIssueEvent(event);
+  assert.equal(issue.issueNumber, 42);
+});
+
+test('missing-ai-credential disables live AI', () => {
+  const env = {
+    APPROVED_AI_PROVIDER: 'openai',
+    ALLOW_LIVE_AI_PROVIDER: 'false',
+  };
+  assert.equal(liveAiEnabled(env), false);
+});
+
+test('unsafe-mdx rejects executable and unknown MDX', () => {
+  assert.throws(() => assertSafeGeneratedContent('import x from "y"\n\n## Test', '.mdx'), /import\/export/);
+  assert.throws(() => assertSafeGeneratedContent('<script>alert(1)</script>', '.mdx'), /executable HTML/);
+  assert.throws(() => assertSafeGeneratedContent('<Unknown />', '.mdx'), /Unknown MDX/);
+});
+
+test('insufficient-paper-sources is rejected', () => {
+  assert.throws(
+    () => assertSourceThresholds('paper review', [{ title: 'Blog', url: 'https://example.com', type: 'reputable' }]),
+    /official\/arXiv\/publisher\/project/
+  );
+});
+
+test('insufficient-news-sources is rejected', () => {
+  assert.throws(
+    () => assertSourceThresholds('it news', [{ title: 'Forum', url: 'https://example.com', type: 'forum' }]),
+    /primary, official, or reputable/
+  );
+});
+
+test('unsafe-path rejects path traversal slugs', () => {
+  const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'issue-to-blog-'));
+  fs.mkdirSync(path.join(repoRoot, 'src', 'content', 'posts'), { recursive: true });
+  const issue = normalizeIssueEvent(fixture('paper-single-label'));
+  const article = {
+    ...mockArticle('paper review', issue),
+    slug: '../escape',
+  };
+
+  assert.throws(() => writeValidatedPost({ repoRoot, issue, article, kind: 'paper review' }), /Unsafe slug/);
+});
+
+test('missing-cloudflare-secrets fixture documents partial preview expectation', () => {
+  const event = fixture('missing-cloudflare-secrets');
+  assert.equal(event.previewExpectation, 'preview unavailable');
+});
+
+function fixture(name) {
+  return JSON.parse(
+    fs.readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8')
+  );
+}

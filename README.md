@@ -128,6 +128,8 @@ cover: "/images/posts/example/cover.png"
 - `Digital Logic`
 - `NAS`
 - `Series`
+- `IT News`
+- `Paper Review`
 
 MDX에서 사용할 수 있는 컴포넌트:
 
@@ -178,3 +180,65 @@ MDX에서 사용할 수 있는 컴포넌트:
 MIT 라이선스
 
 Copyright (c) 2026 Kyungmin Lee
+
+## Diagram authoring
+
+Posts can use Mermaid for lightweight diagrams and PlantUML for complex diagrams that are
+reviewed or exported separately.
+
+```mdx
+<Mermaid
+  title="Request flow"
+  chart={`graph TD
+    Issue[GitHub Issue] --> Workflow[Issue to Blog Workflow]
+    Workflow --> PR[Generated PR]
+    PR --> Preview[Cloudflare Preview]
+  `}
+/>
+```
+
+PlantUML is non-runtime by default. Keep PlantUML source in the post and provide a reviewed
+static image URL only when the diagram has been exported safely.
+
+```mdx
+<PlantUML
+  title="Component sketch"
+  code={`@startuml
+actor User
+User -> Blog : Read generated article
+@enduml`}
+/>
+```
+
+## GitHub Issue to Blog automation
+
+Issues with existing labels can request generated blog drafts:
+
+- `paper review` -> category `Paper Review`
+- `it news` -> category `IT News`
+
+The workflow is implemented with GitHub Actions:
+
+- `.github/workflows/issue-to-blog.yml`
+- `.github/workflows/preview-reusable.yml`
+- `.github/workflows/preview.yml`
+
+Live issue-triggered PR creation is disabled unless all opt-in gates are configured:
+
+- repository variable `APPROVED_AI_PROVIDER=openai`
+- secret `OPENAI_API_KEY`
+- repository variable `ALLOW_LIVE_AI_PROVIDER=true`
+
+Without those gates, the workflow comments on the issue and creates no PR. Fixture/mock output is
+for tests and explicit dry runs only.
+
+Safety boundaries:
+
+- no paid API signup or new external service signup
+- no login/subscription-only source access
+- no copied paper/news figures committed to the repository
+- no automatic merge
+- generated content is staged under `.tmp/issue-to-blog/<issue-number>/`
+- final generated posts must stay under `src/content/posts/`
+- generated Markdown/MDX must pass the safety validator, `npm run test`, `npm run lint`, and
+  `npm run build`
