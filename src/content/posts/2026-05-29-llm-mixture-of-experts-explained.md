@@ -4,7 +4,7 @@ date: 2026-05-29
 description: "Mixture of Experts가 LLM에서 무엇을 바꾸는지, 일반적인 dense Transformer와 어떻게 다르고 어떤 장단점을 만드는지 실제 모델 사례와 함께 설명합니다."
 tags: ["it-news","llm","mixture-of-experts","transformer","ai"]
 category: "IT News"
-draft: true
+draft: false
 ---
 ## Background
 
