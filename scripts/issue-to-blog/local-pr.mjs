@@ -41,7 +41,9 @@ try {
 
   if (args.push === 'true') {
     run('git', ['push', '--set-upstream', 'origin', result.branch_name]);
-    const prUrl = runCapture('gh', [
+    const ghCommand = resolveGitHubCliCommand();
+    ensureGitHubCliAuthenticated(ghCommand);
+    const prUrl = runCapture(ghCommand, [
       'pr',
       'create',
       '--base',
@@ -61,6 +63,63 @@ try {
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
+}
+
+function resolveGitHubCliCommand() {
+  const candidates =
+    process.platform === 'win32'
+      ? [
+          'gh',
+          'gh.exe',
+          'C:\\Program Files\\GitHub CLI\\gh.exe',
+          `${process.env.LOCALAPPDATA || ''}\\Programs\\GitHub CLI\\gh.exe`,
+          'C:\\Program Files (x86)\\GitHub CLI\\gh.exe',
+        ]
+      : ['gh'];
+
+  for (const candidate of candidates) {
+    if (!candidate || candidate.startsWith('\\')) continue;
+    const result = spawnSync(candidate, ['--version'], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+      windowsHide: true,
+    });
+    if (result.status === 0) return candidate;
+  }
+
+  throw new Error(
+    [
+      'GitHub CLI (`gh`) was not found.',
+      'Install it and restart your terminal, or add gh.exe to PATH.',
+      'Windows install example: winget install GitHub.cli',
+    ].join('\n')
+  );
+}
+
+function ensureGitHubCliAuthenticated(ghCommand) {
+  const result = spawnSync(ghCommand, ['auth', 'status'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    windowsHide: true,
+  });
+
+  if (result.status === 0) return;
+
+  throw new Error(
+    [
+      'GitHub CLI is installed but not authenticated.',
+      'Run this once, then retry:',
+      '',
+      `"${ghCommand}" auth login`,
+      '',
+      'Recommended login choices:',
+      '- GitHub.com',
+      '- HTTPS',
+      '- Login with a web browser',
+      '',
+      result.stderr || result.stdout,
+    ].join('\n')
+  );
 }
 
 function run(command, args) {
