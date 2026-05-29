@@ -86,38 +86,36 @@ jobs:
           echo "Issue-to-blog generation failed: ${{ steps.result.outputs.reason }}"
           exit 1
 
-      - name: Check duplicate branch
+      - name: Prepare generated branch
         if: steps.result.outputs.status == 'ready'
-        id: duplicate
+        id: branch
         env:
           BRANCH_NAME: ${{ steps.result.outputs.branch_name }}
+          TEMP_PATH: ${{ steps.result.outputs.temp_path }}
+          POST_PATH: ${{ steps.result.outputs.post_path }}
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          generated_copy="$RUNNER_TEMP/generated-post"
+          cp "$TEMP_PATH" "$generated_copy"
+          rm -f "$POST_PATH"
           if git ls-remote --exit-code --heads origin "$BRANCH_NAME" >/dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
+            git fetch origin "$BRANCH_NAME"
+            git checkout -B "$BRANCH_NAME" "origin/$BRANCH_NAME"
           else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
+            git checkout -b "$BRANCH_NAME"
           fi
-
-      - name: Comment duplicate branch
-        if: steps.result.outputs.status == 'ready' && steps.duplicate.outputs.exists == 'true'
-        uses: actions/github-script@v7
-        with:
-          script: |
-            await github.rest.issues.createComment({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              body: 'Issue-to-blog automation skipped: a generated branch already exists for this issue.',
-            });
+          mkdir -p "$(dirname "$POST_PATH")"
+          cp "$generated_copy" "$POST_PATH"
 
       - name: Validate generated site
-        if: steps.result.outputs.status == 'ready' && steps.duplicate.outputs.exists != 'true'
+        if: steps.result.outputs.status == 'ready'
         run: |
           npm run lint
           npm run build
 
-      - name: Create branch and PR
-        if: steps.result.outputs.status == 'ready' && steps.duplicate.outputs.exists != 'true'
+      - name: Commit and create or update PR
+        if: steps.result.outputs.status == 'ready'
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
@@ -125,13 +123,17 @@ jobs:
           PR_TITLE: ${{ steps.result.outputs.pr_title }}
           PR_BODY_PATH: ${{ steps.result.outputs.pr_body_path }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout -b "$BRANCH_NAME"
           git add src/content/posts
-          git commit -m "Generate blog draft from issue"
+          if git diff --cached --quiet; then
+            echo "No generated content changes to commit."
+          else
+            git commit -m "Generate blog draft from issue"
+          fi
           git push --set-upstream origin "$BRANCH_NAME"
-          pr_url=$(gh pr create --base main --head "$BRANCH_NAME" --title "$PR_TITLE" --body-file "$PR_BODY_PATH")
+          pr_url=$(gh pr list --base main --head "$BRANCH_NAME" --state open --json url --jq '.[0].url // ""')
+          if [ -z "$pr_url" ]; then
+            pr_url=$(gh pr create --base main --head "$BRANCH_NAME" --title "$PR_TITLE" --body-file "$PR_BODY_PATH")
+          fi
           gh pr view "$pr_url" --json number,url,headRefName,headRefOid > pr.json
           echo "pr_number=$(node -e 'const fs=require(\"fs\"); console.log(JSON.parse(fs.readFileSync(\"pr.json\",\"utf8\")).number)')" >> "$GITHUB_OUTPUT"
           echo "pr_url=$(node -e 'const fs=require(\"fs\"); console.log(JSON.parse(fs.readFileSync(\"pr.json\",\"utf8\")).url)')" >> "$GITHUB_OUTPUT"

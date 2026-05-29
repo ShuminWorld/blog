@@ -61,6 +61,7 @@ try {
     issue_number: issue.issueNumber,
     source_issue_number: issue.issueNumber,
     branch_name: branchName,
+    temp_path: written.tempPath,
     post_path: written.postPath,
     pr_title: `Add ${issue.category} draft: ${written.title}`,
     pr_body_path: path.relative(repoRoot, prBodyPath),
