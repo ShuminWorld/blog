@@ -8,7 +8,7 @@ import { normalizeIssueEvent, selectTargetLabel } from './parser.mjs';
 import { assertSafeGeneratedContent, assertSourceThresholds, writeValidatedPost } from './content.mjs';
 import { formatGithubOutput, writeResultOutputs } from './github-output.mjs';
 import { liveAiEnabled, mockArticle, resolveOpenAIModel } from './provider.mjs';
-import { createArticleTemplate } from './run-local.mjs';
+import { createArticleTemplate, isArticleReady } from './run-local.mjs';
 
 test('paper-single-label normalizes a paper review issue', () => {
   const event = fixture('paper-single-label');
@@ -131,6 +131,36 @@ test('local runner falls back to issue form topic when title is only a prefix', 
 
   assert.equal(template.title, 'Mixture of Experts in LLMs');
   assert.equal(template.slug, 'mixture-of-experts-in-llms');
+});
+
+test('local runner does not treat an unedited article template as ready', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'issue-to-blog-template-'));
+  const articlePath = path.join(tempDir, 'article.json');
+  fs.writeFileSync(
+    articlePath,
+    JSON.stringify({
+      title: 'Draft',
+      references: [{ title: 'TODO', url: 'https://example.com', type: 'primary' }],
+      sections: { Background: 'TODO: write this.' },
+    })
+  );
+
+  assert.equal(isArticleReady(articlePath), false);
+});
+
+test('local runner treats filled article JSON as ready', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'issue-to-blog-template-'));
+  const articlePath = path.join(tempDir, 'article.json');
+  fs.writeFileSync(
+    articlePath,
+    JSON.stringify({
+      title: 'Draft',
+      references: [{ title: 'Official source', url: 'https://openai.com', type: 'primary' }],
+      sections: { Background: 'Completed section.' },
+    })
+  );
+
+  assert.equal(isArticleReady(articlePath), true);
 });
 
 test('unsafe-mdx rejects executable and unknown MDX', () => {

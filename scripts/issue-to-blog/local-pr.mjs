@@ -6,7 +6,6 @@ import { spawnSync } from 'node:child_process';
 const args = parseArgs(process.argv.slice(2));
 const repoRoot = process.cwd();
 const outPath = path.resolve(args.out || '.tmp/issue-to-blog-local-result.json');
-const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
 try {
   if (!args.event || !args.article) {
@@ -28,9 +27,9 @@ try {
     throw new Error(result.comment_body || `Generation did not become ready: ${result.status}`);
   }
 
-  run(npmCommand, ['run', 'test']);
-  run(npmCommand, ['run', 'lint']);
-  run(npmCommand, ['run', 'build']);
+  runNpmScript('test');
+  runNpmScript('lint');
+  runNpmScript('build');
 
   run('git', ['checkout', '-B', result.branch_name]);
   run('git', ['add', result.post_path]);
@@ -70,9 +69,26 @@ function run(command, args) {
     stdio: 'inherit',
   });
 
+  if (result.error) {
+    throw new Error(`${command} ${args.join(' ')} failed: ${result.error.message}`);
+  }
+
+  if (result.signal) {
+    throw new Error(`${command} ${args.join(' ')} was terminated by signal ${result.signal}.`);
+  }
+
   if (result.status !== 0) {
     throw new Error(`${command} ${args.join(' ')} failed with exit code ${result.status}.`);
   }
+}
+
+function runNpmScript(script) {
+  if (process.env.npm_execpath) {
+    run(process.execPath, [process.env.npm_execpath, 'run', script]);
+    return;
+  }
+
+  run(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', script]);
 }
 
 function runCapture(command, args) {
@@ -80,6 +96,14 @@ function runCapture(command, args) {
     cwd: repoRoot,
     encoding: 'utf8',
   });
+
+  if (result.error) {
+    throw new Error(`${command} ${args.join(' ')} failed: ${result.error.message}`);
+  }
+
+  if (result.signal) {
+    throw new Error(`${command} ${args.join(' ')} was terminated by signal ${result.signal}.`);
+  }
 
   if (result.status !== 0) {
     throw new Error(`${command} ${args.join(' ')} failed:\n${result.stderr}`);

@@ -8,7 +8,6 @@ import { normalizeIssueEvent } from './parser.mjs';
 import { slugify, writeJson } from './utils.mjs';
 
 const repoRoot = process.cwd();
-const npmCommand = process.platform === 'win32' ? 'npm.cmd' : 'npm';
 
 export function main(argv = process.argv.slice(2)) {
   const args = parseArgs(argv);
@@ -27,13 +26,18 @@ export function main(argv = process.argv.slice(2)) {
     console.log('');
     console.log('Next: edit the template, then run:');
     console.log(`npm run issue-to-blog -- --issue ${issueNumber}${args.push === 'true' ? ' --push' : ''}`);
-    process.exit(0);
+    return;
+  }
+
+  if (!isArticleReady(articlePath)) {
+    console.log(`Article template still has TODO placeholders: ${path.relative(repoRoot, articlePath)}`);
+    console.log('Edit the article JSON first, then run:');
+    console.log(`npm run issue-to-blog -- --issue ${issueNumber}${args.push === 'true' ? ' --push' : ''}`);
+    return;
   }
 
   const localPrArgs = [
-    'run',
-    'issue-to-blog:local-pr',
-    '--',
+    'scripts/issue-to-blog/local-pr.mjs',
     '--event',
     path.relative(repoRoot, eventPath),
     '--article',
@@ -44,7 +48,7 @@ export function main(argv = process.argv.slice(2)) {
     localPrArgs.push('--push');
   }
 
-  run(npmCommand, localPrArgs);
+  run(process.execPath, localPrArgs);
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -81,6 +85,14 @@ export function createArticleTemplate(issue) {
       },
     ],
   };
+}
+
+export function isArticleReady(articlePath) {
+  const content = fs.readFileSync(articlePath, 'utf8');
+  if (/\bTODO\b/.test(content)) return false;
+  const article = JSON.parse(content);
+  const references = Array.isArray(article.references) ? article.references : [];
+  return !references.some((reference) => reference.url === 'https://example.com');
 }
 
 function fetchEvent({ args, issueNumber, eventPath }) {
@@ -125,6 +137,14 @@ function run(command, commandArgs) {
     cwd: repoRoot,
     stdio: 'inherit',
   });
+
+  if (result.error) {
+    throw new Error(`${command} ${commandArgs.join(' ')} failed: ${result.error.message}`);
+  }
+
+  if (result.signal) {
+    throw new Error(`${command} ${commandArgs.join(' ')} was terminated by signal ${result.signal}.`);
+  }
 
   if (result.status !== 0) {
     throw new Error(`${command} ${commandArgs.join(' ')} failed with exit code ${result.status}.`);
