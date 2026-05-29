@@ -9,8 +9,17 @@ const repoRoot = process.cwd();
 const outPath = path.resolve(args.out || '.tmp/issue-to-blog-local-result.json');
 
 try {
+  await main();
+} catch (error) {
+  console.error(error.message);
+  process.exitCode = 1;
+}
+
+async function main() {
   if (!args.event || !args.article) {
-    throw new Error('Usage: npm run issue-to-blog:local-pr -- --event <event.json> --article <article.json> [--push]');
+    throw new Error(
+      'Usage: npm run issue-to-blog:local-pr -- --event <event.json> --article <article.json> [--push]'
+    );
   }
 
   run('node', [
@@ -28,16 +37,14 @@ try {
     throw new Error(result.comment_body || `Generation did not become ready: ${result.status}`);
   }
 
-  const ghCommand = args.push === 'true' ? resolveGitHubCliCommand() : '';
-  if (ghCommand) {
-    ensureGitHubCliAuthenticated(ghCommand);
-  }
-
   runNpmScript('test');
   runNpmScript('lint');
   runNpmScript('build');
 
-  const generatedCopy = path.join(os.tmpdir(), `issue-to-blog-${result.issue_number}-${path.basename(result.post_path)}`);
+  const generatedCopy = path.join(
+    os.tmpdir(),
+    `issue-to-blog-${result.issue_number}-${path.basename(result.post_path)}`
+  );
   fs.copyFileSync(path.resolve(result.temp_path), generatedCopy);
 
   if (args.push === 'true' && remoteBranchExists(result.branch_name)) {
@@ -59,97 +66,40 @@ try {
 
   if (args.push === 'true') {
     run('git', ['push', '--set-upstream', 'origin', result.branch_name]);
-    const existingPrUrl = runCapture(ghCommand, [
-      'pr',
-      'list',
-      '--base',
-      'main',
-      '--head',
-      result.branch_name,
-      '--state',
-      'open',
-      '--json',
-      'url',
-      '--jq',
-      '.[0].url // ""',
-    ]).trim();
-    const prUrl = existingPrUrl || runCapture(ghCommand, [
-      'pr',
-      'create',
-      '--base',
-      'main',
-      '--head',
-      result.branch_name,
-      '--title',
-      result.pr_title,
-      '--body-file',
-      result.pr_body_path,
-    ]);
-    console.log(prUrl.trim());
+    const prUrl = await createOrFindPullRequest(result);
+    console.log(prUrl);
   } else {
     console.log(`Local draft branch is ready: ${result.branch_name}`);
-    console.log('Run with --push to push and create a PR through GitHub CLI.');
+    console.log('Run with --push to push and create a PR through the GitHub API.');
   }
-} catch (error) {
-  console.error(error.message);
-  process.exitCode = 1;
 }
 
-function resolveGitHubCliCommand() {
-  const candidates =
-    process.platform === 'win32'
-      ? [
-          'gh',
-          'gh.exe',
-          'C:\\Program Files\\GitHub CLI\\gh.exe',
-          `${process.env.LOCALAPPDATA || ''}\\Programs\\GitHub CLI\\gh.exe`,
-          'C:\\Program Files (x86)\\GitHub CLI\\gh.exe',
-        ]
-      : ['gh'];
+async function createOrFindPullRequest(result) {
+  const remoteUrl = getOriginRemoteUrl();
+  const repository = parseGitHubRemote(remoteUrl);
+  const compareUrl = `https://github.com/${repository.owner}/${repository.name}/compare/main...${result.branch_name}`;
+  const token = resolveGitHubToken();
 
-  for (const candidate of candidates) {
-    if (!candidate || candidate.startsWith('\\')) continue;
-    const result = spawnSync(candidate, ['--version'], {
-      cwd: repoRoot,
-      encoding: 'utf8',
-      windowsHide: true,
-    });
-    if (result.status === 0) return candidate;
+  if (!token) {
+    console.log('GitHub API token was not found, so the branch was pushed without creating a PR.');
+    console.log('Open this URL to create the PR manually:');
+    return compareUrl;
   }
 
-  throw new Error(
-    [
-      'GitHub CLI (`gh`) was not found.',
-      'Install it and restart your terminal, or add gh.exe to PATH.',
-      'Windows install example: winget install GitHub.cli',
-    ].join('\n')
-  );
-}
-
-function ensureGitHubCliAuthenticated(ghCommand) {
-  const result = spawnSync(ghCommand, ['auth', 'status'], {
-    cwd: repoRoot,
-    encoding: 'utf8',
-    windowsHide: true,
+  const existingUrl = await findOpenPullRequest({
+    repository,
+    branchName: result.branch_name,
+    token,
   });
+  if (existingUrl) return existingUrl;
 
-  if (result.status === 0) return;
-
-  throw new Error(
-    [
-      'GitHub CLI is installed but not authenticated.',
-      'Run this once, then retry:',
-      '',
-      `"${ghCommand}" auth login`,
-      '',
-      'Recommended login choices:',
-      '- GitHub.com',
-      '- HTTPS',
-      '- Login with a web browser',
-      '',
-      result.stderr || result.stdout,
-    ].join('\n')
-  );
+  return createPullRequest({
+    repository,
+    branchName: result.branch_name,
+    title: result.pr_title,
+    body: fs.readFileSync(path.resolve(result.pr_body_path), 'utf8'),
+    token,
+  });
 }
 
 function run(command, args) {
@@ -180,27 +130,6 @@ function runNpmScript(script) {
   run(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['run', script]);
 }
 
-function runCapture(command, args) {
-  const result = spawnSync(command, args, {
-    cwd: repoRoot,
-    encoding: 'utf8',
-  });
-
-  if (result.error) {
-    throw new Error(`${command} ${args.join(' ')} failed: ${result.error.message}`);
-  }
-
-  if (result.signal) {
-    throw new Error(`${command} ${args.join(' ')} was terminated by signal ${result.signal}.`);
-  }
-
-  if (result.status !== 0) {
-    throw new Error(`${command} ${args.join(' ')} failed:\n${result.stderr}`);
-  }
-
-  return result.stdout;
-}
-
 function hasCachedChanges() {
   const result = spawnSync('git', ['diff', '--cached', '--quiet'], {
     cwd: repoRoot,
@@ -216,6 +145,114 @@ function remoteBranchExists(branchName) {
   });
 
   return result.status === 0;
+}
+
+function getOriginRemoteUrl() {
+  const result = spawnSync('git', ['remote', 'get-url', 'origin'], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    windowsHide: true,
+  });
+
+  if (result.status !== 0) {
+    throw new Error(`Unable to read origin remote URL:\n${result.stderr}`);
+  }
+
+  return result.stdout.trim();
+}
+
+function parseGitHubRemote(remoteUrl) {
+  const patterns = [
+    /^https:\/\/github\.com\/([^/]+)\/([^/]+?)(?:\.git)?$/i,
+    /^git@github\.com:([^/]+)\/([^/]+?)(?:\.git)?$/i,
+    /^ssh:\/\/git@github\.com\/([^/]+)\/([^/]+?)(?:\.git)?$/i,
+  ];
+
+  for (const pattern of patterns) {
+    const match = remoteUrl.match(pattern);
+    if (match) return { owner: match[1], name: match[2] };
+  }
+
+  throw new Error(`Unsupported GitHub origin remote URL: ${remoteUrl}`);
+}
+
+function resolveGitHubToken() {
+  const envToken = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+  if (envToken) return envToken;
+
+  const credential = spawnSync('git', ['credential', 'fill'], {
+    cwd: repoRoot,
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    input: 'protocol=https\nhost=github.com\n\n',
+    encoding: 'utf8',
+    timeout: 5000,
+    windowsHide: true,
+  });
+
+  if (credential.status !== 0 || !credential.stdout) return '';
+
+  const passwordLine = credential.stdout
+    .split(/\r?\n/)
+    .find((line) => line.startsWith('password='));
+
+  return passwordLine ? passwordLine.slice('password='.length) : '';
+}
+
+async function findOpenPullRequest({ repository, branchName, token }) {
+  const params = new URLSearchParams({
+    state: 'open',
+    base: 'main',
+    head: `${repository.owner}:${branchName}`,
+  });
+  const response = await githubFetch(
+    `/repos/${repository.owner}/${repository.name}/pulls?${params.toString()}`,
+    { method: 'GET', token }
+  );
+  const pulls = await response.json();
+
+  return pulls[0]?.html_url || '';
+}
+
+async function createPullRequest({ repository, branchName, title, body, token }) {
+  const response = await githubFetch(`/repos/${repository.owner}/${repository.name}/pulls`, {
+    method: 'POST',
+    token,
+    body: JSON.stringify({
+      title,
+      head: branchName,
+      base: 'main',
+      body,
+      draft: false,
+    }),
+  });
+  const pull = await response.json();
+
+  return pull.html_url;
+}
+
+async function githubFetch(pathname, { method, token, body }) {
+  const response = await fetch(`https://api.github.com${pathname}`, {
+    method,
+    headers: {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${token}`,
+      'Content-Type': 'application/json',
+      'User-Agent': 'shumins-world-issue-to-blog',
+      'X-GitHub-Api-Version': '2022-11-28',
+    },
+    body,
+  });
+
+  if (response.ok) return response;
+
+  const responseBody = await response.text();
+  throw new Error(
+    [
+      `GitHub API request failed: ${method} ${pathname}`,
+      `Status: ${response.status} ${response.statusText}`,
+      responseBody,
+    ].join('\n')
+  );
 }
 
 function parseArgs(argv) {

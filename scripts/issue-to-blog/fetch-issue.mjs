@@ -19,7 +19,10 @@ try {
 function parseTarget(args) {
   if (args.url) {
     const match = String(args.url).match(/github\.com\/([^/]+)\/([^/]+)\/issues\/(\d+)/);
-    if (!match) throw new Error('Issue URL must look like https://github.com/<owner>/<repo>/issues/<number>.');
+    if (!match)
+      throw new Error(
+        'Issue URL must look like https://github.com/<owner>/<repo>/issues/<number>.'
+      );
     return { owner: match[1], repo: match[2], issueNumber: match[3] };
   }
 
@@ -45,16 +48,19 @@ async function fetchIssue({ owner, repo, issueNumber }) {
     headers.Authorization = `Bearer ${token}`;
   }
 
-  const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/issues/${issueNumber}`, {
-    headers,
-  });
+  const response = await fetch(
+    `https://api.github.com/repos/${owner}/${repo}/issues/${issueNumber}`,
+    {
+      headers,
+    }
+  );
 
   if (response.status === 404 && !token) {
     throw new Error(
       [
         `GitHub issue fetch failed: 404 Not Found for ${owner}/${repo}#${issueNumber}.`,
         'If this repository or issue is private, authenticate locally and retry.',
-        'The script checks GITHUB_TOKEN, GH_TOKEN, `gh auth token`, and Git Credential Manager.',
+        'The script checks GITHUB_TOKEN, GH_TOKEN, and Git Credential Manager.',
         'Example: $env:GITHUB_TOKEN="<your-token>"',
       ].join('\n')
     );
@@ -68,22 +74,12 @@ async function fetchIssue({ owner, repo, issueNumber }) {
 }
 
 export function resolveGitHubToken(env = process.env) {
-  return env.GITHUB_TOKEN || env.GH_TOKEN || readGitHubCliToken() || readGitCredentialToken();
-}
-
-function readGitHubCliToken() {
-  const result = spawnSync('gh', ['auth', 'token'], {
-    encoding: 'utf8',
-    timeout: 2000,
-    windowsHide: true,
-  });
-
-  if (result.status !== 0) return '';
-  return result.stdout.trim();
+  return env.GITHUB_TOKEN || env.GH_TOKEN || readGitCredentialToken();
 }
 
 function readGitCredentialToken() {
   const result = spawnSync('git', ['credential', 'fill'], {
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
     input: 'protocol=https\nhost=github.com\n\n',
     encoding: 'utf8',
     timeout: 2000,
