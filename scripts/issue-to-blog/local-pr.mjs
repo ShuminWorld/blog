@@ -47,6 +47,8 @@ async function main() {
   );
   fs.copyFileSync(path.resolve(result.temp_path), generatedCopy);
 
+  protectUntrackedPostBeforeCheckout(result);
+
   if (args.push === 'true' && remoteBranchExists(result.branch_name)) {
     run('git', ['fetch', 'origin', result.branch_name]);
     run('git', ['checkout', '-B', result.branch_name, `origin/${result.branch_name}`]);
@@ -136,6 +138,32 @@ function hasCachedChanges() {
   });
 
   return result.status === 1;
+}
+
+function protectUntrackedPostBeforeCheckout(result) {
+  const postPath = path.resolve(result.post_path);
+  if (!fs.existsSync(postPath) || !isUntrackedPath(result.post_path)) return;
+
+  const backupPath = path.resolve(
+    '.tmp',
+    'issue-to-blog',
+    String(result.issue_number),
+    `working-tree-backup-${Date.now()}-${path.basename(result.post_path)}`
+  );
+  fs.mkdirSync(path.dirname(backupPath), { recursive: true });
+  fs.renameSync(postPath, backupPath);
+  console.log(`Moved untracked generated post aside before branch checkout: ${backupPath}`);
+}
+
+function isUntrackedPath(filePath) {
+  const result = spawnSync('git', ['ls-files', '--others', '--exclude-standard', '--', filePath], {
+    cwd: repoRoot,
+    encoding: 'utf8',
+    windowsHide: true,
+  });
+
+  if (result.status !== 0) return false;
+  return result.stdout.split(/\r?\n/).filter(Boolean).includes(filePath.replace(/\\/g, '/'));
 }
 
 function remoteBranchExists(branchName) {
