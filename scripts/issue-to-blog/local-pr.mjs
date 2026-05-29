@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import fs from 'node:fs';
 import path from 'node:path';
+import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 
 const args = parseArgs(process.argv.slice(2));
@@ -27,11 +28,28 @@ try {
     throw new Error(result.comment_body || `Generation did not become ready: ${result.status}`);
   }
 
+  const ghCommand = args.push === 'true' ? resolveGitHubCliCommand() : '';
+  if (ghCommand) {
+    ensureGitHubCliAuthenticated(ghCommand);
+  }
+
   runNpmScript('test');
   runNpmScript('lint');
   runNpmScript('build');
 
-  run('git', ['checkout', '-B', result.branch_name]);
+  const generatedCopy = path.join(os.tmpdir(), `issue-to-blog-${result.issue_number}-${path.basename(result.post_path)}`);
+  fs.copyFileSync(path.resolve(result.temp_path), generatedCopy);
+
+  if (args.push === 'true' && remoteBranchExists(result.branch_name)) {
+    run('git', ['fetch', 'origin', result.branch_name]);
+    run('git', ['checkout', '-B', result.branch_name, `origin/${result.branch_name}`]);
+  } else {
+    run('git', ['checkout', '-B', result.branch_name]);
+  }
+
+  fs.mkdirSync(path.dirname(path.resolve(result.post_path)), { recursive: true });
+  fs.copyFileSync(generatedCopy, path.resolve(result.post_path));
+
   run('git', ['add', result.post_path]);
   if (hasCachedChanges()) {
     run('git', ['commit', '-m', 'Generate blog draft from issue']);
@@ -41,9 +59,21 @@ try {
 
   if (args.push === 'true') {
     run('git', ['push', '--set-upstream', 'origin', result.branch_name]);
-    const ghCommand = resolveGitHubCliCommand();
-    ensureGitHubCliAuthenticated(ghCommand);
-    const prUrl = runCapture(ghCommand, [
+    const existingPrUrl = runCapture(ghCommand, [
+      'pr',
+      'list',
+      '--base',
+      'main',
+      '--head',
+      result.branch_name,
+      '--state',
+      'open',
+      '--json',
+      'url',
+      '--jq',
+      '.[0].url // ""',
+    ]).trim();
+    const prUrl = existingPrUrl || runCapture(ghCommand, [
       'pr',
       'create',
       '--base',
@@ -177,6 +207,15 @@ function hasCachedChanges() {
   });
 
   return result.status === 1;
+}
+
+function remoteBranchExists(branchName) {
+  const result = spawnSync('git', ['ls-remote', '--exit-code', '--heads', 'origin', branchName], {
+    cwd: repoRoot,
+    windowsHide: true,
+  });
+
+  return result.status === 0;
 }
 
 function parseArgs(argv) {
