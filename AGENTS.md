@@ -172,6 +172,20 @@ GitHub Issues에서 기존 라벨을 사용해 블로그 초안 PR을 만들 수
 
 운영 경계:
 
+- 기본 운영은 local-first입니다. 유료 AI API를 쓰지 않는 경로는
+  `npm run issue-to-blog -- --url <issue-url>` 또는
+  `npm run issue-to-blog -- --issue <number> --push`입니다.
+- 로컬 실행은 `.tmp/issue-to-blog/<issue-number>/article.json`을 만들고, TODO가 남아 있으면
+  로컬 Codex CLI로 해당 JSON만 채우도록 시도합니다. `--no-codex`는 템플릿 생성/검토 전용입니다.
+- `--prepare-pr`은 로컬 draft branch까지만 만들고 push하지 않습니다.
+- `--push`는 GitHub CLI(`gh`)에 의존하지 않습니다. 일반 `git push` 후 GitHub REST API로
+  기존 PR을 찾거나 새 PR을 생성합니다.
+- 로컬 PR 생성 인증 순서는 `GITHUB_TOKEN`, `GH_TOKEN`, Git Credential Manager입니다.
+  토큰을 찾지 못하면 branch는 push하고 compare URL을 출력합니다.
+- `git push`가 가능하더라도 `GITHUB_TOKEN`이 shell 환경 변수에 존재한다는 뜻은 아닙니다.
+  Git Credential Manager의 Git 인증과 GitHub REST API 토큰은 별도일 수 있습니다.
+- checkout 전에 같은 경로의 untracked 생성 글이 있으면 삭제/덮어쓰기하지 않고
+  `.tmp/issue-to-blog/<issue-number>/working-tree-backup-*.md`로 이동합니다.
 - 실제 issue-triggered PR 생성은 `APPROVED_AI_PROVIDER=openai`, `OPENAI_API_KEY`,
   `ALLOW_LIVE_AI_PROVIDER=true`가 모두 있을 때만 수행합니다.
 - fixture/mock 생성은 테스트와 명시적 dry-run 전용입니다.

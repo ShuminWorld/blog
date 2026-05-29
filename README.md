@@ -239,6 +239,32 @@ Use `--no-codex` when you want to create or inspect the editable template withou
 Use `--prepare-pr` to create the local draft branch without pushing.
 The Codex prompt is saved beside the article as `.tmp/issue-to-blog/<number>/codex-article-prompt.md`.
 
+When `--push` is used, the local runner now avoids a GitHub CLI dependency:
+
+1. validates the generated article with the issue-to-blog safety checks
+2. runs `npm run test`, `npm run lint`, and `npm run build`
+3. creates or resets the generated branch, preserving conflicting untracked draft files under
+   `.tmp/issue-to-blog/<number>/working-tree-backup-*.md`
+4. pushes the branch with normal Git credentials
+5. creates or reuses the pull request through the GitHub REST API
+
+PR creation checks credentials in this order:
+
+1. `GITHUB_TOKEN`
+2. `GH_TOKEN`
+3. Git Credential Manager via `git credential fill`
+
+If no API token is available, the branch is still pushed and the command prints a GitHub compare URL
+that can be opened manually to create the PR. `git push` may work without `GITHUB_TOKEN` because Git
+Credential Manager stores Git credentials separately from shell environment variables.
+
+Recommended fine-grained token permissions for fully automatic local PR creation:
+
+- Repository access: this repository only
+- Contents: read and write
+- Pull requests: read and write
+- Metadata: read-only
+
 `article.json` uses the same shape as the researcher prompts:
 
 ```json
