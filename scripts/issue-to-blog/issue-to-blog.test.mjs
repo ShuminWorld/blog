@@ -8,6 +8,7 @@ import { normalizeIssueEvent, selectTargetLabel } from './parser.mjs';
 import { assertSafeGeneratedContent, assertSourceThresholds, writeValidatedPost } from './content.mjs';
 import { formatGithubOutput, writeResultOutputs } from './github-output.mjs';
 import { liveAiEnabled, mockArticle, resolveOpenAIModel } from './provider.mjs';
+import { createArticleTemplate } from './run-local.mjs';
 
 test('paper-single-label normalizes a paper review issue', () => {
   const event = fixture('paper-single-label');
@@ -102,6 +103,18 @@ test('GitHub output formatter avoids delimiter collisions', () => {
   const output = formatGithubOutput('status', 'ready\nEOF_STATUS\nstill-ready');
   assert.match(output, /^status<<EOF_STATUS_X\n/);
   assert.match(output, /\nstill-ready\nEOF_STATUS_X\n$/);
+});
+
+test('local runner creates an editable article template from an issue', () => {
+  const issue = normalizeIssueEvent(fixture('news-single-label'));
+  const template = createArticleTemplate(issue);
+
+  assert.equal(template.title, 'New AI accelerator announcement');
+  assert.equal(template.slug, 'new-ai-accelerator-announcement');
+  assert.deepEqual(template.tags, ['it-news']);
+  assert.ok(template.sections.Background);
+  assert.ok(template.sections.Impact);
+  assert.equal(template.references[0].type, 'primary');
 });
 
 test('unsafe-mdx rejects executable and unknown MDX', () => {

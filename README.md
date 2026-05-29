@@ -230,9 +230,9 @@ PR.
 Local issue-to-blog flow:
 
 ```bash
-npm run issue-to-blog:fetch -- --url https://github.com/shumin215/blog/issues/<number> --out .tmp/issue-to-blog/<number>/event.json
-# Write .tmp/issue-to-blog/<number>/article.json locally after reading the issue.
-npm run issue-to-blog:local-pr -- --event .tmp/issue-to-blog/<number>/event.json --article .tmp/issue-to-blog/<number>/article.json --push
+npm run issue-to-blog -- --url https://github.com/shumin215/blog/issues/<number>
+# Edit .tmp/issue-to-blog/<number>/article.json locally after reading the issue.
+npm run issue-to-blog -- --issue <number> --push
 ```
 
 `article.json` uses the same shape as the researcher prompts:
