@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { spawnSync } from 'node:child_process';
 import { writeJson } from './utils.mjs';
 
 const args = parseArgs(process.argv.slice(2));
@@ -34,7 +35,7 @@ function parseTarget(args) {
 }
 
 async function fetchIssue({ owner, repo, issueNumber }) {
-  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+  const token = resolveGitHubToken();
   const headers = {
     Accept: 'application/vnd.github+json',
     'User-Agent': 'issue-to-blog-local',
@@ -52,7 +53,8 @@ async function fetchIssue({ owner, repo, issueNumber }) {
     throw new Error(
       [
         `GitHub issue fetch failed: 404 Not Found for ${owner}/${repo}#${issueNumber}.`,
-        'If this repository or issue is private, set GITHUB_TOKEN or GH_TOKEN with repo/Issues read access and retry.',
+        'If this repository or issue is private, authenticate locally and retry.',
+        'The script checks GITHUB_TOKEN, GH_TOKEN, `gh auth token`, and Git Credential Manager.',
         'Example: $env:GITHUB_TOKEN="<your-token>"',
       ].join('\n')
     );
@@ -63,6 +65,40 @@ async function fetchIssue({ owner, repo, issueNumber }) {
   }
 
   return response.json();
+}
+
+export function resolveGitHubToken(env = process.env) {
+  return env.GITHUB_TOKEN || env.GH_TOKEN || readGitHubCliToken() || readGitCredentialToken();
+}
+
+function readGitHubCliToken() {
+  const result = spawnSync('gh', ['auth', 'token'], {
+    encoding: 'utf8',
+    timeout: 2000,
+    windowsHide: true,
+  });
+
+  if (result.status !== 0) return '';
+  return result.stdout.trim();
+}
+
+function readGitCredentialToken() {
+  const result = spawnSync('git', ['credential', 'fill'], {
+    input: 'protocol=https\nhost=github.com\n\n',
+    encoding: 'utf8',
+    timeout: 2000,
+    windowsHide: true,
+  });
+
+  if (result.status !== 0) return '';
+
+  const password = result.stdout
+    .split(/\r?\n/)
+    .find((line) => line.startsWith('password='))
+    ?.slice('password='.length)
+    .trim();
+
+  return password || '';
 }
 
 function parseArgs(argv) {

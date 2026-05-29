@@ -117,6 +117,22 @@ test('local runner creates an editable article template from an issue', () => {
   assert.equal(template.references[0].type, 'primary');
 });
 
+test('local runner falls back to issue form topic when title is only a prefix', () => {
+  const issue = normalizeIssueEvent({
+    issue: {
+      number: 20,
+      title: '[IT News]',
+      body: '### Topic\n\nMixture of Experts in LLMs',
+      labels: [{ name: 'it news' }],
+      user: { login: 'shumin215' },
+    },
+  });
+  const template = createArticleTemplate(issue);
+
+  assert.equal(template.title, 'Mixture of Experts in LLMs');
+  assert.equal(template.slug, 'mixture-of-experts-in-llms');
+});
+
 test('unsafe-mdx rejects executable and unknown MDX', () => {
   assert.throws(() => assertSafeGeneratedContent('import x from "y"\n\n## Test', '.mdx'), /import\/export/);
   assert.throws(() => assertSafeGeneratedContent('<script>alert(1)</script>', '.mdx'), /executable HTML/);

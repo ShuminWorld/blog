@@ -58,6 +58,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 
 export function createArticleTemplate(issue) {
   const kind = issue.label;
+  const title = issue.issueTitle.replace(/^\[[^\]]+\]\s*/, '').trim() || issue.fields.topic || issue.issueTitle;
   const sections = Object.fromEntries(
     (REQUIRED_SECTIONS[kind] ?? [])
       .filter((section) => section !== 'Reference')
@@ -67,8 +68,8 @@ export function createArticleTemplate(issue) {
   const baseTag = kind.replace(/\s+/g, '-');
 
   return {
-    title: issue.issueTitle.replace(/^\[[^\]]+\]\s*/, ''),
-    slug: slugify(issue.issueTitle) || `issue-${issue.issueNumber}`,
+    title,
+    slug: slugify(title) || `issue-${issue.issueNumber}`,
     description: `TODO: Summarize the ${issue.category} draft requested in issue #${issue.issueNumber}.`,
     tags: [baseTag],
     sections,
