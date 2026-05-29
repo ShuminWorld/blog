@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { LIVE_AI_GATES, REQUIRED_SECTIONS } from './constants.mjs';
+import { DEFAULT_OPENAI_MODEL, LIVE_AI_GATES, REQUIRED_SECTIONS } from './constants.mjs';
 
 export function liveAiEnabled(env = process.env) {
   return (
@@ -33,6 +33,10 @@ export function mockArticle(kind, issue) {
   };
 }
 
+export function resolveOpenAIModel(env = process.env) {
+  return env.OPENAI_MODEL || DEFAULT_OPENAI_MODEL;
+}
+
 export async function createArticle({ kind, issue, repoRoot, env = process.env, dryRun = false }) {
   if (dryRun) {
     return mockArticle(kind, issue);
@@ -63,7 +67,7 @@ async function callOpenAI({ kind, issue, repoRoot, env }) {
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
-      model: env.OPENAI_MODEL || 'gpt-5.5',
+      model: resolveOpenAIModel(env),
       reasoning: { effort: env.OPENAI_REASONING_EFFORT || 'medium' },
       tools: [{ type: 'web_search' }],
       input: [

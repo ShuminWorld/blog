@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { normalizeIssueEvent, selectTargetLabel } from './parser.mjs';
 import { assertSafeGeneratedContent, assertSourceThresholds, writeValidatedPost } from './content.mjs';
-import { liveAiEnabled, mockArticle } from './provider.mjs';
+import { liveAiEnabled, mockArticle, resolveOpenAIModel } from './provider.mjs';
 
 test('paper-single-label normalizes a paper review issue', () => {
   const event = fixture('paper-single-label');
@@ -44,6 +44,11 @@ test('missing-ai-credential disables live AI', () => {
   assert.equal(liveAiEnabled(env), false);
 });
 
+test('OpenAI model defaults to a stable Responses API model', () => {
+  assert.equal(resolveOpenAIModel({}), 'gpt-5');
+  assert.equal(resolveOpenAIModel({ OPENAI_MODEL: 'custom-model' }), 'custom-model');
+});
+
 test('unsafe-mdx rejects executable and unknown MDX', () => {
   assert.throws(() => assertSafeGeneratedContent('import x from "y"\n\n## Test', '.mdx'), /import\/export/);
   assert.throws(() => assertSafeGeneratedContent('<script>alert(1)</script>', '.mdx'), /executable HTML/);
@@ -74,6 +79,25 @@ test('unsafe-path rejects path traversal slugs', () => {
   };
 
   assert.throws(() => writeValidatedPost({ repoRoot, issue, article, kind: 'paper review' }), /Unsafe slug/);
+});
+
+test('non-ascii generated slugs fall back to issue number', () => {
+  const repoRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'issue-to-blog-'));
+  fs.mkdirSync(path.join(repoRoot, 'src', 'content', 'posts'), { recursive: true });
+  const issue = normalizeIssueEvent(fixture('news-single-label'));
+  const written = writeValidatedPost({
+    repoRoot,
+    issue,
+    article: {
+      ...mockArticle('it news', issue),
+      title: '한국어 뉴스 초안',
+      slug: '한국어 뉴스 초안',
+    },
+    kind: 'it news',
+  });
+
+  assert.equal(written.slug, `issue-${issue.issueNumber}`);
+  assert.match(written.postPath, new RegExp(`issue-${issue.issueNumber}\\.md$`));
 });
 
 test('missing-cloudflare-secrets fixture documents partial preview expectation', () => {

@@ -23,3 +23,5 @@ export const LIVE_AI_GATES = {
   APPROVED_AI_PROVIDER: 'openai',
   ALLOW_LIVE_AI_PROVIDER: 'true',
 };
+
+export const DEFAULT_OPENAI_MODEL = 'gpt-5';

@@ -113,7 +113,7 @@ export function writeValidatedPost({ repoRoot, issue, article, kind, extension =
     assertSafeSlug(article.slug);
   }
 
-  const slug = slugify(rawSlug);
+  const slug = slugify(rawSlug) || `issue-${issue.issueNumber}`;
   assertSafeSlug(slug);
 
   const tempDir = path.join(repoRoot, '.tmp', 'issue-to-blog', String(issue.issueNumber));
