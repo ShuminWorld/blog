@@ -1,7 +1,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ALLOWED_MDX_COMPONENTS, REQUIRED_SECTIONS } from './constants.mjs';
-import { assertSafeSlug, ensureInside, ensureParentInside, slugify, todayIsoDate } from './utils.mjs';
+import {
+  assertSafeSlug,
+  ensureInside,
+  ensureParentInside,
+  slugify,
+  todayIsoDate,
+} from './utils.mjs';
 
 const EXECUTABLE_HTML = /<\s*(script|iframe|object|embed|link|style)\b/i;
 const EVENT_HANDLER = /\son[a-z]+\s*=/i;
@@ -35,7 +41,9 @@ export function assertSafeGeneratedContent(content, extension = '.md') {
 
 export function assertRequiredSections(kind, content) {
   const required = REQUIRED_SECTIONS[kind] ?? [];
-  const missing = required.filter((section) => !new RegExp(`^##\\s+${escapeRegExp(section)}\\b`, 'im').test(content));
+  const missing = required.filter(
+    (section) => !new RegExp(`^##\\s+${escapeRegExp(section)}\\b`, 'im').test(content)
+  );
 
   if (missing.length > 0) {
     throw new Error(`Missing required section(s): ${missing.join(', ')}`);
@@ -54,7 +62,9 @@ export function assertSourceThresholds(kind, references = []) {
       ['official', 'arxiv', 'publisher', 'project'].includes(reference.type)
     );
     if (!hasPrimary) {
-      throw new Error('Paper review requires at least one official/arXiv/publisher/project source.');
+      throw new Error(
+        'Paper review requires at least one official/arXiv/publisher/project source.'
+      );
     }
   }
 
@@ -67,15 +77,22 @@ export function assertSourceThresholds(kind, references = []) {
     }
   }
 
-  if (normalized.length === 0 || normalized.some((reference) => !reference.url.startsWith('http'))) {
+  if (
+    normalized.length === 0 ||
+    normalized.some((reference) => !reference.url.startsWith('http'))
+  ) {
     throw new Error('References must include at least one HTTP(S) URL.');
   }
 }
 
 export function buildMarkdownPost({ article, kind, issue, date = todayIsoDate() }) {
   const title = article.title || issue.issueTitle;
-  const description = article.description || `Generated ${kind} draft for issue #${issue.issueNumber}.`;
-  const tags = Array.isArray(article.tags) && article.tags.length > 0 ? article.tags : [kind.replace(/\s+/g, '-')];
+  const description =
+    article.description || `Generated ${kind} draft for issue #${issue.issueNumber}.`;
+  const tags =
+    Array.isArray(article.tags) && article.tags.length > 0
+      ? article.tags
+      : [kind.replace(/\s+/g, '-')];
   const category = issue.category;
 
   const frontmatter = [
@@ -85,7 +102,7 @@ export function buildMarkdownPost({ article, kind, issue, date = todayIsoDate() 
     `description: ${JSON.stringify(description)}`,
     `tags: ${JSON.stringify(tags)}`,
     `category: ${JSON.stringify(category)}`,
-    'draft: true',
+    'draft: false',
     '---',
     '',
   ].join('\n');

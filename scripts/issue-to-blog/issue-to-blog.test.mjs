@@ -5,7 +5,12 @@ import path from 'node:path';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { normalizeIssueEvent, selectTargetLabel } from './parser.mjs';
-import { assertSafeGeneratedContent, assertSourceThresholds, buildMarkdownPost, writeValidatedPost } from './content.mjs';
+import {
+  assertSafeGeneratedContent,
+  assertSourceThresholds,
+  buildMarkdownPost,
+  writeValidatedPost,
+} from './content.mjs';
 import { formatGithubOutput, writeResultOutputs } from './github-output.mjs';
 import { liveAiEnabled, mockArticle, resolveOpenAIModel } from './provider.mjs';
 import { buildCodexArticlePrompt, createArticleTemplate, isArticleReady } from './run-local.mjs';
@@ -52,7 +57,13 @@ test('CLI skips instead of failing when live API credentials are absent', () => 
   const outPath = path.join(tempDir, 'result.json');
   const result = spawnSync(
     process.execPath,
-    ['scripts/issue-to-blog/cli.mjs', '--event', 'scripts/issue-to-blog/fixtures/news-single-label.json', '--out', outPath],
+    [
+      'scripts/issue-to-blog/cli.mjs',
+      '--event',
+      'scripts/issue-to-blog/fixtures/news-single-label.json',
+      '--out',
+      outPath,
+    ],
     {
       cwd: process.cwd(),
       env: {
@@ -200,24 +211,37 @@ test('markdown builder accepts Codex section arrays as a compatibility fallback'
   });
 
   assert.match(markdown, /## Background\n\nArray-backed background\./);
+  assert.match(markdown, /draft: false/);
 });
 
 test('unsafe-mdx rejects executable and unknown MDX', () => {
-  assert.throws(() => assertSafeGeneratedContent('import x from "y"\n\n## Test', '.mdx'), /import\/export/);
-  assert.throws(() => assertSafeGeneratedContent('<script>alert(1)</script>', '.mdx'), /executable HTML/);
+  assert.throws(
+    () => assertSafeGeneratedContent('import x from "y"\n\n## Test', '.mdx'),
+    /import\/export/
+  );
+  assert.throws(
+    () => assertSafeGeneratedContent('<script>alert(1)</script>', '.mdx'),
+    /executable HTML/
+  );
   assert.throws(() => assertSafeGeneratedContent('<Unknown />', '.mdx'), /Unknown MDX/);
 });
 
 test('insufficient-paper-sources is rejected', () => {
   assert.throws(
-    () => assertSourceThresholds('paper review', [{ title: 'Blog', url: 'https://example.com', type: 'reputable' }]),
+    () =>
+      assertSourceThresholds('paper review', [
+        { title: 'Blog', url: 'https://example.com', type: 'reputable' },
+      ]),
     /official\/arXiv\/publisher\/project/
   );
 });
 
 test('insufficient-news-sources is rejected', () => {
   assert.throws(
-    () => assertSourceThresholds('it news', [{ title: 'Forum', url: 'https://example.com', type: 'forum' }]),
+    () =>
+      assertSourceThresholds('it news', [
+        { title: 'Forum', url: 'https://example.com', type: 'forum' },
+      ]),
     /primary, official, or reputable/
   );
 });
@@ -231,7 +255,10 @@ test('unsafe-path rejects path traversal slugs', () => {
     slug: '../escape',
   };
 
-  assert.throws(() => writeValidatedPost({ repoRoot, issue, article, kind: 'paper review' }), /Unsafe slug/);
+  assert.throws(
+    () => writeValidatedPost({ repoRoot, issue, article, kind: 'paper review' }),
+    /Unsafe slug/
+  );
 });
 
 test('non-ascii generated slugs fall back to issue number', () => {
@@ -259,7 +286,5 @@ test('missing-cloudflare-secrets fixture documents partial preview expectation',
 });
 
 function fixture(name) {
-  return JSON.parse(
-    fs.readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8')
-  );
+  return JSON.parse(fs.readFileSync(new URL(`./fixtures/${name}.json`, import.meta.url), 'utf8'));
 }
