@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { normalizeIssueEvent, selectTargetLabel } from './parser.mjs';
 import { assertSafeGeneratedContent, assertSourceThresholds, writeValidatedPost } from './content.mjs';
+import { formatGithubOutput, writeResultOutputs } from './github-output.mjs';
 import { liveAiEnabled, mockArticle, resolveOpenAIModel } from './provider.mjs';
 
 test('paper-single-label normalizes a paper review issue', () => {
@@ -47,6 +48,35 @@ test('missing-ai-credential disables live AI', () => {
 test('OpenAI model defaults to a stable Responses API model', () => {
   assert.equal(resolveOpenAIModel({}), 'gpt-5');
   assert.equal(resolveOpenAIModel({ OPENAI_MODEL: 'custom-model' }), 'custom-model');
+});
+
+test('GitHub output writer preserves ready status without shell quoting', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'issue-to-blog-output-'));
+  const resultPath = path.join(tempDir, 'result.json');
+  const outputPath = path.join(tempDir, 'github-output.txt');
+  fs.writeFileSync(
+    resultPath,
+    JSON.stringify({
+      status: 'ready',
+      issue_number: 20,
+      pr_title: 'Add `quoted` draft',
+      ignored: { nested: true },
+    })
+  );
+
+  writeResultOutputs({ resultPath, outputPath });
+
+  const output = fs.readFileSync(outputPath, 'utf8');
+  assert.match(output, /status<<EOF_STATUS\nready\nEOF_STATUS/);
+  assert.match(output, /issue_number<<EOF_ISSUE_NUMBER\n20\nEOF_ISSUE_NUMBER/);
+  assert.match(output, /pr_title<<EOF_PR_TITLE\nAdd `quoted` draft\nEOF_PR_TITLE/);
+  assert.doesNotMatch(output, /ignored/);
+});
+
+test('GitHub output formatter avoids delimiter collisions', () => {
+  const output = formatGithubOutput('status', 'ready\nEOF_STATUS\nstill-ready');
+  assert.match(output, /^status<<EOF_STATUS_X\n/);
+  assert.match(output, /\nstill-ready\nEOF_STATUS_X\n$/);
 });
 
 test('unsafe-mdx rejects executable and unknown MDX', () => {
