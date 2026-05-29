@@ -52,7 +52,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
     main();
   } catch (error) {
     console.error(error.message);
-    process.exit(1);
+    process.exitCode = 1;
   }
 }
 
@@ -123,7 +123,6 @@ function run(command, commandArgs) {
   const result = spawnSync(command, commandArgs, {
     cwd: repoRoot,
     stdio: 'inherit',
-    shell: process.platform === 'win32',
   });
 
   if (result.status !== 0) {

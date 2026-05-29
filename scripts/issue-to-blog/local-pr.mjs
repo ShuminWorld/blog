@@ -61,14 +61,13 @@ try {
   }
 } catch (error) {
   console.error(error.message);
-  process.exit(1);
+  process.exitCode = 1;
 }
 
 function run(command, args) {
   const result = spawnSync(command, args, {
     cwd: repoRoot,
     stdio: 'inherit',
-    shell: process.platform === 'win32',
   });
 
   if (result.status !== 0) {
@@ -80,7 +79,6 @@ function runCapture(command, args) {
   const result = spawnSync(command, args, {
     cwd: repoRoot,
     encoding: 'utf8',
-    shell: process.platform === 'win32',
   });
 
   if (result.status !== 0) {
@@ -93,7 +91,6 @@ function runCapture(command, args) {
 function hasCachedChanges() {
   const result = spawnSync('git', ['diff', '--cached', '--quiet'], {
     cwd: repoRoot,
-    shell: process.platform === 'win32',
   });
 
   return result.status === 1;

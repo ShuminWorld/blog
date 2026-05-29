@@ -12,7 +12,7 @@ try {
   });
 } catch (error) {
   console.error(error.message);
-  process.exit(1);
+  process.exitCode = 1;
 }
 
 function parseTarget(args) {
@@ -34,18 +34,29 @@ function parseTarget(args) {
 }
 
 async function fetchIssue({ owner, repo, issueNumber }) {
+  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
   const headers = {
     Accept: 'application/vnd.github+json',
     'User-Agent': 'issue-to-blog-local',
   };
 
-  if (process.env.GITHUB_TOKEN) {
-    headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
   }
 
   const response = await fetch(`https://api.github.com/repos/${owner}/${repo}/issues/${issueNumber}`, {
     headers,
   });
+
+  if (response.status === 404 && !token) {
+    throw new Error(
+      [
+        `GitHub issue fetch failed: 404 Not Found for ${owner}/${repo}#${issueNumber}.`,
+        'If this repository or issue is private, set GITHUB_TOKEN or GH_TOKEN with repo/Issues read access and retry.',
+        'Example: $env:GITHUB_TOKEN="<your-token>"',
+      ].join('\n')
+    );
+  }
 
   if (!response.ok) {
     throw new Error(`GitHub issue fetch failed: ${response.status} ${await response.text()}`);
