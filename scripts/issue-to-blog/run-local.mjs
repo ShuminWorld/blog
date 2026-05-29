@@ -23,16 +23,39 @@ export function main(argv = process.argv.slice(2)) {
   if (!fs.existsSync(articlePath) || args.template === 'true') {
     writeArticleTemplate({ eventPath, articlePath });
     console.log(`Article template created: ${path.relative(repoRoot, articlePath)}`);
-    console.log('');
-    console.log('Next: edit the template, then run:');
-    console.log(`npm run issue-to-blog -- --issue ${issueNumber}${args.push === 'true' ? ' --push' : ''}`);
-    return;
+    if (args.template === 'true' || args.codex === 'false' || args['no-codex'] === 'true') {
+      printNextStep(issueNumber, args);
+      return;
+    }
   }
 
   if (!isArticleReady(articlePath)) {
-    console.log(`Article template still has TODO placeholders: ${path.relative(repoRoot, articlePath)}`);
-    console.log('Edit the article JSON first, then run:');
-    console.log(`npm run issue-to-blog -- --issue ${issueNumber}${args.push === 'true' ? ' --push' : ''}`);
+    if (args.codex === 'false' || args['no-codex'] === 'true') {
+      console.log(`Article template still has TODO placeholders: ${path.relative(repoRoot, articlePath)}`);
+      printNextStep(issueNumber, args);
+      return;
+    }
+
+    runCodexArticleWriter({ eventPath, articlePath, issueNumber });
+
+    if (!isArticleReady(articlePath)) {
+      throw new Error(
+        [
+          `Codex did not finish article JSON: ${path.relative(repoRoot, articlePath)}`,
+          'Review the generated prompt and article file, then retry or run with --no-codex for manual editing.',
+        ].join('\n')
+      );
+    }
+  }
+
+  if (args.push !== 'true' && args['prepare-pr'] !== 'true') {
+    console.log(`Article JSON is ready: ${path.relative(repoRoot, articlePath)}`);
+    console.log('');
+    console.log('Next: create the draft post branch and PR with:');
+    console.log(`npm run issue-to-blog -- --issue ${issueNumber} --push`);
+    console.log('');
+    console.log('Or prepare the local draft branch without pushing:');
+    console.log(`npm run issue-to-blog -- --issue ${issueNumber} --prepare-pr`);
     return;
   }
 
@@ -95,6 +118,75 @@ export function isArticleReady(articlePath) {
   return !references.some((reference) => reference.url === 'https://example.com');
 }
 
+export function buildCodexArticlePrompt({ eventPath, articlePath }) {
+  const relativeEvent = path.relative(repoRoot, eventPath);
+  const relativeArticle = path.relative(repoRoot, articlePath);
+
+  return [
+    'You are writing one local issue-to-blog article JSON file for this Astro blog.',
+    '',
+    'Goal:',
+    `- Read ${relativeEvent}.`,
+    `- Replace ${relativeArticle} with complete valid JSON for the issue request.`,
+    '- Do not edit any other file.',
+    '- Do not create a blog post or PR; only fill the article JSON.',
+    '',
+    'Output contract:',
+    '- JSON object only in the target file.',
+    '- Required keys: title, slug, description, tags, sections, references.',
+    '- `sections` must be an object keyed by exact section heading, not an array.',
+    '- For `it news`, sections must include Background, Why It Matters, What Happened, Impact, Summary.',
+    '- For `paper review`, sections must include Background, Motivation, Main Idea, Experimental Results, Summary.',
+    '- IT News reference type values must be one of: primary, official, reputable.',
+    '- Paper Review reference type values must be one of: official, arxiv, publisher, project.',
+    '- references must contain HTTP(S) URLs and valid type values.',
+    '- Remove every TODO placeholder and do not leave https://example.com.',
+    '- Keep content safe for Markdown/MDX: no import/export, no script, no event handlers, no raw executable HTML.',
+    '',
+    'Research/source rules:',
+    '- Use only public/free sources.',
+    '- Prefer primary, official, or reputable sources.',
+    '- If web access is unavailable, use the issue content and stable public knowledge, but still include reputable source URLs you are confident exist.',
+    '- Do not copy images or figures.',
+    '',
+    'Style:',
+    '- Write for Shumin’s World readers in Korean unless the issue clearly asks otherwise.',
+    '- Be clear and educational; avoid hype.',
+    '- If a simple diagram would help, describe it in prose inside the relevant section; do not add MDX components here.',
+  ].join('\n');
+}
+
+function runCodexArticleWriter({ eventPath, articlePath, issueNumber }) {
+  const promptPath = path.join(path.dirname(articlePath), 'codex-article-prompt.md');
+  const prompt = buildCodexArticlePrompt({ eventPath, articlePath });
+  fs.writeFileSync(promptPath, prompt);
+  console.log(`Article template has placeholders; asking Codex to fill it: ${path.relative(repoRoot, articlePath)}`);
+  runWithInput(resolveCodexCommand(), [
+    'exec',
+    '--cd',
+    repoRoot,
+    '--sandbox',
+    'workspace-write',
+    '--output-last-message',
+    path.join(path.dirname(articlePath), 'codex-article-result.md'),
+    '-',
+  ], prompt);
+  console.log(`Codex article pass completed for issue #${issueNumber}.`);
+}
+
+function resolveCodexCommand() {
+  return process.platform === 'win32' ? 'codex.cmd' : 'codex';
+}
+
+function printNextStep(issueNumber, args) {
+  console.log('');
+  console.log('Next: edit the template, then run:');
+  console.log(`npm run issue-to-blog -- --issue ${issueNumber}${args.push === 'true' ? ' --push' : ''}`);
+  console.log('');
+  console.log('Or let Codex fill article.json automatically:');
+  console.log(`npm run issue-to-blog -- --issue ${issueNumber}${args.push === 'true' ? ' --push' : ''}`);
+}
+
 function fetchEvent({ args, issueNumber, eventPath }) {
   const fetchArgs = ['scripts/issue-to-blog/fetch-issue.mjs', '--out', eventPath];
 
@@ -136,6 +228,27 @@ function run(command, commandArgs) {
   const result = spawnSync(command, commandArgs, {
     cwd: repoRoot,
     stdio: 'inherit',
+  });
+
+  if (result.error) {
+    throw new Error(`${command} ${commandArgs.join(' ')} failed: ${result.error.message}`);
+  }
+
+  if (result.signal) {
+    throw new Error(`${command} ${commandArgs.join(' ')} was terminated by signal ${result.signal}.`);
+  }
+
+  if (result.status !== 0) {
+    throw new Error(`${command} ${commandArgs.join(' ')} failed with exit code ${result.status}.`);
+  }
+}
+
+function runWithInput(command, commandArgs, input) {
+  const result = spawnSync(command, commandArgs, {
+    cwd: repoRoot,
+    input,
+    stdio: ['pipe', 'inherit', 'inherit'],
+    shell: process.platform === 'win32' && command.endsWith('.cmd'),
   });
 
   if (result.error) {

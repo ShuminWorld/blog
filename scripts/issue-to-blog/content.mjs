@@ -90,7 +90,6 @@ export function buildMarkdownPost({ article, kind, issue, date = todayIsoDate() 
     '',
   ].join('\n');
 
-  const sections = article.sections ?? {};
   const body = (REQUIRED_SECTIONS[kind] ?? [])
     .map((section) => {
       if (section === 'Reference') {
@@ -100,7 +99,7 @@ export function buildMarkdownPost({ article, kind, issue, date = todayIsoDate() 
         return `## Reference\n\n${refs || '- Reference collection failed.'}`;
       }
 
-      return `## ${section}\n\n${sections[section] ?? article.summary ?? 'Draft content pending review.'}`;
+      return `## ${section}\n\n${getSectionContent(article.sections, section) ?? article.summary ?? 'Draft content pending review.'}`;
     })
     .join('\n\n');
 
@@ -147,4 +146,15 @@ export function writeValidatedPost({ repoRoot, issue, article, kind, extension =
 
 function escapeRegExp(value) {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function getSectionContent(sections, heading) {
+  if (!sections) return undefined;
+
+  if (Array.isArray(sections)) {
+    const match = sections.find((section) => section?.heading === heading);
+    return match?.body;
+  }
+
+  return sections[heading];
 }

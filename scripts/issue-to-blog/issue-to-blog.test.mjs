@@ -5,10 +5,10 @@ import path from 'node:path';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { normalizeIssueEvent, selectTargetLabel } from './parser.mjs';
-import { assertSafeGeneratedContent, assertSourceThresholds, writeValidatedPost } from './content.mjs';
+import { assertSafeGeneratedContent, assertSourceThresholds, buildMarkdownPost, writeValidatedPost } from './content.mjs';
 import { formatGithubOutput, writeResultOutputs } from './github-output.mjs';
 import { liveAiEnabled, mockArticle, resolveOpenAIModel } from './provider.mjs';
-import { createArticleTemplate, isArticleReady } from './run-local.mjs';
+import { buildCodexArticlePrompt, createArticleTemplate, isArticleReady } from './run-local.mjs';
 
 test('paper-single-label normalizes a paper review issue', () => {
   const event = fixture('paper-single-label');
@@ -161,6 +161,45 @@ test('local runner treats filled article JSON as ready', () => {
   );
 
   assert.equal(isArticleReady(articlePath), true);
+});
+
+test('local runner builds a Codex prompt scoped to the article JSON file', () => {
+  const prompt = buildCodexArticlePrompt({
+    eventPath: path.join(process.cwd(), '.tmp', 'issue-to-blog', '20', 'event.json'),
+    articlePath: path.join(process.cwd(), '.tmp', 'issue-to-blog', '20', 'article.json'),
+  });
+
+  assert.match(prompt, /Replace \.tmp[\\/]issue-to-blog[\\/]20[\\/]article\.json/);
+  assert.match(prompt, /Do not edit any other file/);
+  assert.match(prompt, /Remove every TODO placeholder/);
+  assert.match(prompt, /sections` must be an object/);
+});
+
+test('local runner exposes the explicit prepare-pr flag name in guidance', () => {
+  const prompt = buildCodexArticlePrompt({
+    eventPath: path.join(process.cwd(), '.tmp', 'issue-to-blog', '20', 'event.json'),
+    articlePath: path.join(process.cwd(), '.tmp', 'issue-to-blog', '20', 'article.json'),
+  });
+
+  assert.doesNotMatch(prompt, /prepare-pr/);
+});
+
+test('markdown builder accepts Codex section arrays as a compatibility fallback', () => {
+  const issue = normalizeIssueEvent(fixture('news-single-label'));
+  const markdown = buildMarkdownPost({
+    kind: 'it news',
+    issue,
+    article: {
+      title: 'Array sections',
+      description: 'Array section compatibility test.',
+      tags: ['it-news'],
+      sections: [{ heading: 'Background', body: 'Array-backed background.' }],
+      references: [{ title: 'Source', url: 'https://example.com/source', type: 'primary' }],
+    },
+    date: '2026-05-29',
+  });
+
+  assert.match(markdown, /## Background\n\nArray-backed background\./);
 });
 
 test('unsafe-mdx rejects executable and unknown MDX', () => {

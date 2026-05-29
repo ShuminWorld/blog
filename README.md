@@ -231,9 +231,13 @@ Local issue-to-blog flow:
 
 ```bash
 npm run issue-to-blog -- --url https://github.com/shumin215/blog/issues/<number>
-# Edit .tmp/issue-to-blog/<number>/article.json locally after reading the issue.
+# If article.json still has TODO placeholders, the command asks local Codex CLI to fill it.
 npm run issue-to-blog -- --issue <number> --push
 ```
+
+Use `--no-codex` when you want to create or inspect the editable template without launching Codex.
+Use `--prepare-pr` to create the local draft branch without pushing.
+The Codex prompt is saved beside the article as `.tmp/issue-to-blog/<number>/codex-article-prompt.md`.
 
 `article.json` uses the same shape as the researcher prompts:
 
