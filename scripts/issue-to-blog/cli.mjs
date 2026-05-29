@@ -24,12 +24,14 @@ try {
     process.exit(0);
   }
 
-  const article = await createArticle({
-    kind: issue.label,
-    issue,
-    repoRoot,
-    dryRun: args['dry-run'] === 'true' || process.env.ISSUE_TO_BLOG_DRY_RUN === 'true',
-  });
+  const article = args.article
+    ? JSON.parse(fs.readFileSync(path.resolve(args.article), 'utf8'))
+    : await createArticle({
+        kind: issue.label,
+        issue,
+        repoRoot,
+        dryRun: args['dry-run'] === 'true' || process.env.ISSUE_TO_BLOG_DRY_RUN === 'true',
+      });
 
   const written = writeValidatedPost({
     repoRoot,
@@ -68,10 +70,22 @@ try {
     comment_body: `Generated draft is ready for PR creation: \`${written.postPath}\`.`,
   });
 } catch (error) {
+  const missingAiCredential = error.code === 'missing-ai-credential';
   writeJson(outPath, {
-    status: 'failed',
+    status: missingAiCredential ? 'skipped' : 'failed',
     reason: error.code ?? 'generation-failed',
-    comment_body: `Issue-to-blog automation failed: ${error.message}`,
+    comment_body: missingAiCredential
+      ? [
+          'Issue-to-blog automation skipped: live API generation is not configured.',
+          '',
+          'Run the local workflow instead:',
+          '',
+          '```bash',
+          'npm run issue-to-blog:fetch -- --issue <number> --out .tmp/issue-to-blog/<number>/event.json',
+          'npm run issue-to-blog:local-pr -- --event .tmp/issue-to-blog/<number>/event.json --article .tmp/issue-to-blog/<number>/article.json --push',
+          '```',
+        ].join('\n')
+      : `Issue-to-blog automation failed: ${error.message}`,
   });
 }
 

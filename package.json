@@ -11,6 +11,8 @@
     "preview": "astro preview",
     "astro": "astro",
     "test": "node --test \"scripts/issue-to-blog/**/*.test.mjs\"",
+    "issue-to-blog:fetch": "node scripts/issue-to-blog/fetch-issue.mjs",
+    "issue-to-blog:local-pr": "node scripts/issue-to-blog/local-pr.mjs",
     "lint": "eslint .",
     "format": "prettier --write ."
   },

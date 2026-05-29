@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { spawnSync } from 'node:child_process';
 import { normalizeIssueEvent, selectTargetLabel } from './parser.mjs';
 import { assertSafeGeneratedContent, assertSourceThresholds, writeValidatedPost } from './content.mjs';
 import { formatGithubOutput, writeResultOutputs } from './github-output.mjs';
@@ -43,6 +44,30 @@ test('missing-ai-credential disables live AI', () => {
     ALLOW_LIVE_AI_PROVIDER: 'false',
   };
   assert.equal(liveAiEnabled(env), false);
+});
+
+test('CLI skips instead of failing when live API credentials are absent', () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), 'issue-to-blog-cli-'));
+  const outPath = path.join(tempDir, 'result.json');
+  const result = spawnSync(
+    process.execPath,
+    ['scripts/issue-to-blog/cli.mjs', '--event', 'scripts/issue-to-blog/fixtures/news-single-label.json', '--out', outPath],
+    {
+      cwd: process.cwd(),
+      env: {
+        PATH: process.env.PATH,
+        SystemRoot: process.env.SystemRoot,
+        COMSPEC: process.env.COMSPEC,
+      },
+      encoding: 'utf8',
+    }
+  );
+
+  assert.equal(result.status, 0);
+  const output = JSON.parse(fs.readFileSync(outPath, 'utf8'));
+  assert.equal(output.status, 'skipped');
+  assert.equal(output.reason, 'missing-ai-credential');
+  assert.match(output.comment_body, /Run the local workflow instead/);
 });
 
 test('OpenAI model defaults to a stable Responses API model', () => {

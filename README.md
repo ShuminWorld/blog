@@ -223,7 +223,38 @@ The workflow is implemented with GitHub Actions:
 - `.github/workflows/preview-reusable.yml`
 - `.github/workflows/preview.yml`
 
-Live issue-triggered PR creation is disabled unless all opt-in gates are configured:
+Default operation is local-first so the project can avoid paid API usage. If live API generation is
+not configured, the GitHub Actions workflow comments with local workflow instructions and creates no
+PR.
+
+Local issue-to-blog flow:
+
+```bash
+npm run issue-to-blog:fetch -- --url https://github.com/shumin215/blog/issues/<number> --out .tmp/issue-to-blog/<number>/event.json
+# Write .tmp/issue-to-blog/<number>/article.json locally after reading the issue.
+npm run issue-to-blog:local-pr -- --event .tmp/issue-to-blog/<number>/event.json --article .tmp/issue-to-blog/<number>/article.json --push
+```
+
+`article.json` uses the same shape as the researcher prompts:
+
+```json
+{
+  "title": "string",
+  "slug": "string",
+  "description": "string",
+  "tags": ["it-news"],
+  "sections": {
+    "Background": "string",
+    "Why It Matters": "string",
+    "What Happened": "string",
+    "Impact": "string",
+    "Summary": "string"
+  },
+  "references": [{ "title": "string", "url": "https://example.com", "type": "primary" }]
+}
+```
+
+Optional live issue-triggered PR creation remains disabled unless all opt-in gates are configured:
 
 - repository variable `APPROVED_AI_PROVIDER=openai`
 - secret `OPENAI_API_KEY`
