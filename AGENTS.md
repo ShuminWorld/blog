@@ -202,17 +202,18 @@ GitHub Issues에서 기존 라벨을 사용해 블로그 초안 PR을 만들 수
 
 시각화:
 
-- Mermaid는 경량 block/flow 다이어그램의 기본 선택입니다.
+- 다이어그램은 기본적으로 Mermaid가 아니라 `src/components/` 전용 Astro 컴포넌트와 scoped CSS로 구현합니다.
+- Mermaid는 임시적이고 매우 단순한 block/flow 스케치에만 fallback으로 사용합니다. polished blog diagram에는 우선 사용하지 않습니다.
 - PlantUML은 별도 리뷰/정적 export가 필요한 복잡한 다이어그램용이며, 기본은 non-runtime source/static export 방식입니다.
 - 복잡한 설명형 시각 자료, architecture 비교, timeline, 카드형 비교처럼 정렬/반응형/시각 품질이 중요한 다이어그램은
-  Mermaid만으로 억지 구현하지 말고 `src/components/` 전용 Astro 컴포넌트와 scoped CSS로 구현합니다.
+  반드시 전용 Astro 컴포넌트를 우선 검토합니다.
 - 전용 다이어그램 컴포넌트는 `src/pages/posts/[slug].astro`의 MDX component map에 등록한 뒤 포스트에서 사용합니다.
 - 블로그 다이어그램 글꼴은 Pretendard 계열로 통일합니다.
 - 다이어그램은 본문 안에서 가운데 정렬하고, 데스크톱에서는 가로 스크롤바가 생기지 않도록 크기와 레이아웃을 조정합니다.
   모바일에서만 필요한 경우 가로 스크롤을 허용하되 도형 자체는 중앙에 둡니다.
 - 다이어그램 라벨은 본문보다 작은 크기와 짧은 문장으로 작성해 불필요한 줄바꿈을 피합니다.
 - 비교 다이어그램은 데스크톱에서 가로 카드 배치, 모바일에서 세로 배치를 기본으로 합니다.
-- 연도별 흐름/타임라인은 Mermaid `timeline`으로 alignment가 깨지기 쉬우므로, 가운데 정렬/수직 정렬/반응형 크기가 필요한 경우
-  전용 Astro timeline 컴포넌트를 우선 사용합니다.
+- 연도별 흐름/타임라인은 Mermaid `timeline`을 우선 사용하지 않습니다. 가운데 정렬/수직 정렬/반응형 크기를 보장하는
+  전용 Astro timeline 컴포넌트를 사용합니다.
 - 관련성이 없는 카드나 영역에는 01/02 같은 번호를 붙이지 않습니다. 번호는 실제 순서나 단계 의미가 있을 때만 사용합니다.
 - Impact/비교 표는 본문 배경과 구분되는 header, border, zebra row, dark mode 색상을 적용해 가독성을 확보합니다.
