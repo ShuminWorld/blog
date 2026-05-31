@@ -8,12 +8,45 @@ const { chart, title } = Astro.props;
 const id = `mermaid-${Math.random().toString(36).slice(2)}`;
 ---
 
-<figure class="not-prose my-8 overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
+<figure class="mermaid-figure not-prose my-8 overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-gray-950">
   {title && <figcaption class="border-b border-gray-100 px-4 py-2 text-sm font-medium text-gray-600 dark:border-gray-800 dark:text-gray-300">{title}</figcaption>}
-  <div class="overflow-x-auto p-4">
+  <div class="mermaid-canvas overflow-x-auto p-4">
     <pre id={id} class="mermaid text-center">{chart}</pre>
   </div>
 </figure>
+
+<style>
+  .mermaid-figure {
+    font-family:
+      "Pretendard Variable", Pretendard, Inter, ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .mermaid-canvas {
+    display: flex;
+    justify-content: center;
+  }
+
+  :global(.mermaid) {
+    min-width: max-content;
+    margin: 0 auto;
+    font-family:
+      "Pretendard Variable", Pretendard, Inter, ui-sans-serif, system-ui, sans-serif !important;
+  }
+
+  :global(.mermaid svg) {
+    display: block;
+    margin: 0 auto;
+    font-family:
+      "Pretendard Variable", Pretendard, Inter, ui-sans-serif, system-ui, sans-serif !important;
+  }
+
+  :global(.mermaid .nodeLabel),
+  :global(.mermaid .edgeLabel),
+  :global(.mermaid text) {
+    font-family:
+      "Pretendard Variable", Pretendard, Inter, ui-sans-serif, system-ui, sans-serif !important;
+  }
+</style>
 
 <script>
   import mermaid from 'mermaid';
@@ -24,6 +57,14 @@ const id = `mermaid-${Math.random().toString(36).slice(2)}`;
       startOnLoad: false,
       securityLevel: 'strict',
       theme: isDark ? 'dark' : 'default',
+      flowchart: {
+        htmlLabels: true,
+        nodeSpacing: 72,
+        rankSpacing: 72,
+      },
+      timeline: {
+        padding: 24,
+      },
     });
 
     await mermaid.run({ querySelector: '.mermaid' });

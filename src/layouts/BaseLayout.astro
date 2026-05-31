@@ -52,7 +52,11 @@ const canonicalUrl = new URL(Astro.url.pathname, siteUrl);
     <meta name="twitter:description" content={description} />
     {ogImage && <meta name="twitter:image" content={new URL(ogImage, siteUrl)} />}
 
-    <!-- Font: Inter -->
+    <!-- Fonts: Pretendard for Korean-first UI, Inter as fallback -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/variable/pretendardvariable.css"
+    />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

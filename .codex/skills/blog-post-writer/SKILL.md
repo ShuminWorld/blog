@@ -14,10 +14,19 @@ Use this skill inside the GitHub Issue-to-blog automation after a label-specific
   - `ImageCaption`
   - `Mermaid`
   - `PlantUML`
+  - Curated local diagram components explicitly registered in `src/pages/posts/[slug].astro`
 - Never include imports, exports, arbitrary JSX, scripts, event handlers, executable raw HTML, or unknown components.
 - Never copy original paper/news figures into the repository.
 - Cite all referenced URLs in a `Reference` section.
 - Set generated drafts to `draft: true`.
+
+## Diagram style rules
+- Prefer Pretendard for diagram text. Keep all diagram labels concise enough to avoid awkward multi-line wrapping.
+- Center diagrams within the article body. If a diagram overflows on mobile, allow horizontal scrolling while keeping the rendered SVG or figure centered.
+- For comparison diagrams, prefer horizontally aligned cards on desktop and stacked cards on mobile.
+- For timeline/history diagrams, prefer spaced horizontal card-style flowcharts over cramped Mermaid `timeline` output.
+- For complex visual explanations, use a curated Astro component with scoped CSS instead of large inline MDX JSX.
+- Use smaller diagram typography than prose: compact headings, short labels, and enough spacing between cards/nodes for quick scanning.
 
 ## Frontmatter
 
