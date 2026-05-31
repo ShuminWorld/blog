@@ -21,12 +21,16 @@ Use this skill inside the GitHub Issue-to-blog automation after a label-specific
 - Set generated drafts to `draft: true`.
 
 ## Diagram style rules
+- Mermaid is for lightweight flow/block diagrams. Do not force Mermaid to handle polished layout, exact alignment, or responsive card design.
+- Prefer curated Astro diagram components with scoped CSS for rich architecture comparisons, timeline/history visuals, dense explanatory figures, or any visual that needs centered labels and responsive sizing.
+- Register curated diagram components in `src/pages/posts/[slug].astro` before using them in MDX.
 - Prefer Pretendard for diagram text. Keep all diagram labels concise enough to avoid awkward multi-line wrapping.
-- Center diagrams within the article body. If a diagram overflows on mobile, allow horizontal scrolling while keeping the rendered SVG or figure centered.
+- Center diagrams within the article body. Avoid desktop horizontal scrollbars; only allow mobile overflow when unavoidable and keep the figure visually centered.
 - For comparison diagrams, prefer horizontally aligned cards on desktop and stacked cards on mobile.
-- For timeline/history diagrams, prefer spaced horizontal card-style flowcharts over cramped Mermaid `timeline` output.
-- For complex visual explanations, use a curated Astro component with scoped CSS instead of large inline MDX JSX.
+- For timeline/history diagrams, prefer a dedicated Astro timeline component when Mermaid `timeline` left-aligns labels, misaligns year text, or creates horizontal scroll.
 - Use smaller diagram typography than prose: compact headings, short labels, and enough spacing between cards/nodes for quick scanning.
+- Do not number unrelated cards or visual regions. Use 01/02 style numbering only when the visual communicates a real sequence or workflow step.
+- Style comparison tables so they are visually distinct from the page background, including header color, borders, zebra rows, and dark mode colors.
 
 ## Frontmatter
 

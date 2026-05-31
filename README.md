@@ -131,7 +131,7 @@ cover: "/images/posts/example/cover.png"
 - `IT News`
 - `Paper Review`
 
-MDX에서 사용할 수 있는 컴포넌트:
+MDX에서 사용할 수 있는 기본 컴포넌트:
 
 ```mdx
 <Callout type="info">정보 메시지</Callout>
@@ -140,7 +140,18 @@ MDX에서 사용할 수 있는 컴포넌트:
 <Callout type="danger">위험 메시지</Callout>
 
 <ImageCaption src="/images/example.png" alt="설명" caption="이미지 캡션" />
+<Mermaid title="흐름도" chart={`flowchart TD
+  A[시작] --> B[끝]
+`} />
+<PlantUML title="시퀀스" code={`@startuml
+actor User
+User -> Blog : Read
+@enduml`} />
 ```
+
+복잡한 설명형 다이어그램은 Mermaid만으로 해결하려고 하지 말고, `src/components/`에
+전용 Astro 컴포넌트를 만들고 `src/pages/posts/[slug].astro`의 MDX component map에 등록한
+뒤 포스트에서 `<ComponentName />` 형태로 사용합니다.
 
 ## 문서 지도
 
@@ -183,8 +194,21 @@ Copyright (c) 2026 Kyungmin Lee
 
 ## Diagram authoring
 
-Posts can use Mermaid for lightweight diagrams and PlantUML for complex diagrams that are
-reviewed or exported separately.
+Posts can use Mermaid for lightweight flow/block diagrams and PlantUML for diagrams that are
+reviewed or exported separately. For polished explanatory visuals, comparison cards, timelines,
+or diagrams that require exact alignment, prefer a dedicated Astro component with scoped CSS over
+forcing Mermaid to behave like a design tool.
+
+Diagram rules:
+
+- Use Pretendard-based typography for diagram text.
+- Keep labels short and slightly smaller than prose so the diagram is readable at a glance.
+- Center diagrams in the article body; avoid horizontal scrollbars on desktop.
+- Use desktop horizontal layouts and mobile stacked layouts for comparison diagrams.
+- Do not add step numbers unless the visual elements are truly sequential.
+- Use custom Astro components for complex visuals such as rich architecture comparisons or
+  timeline figures that need centered labels, vertical alignment, and responsive sizing.
+- Register custom diagram components in `src/pages/posts/[slug].astro` before using them in MDX.
 
 ```mdx
 <Mermaid
@@ -195,6 +219,14 @@ reviewed or exported separately.
     PR --> Preview[Cloudflare Preview]
   `}
 />
+```
+
+Custom diagram components live in `src/components/` and should be scoped, responsive, and
+self-contained:
+
+```mdx
+<MoeArchitectureDiagram />
+<MoeTimelineDiagram />
 ```
 
 PlantUML is non-runtime by default. Keep PlantUML source in the post and provide a reviewed
