@@ -1,0 +1,462 @@
+---
+---
+
+<figure class="moe-figure not-prose" aria-labelledby="moe-architecture-title">
+  <div class="moe-shell">
+    <header class="moe-header">
+      <p class="moe-eyebrow">Architecture view</p>
+      <h3 id="moe-architecture-title">Dense vs MoE: 같은 질문, 다른 계산 경로</h3>
+      <p>
+        사용자가 보는 출력은 비슷하지만, 내부에서는 “모든 파라미터를 매번 쓰는가”와
+        “필요한 expert만 깨우는가”가 크게 갈립니다.
+      </p>
+    </header>
+
+    <div class="path-grid" aria-label="Dense 모델과 MoE 모델의 처리 경로 비교">
+      <section class="path-card dense-card">
+        <div class="card-number">01</div>
+        <div>
+          <p class="card-kicker">Dense Transformer</p>
+          <h4>모든 토큰이 같은 경로를 통과</h4>
+          <p class="card-copy">구조가 단순하고 예측하기 쉽지만, 모델이 커질수록 계산량도 함께 커집니다.</p>
+        </div>
+
+        <div class="dense-flow">
+          <span>입력 토큰</span>
+          <span>Attention</span>
+          <span>전체 FFN 실행</span>
+          <span>출력</span>
+        </div>
+      </section>
+
+      <section class="path-card moe-card">
+        <div class="card-number">02</div>
+        <div>
+          <p class="card-kicker">Mixture of Experts</p>
+          <h4>Router가 필요한 expert만 선택</h4>
+          <p class="card-copy">전체 용량은 크게 유지하면서 실제 계산은 일부 경로만 활성화합니다.</p>
+        </div>
+
+        <div class="moe-flow">
+          <div class="router">입력 토큰 → Attention → Router / Gate</div>
+          <div class="expert-grid">
+            <span class="expert active">Expert 1<br /><small>active</small></span>
+            <span class="expert active">Expert 2<br /><small>active</small></span>
+            <span class="expert inactive">Expert 3<br /><small>skip</small></span>
+          </div>
+          <div class="merge">선택된 expert 결과 결합 → 출력</div>
+        </div>
+      </section>
+    </div>
+
+    <div class="comparison-row">
+      <section>
+        <span class="metric-label">계산 경로</span>
+        <strong>Dense는 고정, MoE는 토큰별 선택</strong>
+      </section>
+      <section>
+        <span class="metric-label">모델 용량</span>
+        <strong>MoE는 큰 용량을 sparse하게 사용</strong>
+      </section>
+      <section>
+        <span class="metric-label">운영 난이도</span>
+        <strong>Router와 expert 배치가 핵심 변수</strong>
+      </section>
+    </div>
+
+    <div class="complexity-line"><span>운영 복잡도 경계선</span></div>
+
+    <div class="ops-grid" aria-label="MoE 운영에서 추가로 고려해야 하는 영역">
+      <section class="ops-card">
+        <div class="ops-number">03</div>
+        <h4>Routing stability</h4>
+        <p>토큰이 특정 expert에 몰리면 품질과 처리량이 동시에 흔들릴 수 있습니다.</p>
+      </section>
+      <section class="ops-card">
+        <div class="ops-number">04</div>
+        <h4>Expert placement</h4>
+        <p>어떤 expert를 어느 GPU에 둘지에 따라 통신 비용과 지연 시간이 달라집니다.</p>
+      </section>
+      <section class="ops-card">
+        <div class="ops-number">05</div>
+        <h4>Serving trade-off</h4>
+        <p>대규모 서빙에서는 비용 대비 성능이 좋아질 수 있지만, 단일 GPU 환경에서는 단순성이 더 중요할 수 있습니다.</p>
+      </section>
+    </div>
+  </div>
+</figure>
+
+<style>
+  .moe-figure {
+    margin: 2.25rem 0;
+    color: #0f172a;
+  }
+
+  .moe-shell {
+    overflow: hidden;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 2rem;
+    background:
+      radial-gradient(circle at top left, rgba(251, 146, 60, 0.14), transparent 32rem),
+      radial-gradient(circle at top right, rgba(14, 165, 233, 0.14), transparent 28rem),
+      linear-gradient(180deg, #ffffff 0%, #f8fafc 54%, #062f4d 54%, #082f49 100%);
+    box-shadow: 0 24px 70px rgba(15, 23, 42, 0.14);
+  }
+
+  .moe-header {
+    padding: 2.25rem 1.5rem 1.25rem;
+    text-align: center;
+  }
+
+  .moe-eyebrow,
+  .card-kicker,
+  .metric-label {
+    font-family:
+      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+      monospace;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+  }
+
+  .moe-eyebrow {
+    margin: 0 0 0.5rem;
+    color: #ea580c;
+  }
+
+  .moe-header h3 {
+    margin: 0;
+    font-size: clamp(1.45rem, 3vw, 2.35rem);
+    line-height: 1.15;
+    letter-spacing: -0.04em;
+  }
+
+  .moe-header p:last-child {
+    max-width: 46rem;
+    margin: 0.75rem auto 0;
+    color: #475569;
+    font-size: 0.98rem;
+    line-height: 1.75;
+  }
+
+  .path-grid,
+  .comparison-row,
+  .ops-grid {
+    display: grid;
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  .path-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .path-card,
+  .comparison-row section,
+  .ops-card {
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    border-radius: 1.25rem;
+    background: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 14px 40px rgba(15, 23, 42, 0.08);
+  }
+
+  .path-card {
+    position: relative;
+    min-height: 29rem;
+    padding: 1.35rem;
+    border-top-width: 6px;
+  }
+
+  .dense-card {
+    border-top-color: #38bdf8;
+  }
+
+  .moe-card {
+    border-top-color: #f97316;
+  }
+
+  .card-number,
+  .ops-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.9rem;
+    height: 2.9rem;
+    border-radius: 0.9rem;
+    color: #fff;
+    font-family:
+      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+      monospace;
+    font-size: 1.15rem;
+    font-weight: 900;
+    box-shadow: inset 0 -0.25rem 0 rgba(15, 23, 42, 0.12);
+  }
+
+  .dense-card .card-number {
+    background: linear-gradient(135deg, #0ea5e9, #38bdf8);
+  }
+
+  .moe-card .card-number {
+    background: linear-gradient(135deg, #ea580c, #f59e0b);
+  }
+
+  .card-kicker {
+    margin: 1rem 0 0.35rem;
+    color: #0f766e;
+  }
+
+  .path-card h4,
+  .ops-card h4 {
+    margin: 0;
+    font-size: 1.2rem;
+    line-height: 1.3;
+  }
+
+  .card-copy {
+    margin: 0.45rem 0 1.1rem;
+    color: #64748b;
+    font-size: 0.92rem;
+    line-height: 1.65;
+  }
+
+  .dense-flow,
+  .moe-flow {
+    position: relative;
+    margin-top: 1rem;
+  }
+
+  .dense-flow {
+    display: grid;
+    gap: 0.8rem;
+  }
+
+  .dense-flow::before {
+    position: absolute;
+    top: 1.5rem;
+    bottom: 1.5rem;
+    left: 1.15rem;
+    width: 2px;
+    background: linear-gradient(#38bdf8, #0ea5e9);
+    content: "";
+  }
+
+  .dense-flow span {
+    position: relative;
+    display: block;
+    margin-left: 2.4rem;
+    border: 1px solid rgba(14, 165, 233, 0.22);
+    border-radius: 1rem;
+    background: #f0f9ff;
+    padding: 0.85rem 1rem;
+    font-weight: 800;
+  }
+
+  .dense-flow span::before {
+    position: absolute;
+    top: 50%;
+    left: -2.1rem;
+    width: 0.8rem;
+    height: 0.8rem;
+    transform: translateY(-50%);
+    border: 3px solid #fff;
+    border-radius: 999px;
+    background: #0ea5e9;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.18);
+    content: "";
+  }
+
+  .moe-flow {
+    display: grid;
+    gap: 0.95rem;
+    border: 1px solid rgba(251, 146, 60, 0.24);
+    border-radius: 1.2rem;
+    background: linear-gradient(180deg, rgba(255, 247, 237, 0.94), rgba(255, 251, 235, 0.72));
+    padding: 1rem;
+  }
+
+  .router,
+  .merge {
+    border-radius: 0.95rem;
+    background: #fff;
+    padding: 0.9rem 1rem;
+    text-align: center;
+    font-weight: 900;
+    box-shadow: 0 10px 24px rgba(120, 53, 15, 0.08);
+  }
+
+  .expert-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .expert {
+    border-radius: 1rem;
+    padding: 0.9rem 0.45rem;
+    text-align: center;
+    font-weight: 900;
+    line-height: 1.2;
+  }
+
+  .expert small {
+    font-family:
+      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+      monospace;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+  }
+
+  .expert.active {
+    border: 1px solid rgba(16, 185, 129, 0.25);
+    background: #d1fae5;
+    color: #065f46;
+  }
+
+  .expert.inactive {
+    border: 1px dashed rgba(100, 116, 139, 0.42);
+    background: #fff;
+    color: #94a3b8;
+  }
+
+  .comparison-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-top: 0.25rem;
+  }
+
+  .comparison-row section {
+    padding: 1rem;
+  }
+
+  .metric-label {
+    display: block;
+    margin-bottom: 0.45rem;
+    color: #ea580c;
+  }
+
+  .comparison-row strong {
+    font-size: 0.95rem;
+    line-height: 1.55;
+  }
+
+  .complexity-line {
+    position: relative;
+    margin: 0.6rem 1rem;
+    height: 2.1rem;
+    overflow: hidden;
+    border-radius: 999px;
+    background:
+      radial-gradient(ellipse at 20% 35%, rgba(125, 211, 252, 0.7), transparent 32%),
+      radial-gradient(ellipse at 55% 55%, rgba(56, 189, 248, 0.65), transparent 34%),
+      radial-gradient(ellipse at 84% 35%, rgba(186, 230, 253, 0.7), transparent 32%),
+      linear-gradient(180deg, #e0f2fe 0%, #38bdf8 100%);
+  }
+
+  .complexity-line span {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    border-radius: 999px;
+    background: #fff;
+    padding: 0.35rem 1rem;
+    color: #075985;
+    font-family:
+      ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+      monospace;
+    font-size: 0.78rem;
+    font-weight: 900;
+    letter-spacing: 0.12em;
+  }
+
+  .ops-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-bottom: 1.25rem;
+  }
+
+  .ops-card {
+    min-height: 13rem;
+    border-color: rgba(125, 211, 252, 0.24);
+    background: rgba(8, 47, 73, 0.96);
+    padding: 1.15rem;
+    color: #e0f2fe;
+    box-shadow: 0 16px 40px rgba(2, 6, 23, 0.28);
+  }
+
+  .ops-number {
+    width: 2.7rem;
+    height: 2.7rem;
+    margin-bottom: 0.85rem;
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+  }
+
+  .ops-card h4 {
+    color: #fff;
+  }
+
+  .ops-card p {
+    margin: 0.65rem 0 0;
+    color: #bae6fd;
+    font-size: 0.9rem;
+    line-height: 1.7;
+  }
+
+  :global(.dark) .moe-figure {
+    color: #e2e8f0;
+  }
+
+  :global(.dark) .moe-shell {
+    border-color: rgba(71, 85, 105, 0.55);
+    background:
+      radial-gradient(circle at top left, rgba(251, 146, 60, 0.14), transparent 32rem),
+      radial-gradient(circle at top right, rgba(14, 165, 233, 0.14), transparent 28rem),
+      linear-gradient(180deg, #0f172a 0%, #111827 54%, #041f34 54%, #05243b 100%);
+  }
+
+  :global(.dark) .moe-header p:last-child,
+  :global(.dark) .card-copy {
+    color: #cbd5e1;
+  }
+
+  :global(.dark) .path-card,
+  :global(.dark) .comparison-row section {
+    border-color: rgba(71, 85, 105, 0.72);
+    background: rgba(15, 23, 42, 0.9);
+  }
+
+  :global(.dark) .dense-flow span {
+    border-color: rgba(56, 189, 248, 0.28);
+    background: rgba(8, 47, 73, 0.9);
+  }
+
+  :global(.dark) .moe-flow {
+    border-color: rgba(251, 146, 60, 0.28);
+    background: rgba(67, 20, 7, 0.42);
+  }
+
+  :global(.dark) .router,
+  :global(.dark) .merge,
+  :global(.dark) .expert.inactive {
+    background: rgba(15, 23, 42, 0.92);
+  }
+
+  @media (max-width: 760px) {
+    .moe-shell {
+      border-radius: 1.35rem;
+      background:
+        radial-gradient(circle at top left, rgba(251, 146, 60, 0.14), transparent 26rem),
+        radial-gradient(circle at top right, rgba(14, 165, 233, 0.14), transparent 24rem),
+        linear-gradient(180deg, #ffffff 0%, #f8fafc 62%, #062f4d 62%, #082f49 100%);
+    }
+
+    .path-grid,
+    .comparison-row,
+    .ops-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .path-card {
+      min-height: auto;
+    }
+  }
+</style>

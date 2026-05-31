@@ -13,72 +13,7 @@ draft: false
 
 Mixture of Experts(MoE)는 이 지점을 다르게 접근합니다. 하나의 거대한 네트워크 안에 여러 개의 expert, 즉 부분 네트워크를 두고, router 또는 gate가 각 토큰에 맞는 expert 몇 개만 선택해 실행합니다.
 
-<div className="not-prose my-8 grid gap-6 md:grid-cols-2">
-  <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
-    <div className="border-t-4 border-sky-500 px-5 pt-4">
-      <p className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-sky-600 dark:text-sky-400">
-        01 · Dense
-      </p>
-      <h3 className="mt-2 text-xl font-bold text-slate-950 dark:text-slate-50">
-        모든 토큰이 같은 경로를 통과
-      </h3>
-    </div>
-    <div className="px-5 pb-5 pt-4">
-      <div className="space-y-3">
-        {["입력 토큰", "Attention", "전체 FFN 실행", "출력"].map((label, index) => (
-          <div className="flex items-center gap-3" key={label}>
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-sky-100 font-mono text-sm font-bold text-sky-700 dark:bg-sky-950 dark:text-sky-300">
-              {index + 1}
-            </div>
-            <div className="flex-1 rounded-xl border border-sky-100 bg-sky-50 px-4 py-3 font-semibold text-slate-800 dark:border-sky-900 dark:bg-sky-950/40 dark:text-slate-100">
-              {label}
-            </div>
-          </div>
-        ))}
-      </div>
-      <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
-        구조가 단순하고 예측하기 쉽지만, 모델이 커질수록 매 토큰에서 사용하는 계산량도 함께 커지기 쉽습니다.
-      </p>
-    </div>
-  </section>
-
-  <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-950">
-    <div className="border-t-4 border-amber-500 px-5 pt-4">
-      <p className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-amber-700 dark:text-amber-400">
-        02 · MoE
-      </p>
-      <h3 className="mt-2 text-xl font-bold text-slate-950 dark:text-slate-50">
-        Router가 필요한 expert만 선택
-      </h3>
-    </div>
-    <div className="px-5 pb-5 pt-4">
-      <div className="rounded-xl border border-amber-100 bg-amber-50 p-4 dark:border-amber-900 dark:bg-amber-950/30">
-        <div className="rounded-lg bg-white px-4 py-3 text-center font-semibold text-slate-800 shadow-sm dark:bg-slate-900 dark:text-slate-100">
-          입력 토큰 → Attention → Router / Gate
-        </div>
-        <div className="mt-4 grid grid-cols-3 gap-2 text-center text-sm font-semibold">
-          <div className="rounded-lg bg-emerald-100 px-2 py-3 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-            Expert 1
-          </div>
-          <div className="rounded-lg bg-emerald-100 px-2 py-3 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-            Expert 2
-          </div>
-          <div className="rounded-lg border border-dashed border-slate-300 bg-white px-2 py-3 text-slate-400 dark:border-slate-700 dark:bg-slate-900">
-            Expert 3
-            <br />
-            <span className="text-xs">선택 안 됨</span>
-          </div>
-        </div>
-        <div className="mt-4 rounded-lg bg-white px-4 py-3 text-center font-semibold text-slate-800 shadow-sm dark:bg-slate-900 dark:text-slate-100">
-          선택된 expert 결과 결합 → 출력
-        </div>
-      </div>
-      <p className="mt-4 rounded-xl bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
-        전체 모델 용량은 크게 유지하면서도, 실제 토큰 처리 시에는 일부 경로만 활성화해 계산 효율을 노립니다.
-      </p>
-    </div>
-  </section>
-</div>
+<MoeArchitectureDiagram />
 
 핵심 차이는 “모든 토큰이 같은 계산 경로를 지나가느냐”와 “토큰마다 필요한 일부 expert만 지나가느냐”입니다. MoE는 전체 모델 용량은 크게 유지하면서도, 실제 토큰 처리 시에는 일부 경로만 활성화하는 sparse 계산을 사용합니다.
 
