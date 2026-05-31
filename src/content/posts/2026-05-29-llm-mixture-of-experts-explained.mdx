@@ -53,17 +53,15 @@ MoE는 새 개념이라기보다 대규모 LLM 시대에 다시 실용성이 커
 
 <Mermaid
   title="MoE LLM 흐름: 연구 아이디어에서 실전 아키텍처로"
-  chart={`flowchart LR
-    Y2021["<b>2021</b><br/>Switch Transformer<br/>단순 routing으로<br/>대규모 sparse 모델 가능성 제시"]
-    Y2023["<b>2023</b><br/>Mixtral 8x7B<br/>공개 가중치 MoE 모델로<br/>대중적 인지도 확대"]
-    Y2024["<b>2024</b><br/>DeepSeek-V3<br/>큰 전체 용량과 낮은<br/>토큰당 활성 파라미터 결합"]
-
-    Y2021 --> Y2023 --> Y2024
-
-    classDef year fill:#fff7ed,stroke:#f97316,stroke-width:2px,color:#0f172a;
-    classDef future fill:#ecfdf5,stroke:#10b981,stroke-width:2px,color:#0f172a;
-    class Y2021,Y2023 year;
-    class Y2024 future;`}
+  size="large"
+  chart={`timeline
+    title MoE가 LLM에서 다시 주목받은 흐름
+    2021 : Switch Transformer
+         : 단순 routing으로 대규모 sparse 모델 가능성 제시
+    2023 : Mixtral 8x7B
+         : 공개 가중치 MoE 모델로 대중적 인지도 확대
+    2024 : DeepSeek-V3
+         : 큰 전체 용량과 낮은 토큰당 활성 파라미터를 결합한 사례`}
 />
 
 이 흐름을 보면 MoE는 단순히 “파라미터 수를 크게 보이게 하는 장치”가 아니라, 모델 용량과 실제 계산 비용 사이의 균형을 다시 설계하는 방식에 가깝습니다.

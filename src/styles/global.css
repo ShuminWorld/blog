@@ -52,6 +52,72 @@
   border: none !important;
 }
 
+/* Article tables: visually separate raw MDX tables from the page background */
+.prose table {
+  display: block;
+  overflow-x: auto;
+  border-collapse: separate;
+  border-spacing: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 0.875rem;
+  background: #f8fafc;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.08);
+}
+
+.prose table thead {
+  background: #e0f2fe;
+}
+
+.prose table th {
+  color: #075985;
+  font-weight: 700;
+}
+
+.prose table th,
+.prose table td {
+  border-bottom: 1px solid #cbd5e1;
+  padding: 0.85rem 1rem;
+}
+
+.prose table tbody tr:nth-child(even) {
+  background: #eef6ff;
+}
+
+.prose table tbody tr:nth-child(odd) {
+  background: #ffffff;
+}
+
+.prose table tr:last-child td {
+  border-bottom: 0;
+}
+
+.dark .prose table {
+  border-color: #334155;
+  background: #0f172a;
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.32);
+}
+
+.dark .prose table thead {
+  background: #0c4a6e;
+}
+
+.dark .prose table th {
+  color: #e0f2fe;
+}
+
+.dark .prose table th,
+.dark .prose table td {
+  border-bottom-color: #334155;
+}
+
+.dark .prose table tbody tr:nth-child(even) {
+  background: #111827;
+}
+
+.dark .prose table tbody tr:nth-child(odd) {
+  background: #0f172a;
+}
+
 /* Code block copy button */
 .code-block-wrapper {
   position: relative;
