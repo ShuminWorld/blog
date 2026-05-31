@@ -67,6 +67,10 @@ const id = `mermaid-${Math.random().toString(36).slice(2)}`;
     font-size: 18px !important;
     font-weight: 700 !important;
   }
+
+  :global(.mermaid-figure-large .mermaid svg text) {
+    text-anchor: middle !important;
+  }
 </style>
 
 <script>

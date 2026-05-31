@@ -54,8 +54,7 @@
 
 /* Article tables: visually separate raw MDX tables from the page background */
 .prose table {
-  display: block;
-  overflow-x: auto;
+  width: 100%;
   border-collapse: separate;
   border-spacing: 0;
   border: 1px solid #cbd5e1;
