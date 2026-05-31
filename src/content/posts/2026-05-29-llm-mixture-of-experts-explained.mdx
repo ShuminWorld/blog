@@ -51,17 +51,7 @@ MoE의 핵심은 **전체 파라미터 수**와 **토큰마다 실제로 활성�
 
 MoE는 새 개념이라기보다 대규모 LLM 시대에 다시 실용성이 커진 구조입니다. Google의 Switch Transformer는 토큰을 하나의 expert로 보내는 단순한 routing으로 sparse 모델을 대규모로 학습하는 방향을 보여 주었습니다. 이후 Mistral AI의 Mixtral 8x7B는 공개 가중치 sparse MoE 모델로 널리 알려졌고, DeepSeek-V3도 전체 용량과 활성 계산량을 나누는 설계가 frontier급 모델 개발에서 중요하게 쓰인다는 점을 보여 주었습니다.
 
-<Mermaid
-  title="MoE LLM 흐름: 연구 아이디어에서 실전 아키텍처로"
-  size="large"
-  chart={`timeline
-    2021 : Switch Transformer
-         : 단순 routing으로 대규모 sparse 모델 가능성 제시
-    2023 : Mixtral 8x7B
-         : 공개 가중치 MoE 모델로 대중적 인지도 확대
-    2024 : DeepSeek-V3
-         : 큰 전체 용량과 낮은 토큰당 활성 파라미터를 결합한 사례`}
-/>
+<MoeTimelineDiagram />
 
 이 흐름을 보면 MoE는 단순히 “파라미터 수를 크게 보이게 하는 장치”가 아니라, 모델 용량과 실제 계산 비용 사이의 균형을 다시 설계하는 방식에 가깝습니다.
 
