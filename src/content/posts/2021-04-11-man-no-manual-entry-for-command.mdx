@@ -1,0 +1,22 @@
+---
+title: "man No manual entry for [Command]"
+date: 2021-04-11
+description: "Docker에서 man 명령어를 수행했는데 다음과 같이 나타났다. Docker의 Ubuntu 이미지는 minimal version이 들어가서 안된다고 한다. 따라서 다음 명령을 수행하면 해결된다."
+tags: ["linux", "programming", "docker", "man", "unminimize"]
+category: "Programming"
+subcategory: "Linux"
+draft: false
+---
+
+Docker에서 `man` 명령어를 수행했는데 다음과 같이 나타났다.
+
+```
+$ man ls
+man No manual entry for ls
+```
+
+Docker의 Ubuntu 이미지는 minimal version이 들어가서 안된다고 한다. 따라서 다음 명령을 수행하면 해결된다.
+
+```
+$ unminimize
+```

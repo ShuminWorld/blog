@@ -22,32 +22,75 @@ const postsByCategory = Object.fromEntries(
   categories.map((cat) => [cat.id, allPosts.filter((p) => p.data.category === cat.id)])
 );
 
-const seriesSubcategories = Object.entries(
-  postsByCategory.Series.reduce<Record<string, number>>((acc, post) => {
-    const subcategory = post.data.subcategory ?? 'General';
-    acc[subcategory] = (acc[subcategory] ?? 0) + 1;
-    return acc;
-  }, {})
-).sort((a, b) => b[1] - a[1]);
+const categoriesWithSubcategories = new Set(['Programming', 'Series']);
+
+const subcategoriesByCategory = Object.fromEntries(
+  categories.map((cat) => {
+    if (!categoriesWithSubcategories.has(cat.id)) {
+      return [cat.id, []];
+    }
+
+    const subcategories = Object.entries(
+      postsByCategory[cat.id].reduce<Record<string, number>>((acc, post) => {
+        const subcategory = post.data.subcategory ?? 'General';
+        acc[subcategory] = (acc[subcategory] ?? 0) + 1;
+        return acc;
+      }, {})
+    ).sort((a, b) => b[1] - a[1]);
+
+    return [cat.id, subcategories];
+  })
+) as Record<string, [string, number][]>;
 
 const colorMap = {
-  blue:   { badge: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',   dot: 'bg-blue-500' },
-  purple: { badge: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300', dot: 'bg-purple-500' },
-  green:  { badge: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',  dot: 'bg-green-500' },
-  orange: { badge: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300', dot: 'bg-orange-500' },
-  cyan:   { badge: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300',    dot: 'bg-cyan-500' },
-  rose:   { badge: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',    dot: 'bg-rose-500' },
-  amber:  { badge: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300', dot: 'bg-amber-500' },
-  indigo: { badge: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300', dot: 'bg-indigo-500' },
+  blue: {
+    badge: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
+    dot: 'bg-blue-500',
+  },
+  purple: {
+    badge: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300',
+    dot: 'bg-purple-500',
+  },
+  green: {
+    badge: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
+    dot: 'bg-green-500',
+  },
+  orange: {
+    badge: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
+    dot: 'bg-orange-500',
+  },
+  cyan: {
+    badge: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-950 dark:text-cyan-300',
+    dot: 'bg-cyan-500',
+  },
+  rose: {
+    badge: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
+    dot: 'bg-rose-500',
+  },
+  amber: {
+    badge: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
+    dot: 'bg-amber-500',
+  },
+  indigo: {
+    badge: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300',
+    dot: 'bg-indigo-500',
+  },
 };
 ---
 
-<BaseLayout title="Playground" description="기술 탐구 공간 — AI, 프로그래밍, 하드웨어, 시리즈 포스트 모음" fullWidth={true}>
+<BaseLayout
+  title="Playground"
+  description="기술 탐구 공간 — AI, 프로그래밍, 하드웨어, 시리즈 포스트 모음"
+  fullWidth={true}
+>
   <div class="mx-auto flex w-full max-w-7xl">
-
     <!-- Left Sidebar -->
-    <aside class="hidden lg:flex flex-col w-56 shrink-0 sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto border-r border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950 px-4 py-8">
-      <p class="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-4 px-2">
+    <aside
+      class="hidden lg:flex flex-col w-56 shrink-0 sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto border-r border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950 px-4 py-8"
+    >
+      <p
+        class="text-xs font-semibold text-gray-400 dark:text-gray-500 uppercase tracking-widest mb-4 px-2"
+      >
         Categories
       </p>
       <nav>
@@ -64,40 +107,42 @@ const colorMap = {
               <span class="text-xs text-gray-400">{allPosts.length}</span>
             </button>
           </li>
-          {categories.map((cat) => {
-            const c = colorMap[cat.color];
-            return (
-              <li>
-                <button
-                  data-category={cat.id}
-                  data-color={cat.color}
-                  class="category-btn w-full text-left text-sm px-3 py-2 rounded-md transition-colors text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center justify-between gap-2"
-                >
-                  <span class="flex items-center gap-2">
-                    <span class={`w-2 h-2 rounded-full ${c.dot} shrink-0`}></span>
-                    {cat.label}
-                  </span>
-                  <span class="text-xs text-gray-400">{postsByCategory[cat.id].length}</span>
-                </button>
-                {cat.id === 'Series' && seriesSubcategories.length > 0 && (
-                  <ul class="mt-1 ml-4 space-y-0.5 border-l border-gray-100 dark:border-gray-800 pl-3">
-                    {seriesSubcategories.map(([subcategory, count]) => (
-                      <li>
-                        <button
-                          data-category="Series"
-                          data-subcategory={subcategory}
-                          class="category-btn w-full text-left text-xs px-3 py-1.5 rounded-md transition-colors text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center justify-between gap-2"
-                        >
-                          <span>{subcategory}</span>
-                          <span class="text-xs text-gray-400">{count}</span>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            );
-          })}
+          {
+            categories.map((cat) => {
+              const c = colorMap[cat.color];
+              return (
+                <li>
+                  <button
+                    data-category={cat.id}
+                    data-color={cat.color}
+                    class="category-btn w-full text-left text-sm px-3 py-2 rounded-md transition-colors text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center justify-between gap-2"
+                  >
+                    <span class="flex items-center gap-2">
+                      <span class={`w-2 h-2 rounded-full ${c.dot} shrink-0`} />
+                      {cat.label}
+                    </span>
+                    <span class="text-xs text-gray-400">{postsByCategory[cat.id].length}</span>
+                  </button>
+                  {subcategoriesByCategory[cat.id].length > 0 && (
+                    <ul class="mt-1 ml-4 space-y-0.5 border-l border-gray-100 dark:border-gray-800 pl-3">
+                      {subcategoriesByCategory[cat.id].map(([subcategory, count]) => (
+                        <li>
+                          <button
+                            data-category={cat.id}
+                            data-subcategory={subcategory}
+                            class="category-btn w-full text-left text-xs px-3 py-1.5 rounded-md transition-colors text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-800 flex items-center justify-between gap-2"
+                          >
+                            <span>{subcategory}</span>
+                            <span class="text-xs text-gray-400">{count}</span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })
+          }
         </ul>
       </nav>
     </aside>
@@ -111,61 +156,84 @@ const colorMap = {
 
       <!-- Mobile category scroll -->
       <div class="lg:hidden flex gap-2 overflow-x-auto pb-3 mb-6">
-        <button data-category="all" class="category-btn shrink-0 text-xs font-medium px-3 py-1.5 rounded-full border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 whitespace-nowrap">
+        <button
+          data-category="all"
+          class="category-btn shrink-0 text-xs font-medium px-3 py-1.5 rounded-full border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 whitespace-nowrap"
+        >
           All
         </button>
-        {categories.map((cat) => (
-          <button
-            data-category={cat.id}
-            data-color={cat.color}
-            class="category-btn shrink-0 text-xs font-medium px-3 py-1.5 rounded-full border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 whitespace-nowrap"
-          >
-            {cat.label}
-          </button>
-        ))}
+        {
+          categories.map((cat) => (
+            <>
+              <button
+                data-category={cat.id}
+                data-color={cat.color}
+                class="category-btn shrink-0 text-xs font-medium px-3 py-1.5 rounded-full border border-gray-200 dark:border-gray-700 text-gray-600 dark:text-gray-400 whitespace-nowrap"
+              >
+                {cat.label}
+              </button>
+              {subcategoriesByCategory[cat.id].map(([subcategory]) => (
+                <button
+                  data-category={cat.id}
+                  data-subcategory={subcategory}
+                  data-color={cat.color}
+                  class="category-btn shrink-0 text-xs font-medium px-3 py-1.5 rounded-full border border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 whitespace-nowrap"
+                >
+                  {cat.label} / {subcategory}
+                </button>
+              ))}
+            </>
+          ))
+        }
       </div>
 
       <!-- Post grid -->
       <div id="post-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
-        {allPosts.map((post) => {
-          const cat = categories.find((c) => c.id === post.data.category);
-          const c = cat ? colorMap[cat.color] : null;
-          return (
-            <article
-              data-category={post.data.category ?? ''}
-              data-subcategory={post.data.subcategory ?? ''}
-              class="post-card group flex flex-col rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 hover:border-gray-300 dark:hover:border-gray-600 hover:shadow-sm transition-all"
-            >
-              <div class="flex items-start justify-between gap-2 mb-3">
-                {cat && c ? (
-                  <span class={`text-xs font-medium px-2 py-0.5 rounded-full ${c.badge}`}>
-                    {cat.label}
-                  </span>
-                ) : (
-                  <span />
-                )}
-                <time class="text-xs text-gray-400 dark:text-gray-500 shrink-0">
-                  {post.data.date.toLocaleDateString('ko-KR', { year: 'numeric', month: 'short', day: 'numeric' })}
-                </time>
-              </div>
-              <a href={url(`/posts/${post.id}`)} class="flex-1">
-                <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors leading-snug mb-2">
-                  {post.data.title}
-                </h2>
-                <p class="text-sm text-gray-500 dark:text-gray-400 leading-relaxed line-clamp-2">
-                  {post.data.description}
-                </p>
-              </a>
-              {post.data.tags.length > 0 && (
-                <div class="flex flex-wrap gap-1 mt-3">
-                  {post.data.tags.slice(0, 3).map((tag) => (
-                    <span class="text-xs text-gray-400 dark:text-gray-500">#{tag}</span>
-                  ))}
+        {
+          allPosts.map((post) => {
+            const cat = categories.find((c) => c.id === post.data.category);
+            const c = cat ? colorMap[cat.color] : null;
+            return (
+              <article
+                data-category={post.data.category ?? ''}
+                data-subcategory={post.data.subcategory ?? ''}
+                class="post-card group flex flex-col rounded-xl border border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 p-5 hover:border-gray-300 dark:hover:border-gray-600 hover:shadow-sm transition-all"
+              >
+                <div class="flex items-start justify-between gap-2 mb-3">
+                  {cat && c ? (
+                    <span class={`text-xs font-medium px-2 py-0.5 rounded-full ${c.badge}`}>
+                      {cat.label}
+                    </span>
+                  ) : (
+                    <span />
+                  )}
+                  <time class="text-xs text-gray-400 dark:text-gray-500 shrink-0">
+                    {post.data.date.toLocaleDateString('ko-KR', {
+                      year: 'numeric',
+                      month: 'short',
+                      day: 'numeric',
+                    })}
+                  </time>
                 </div>
-              )}
-            </article>
-          );
-        })}
+                <a href={url(`/posts/${post.id}`)} class="flex-1">
+                  <h2 class="text-base font-semibold text-gray-900 dark:text-gray-100 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors leading-snug mb-2">
+                    {post.data.title}
+                  </h2>
+                  <p class="text-sm text-gray-500 dark:text-gray-400 leading-relaxed line-clamp-2">
+                    {post.data.description}
+                  </p>
+                </a>
+                {post.data.tags.length > 0 && (
+                  <div class="flex flex-wrap gap-1 mt-3">
+                    {post.data.tags.slice(0, 3).map((tag) => (
+                      <span class="text-xs text-gray-400 dark:text-gray-500">#{tag}</span>
+                    ))}
+                  </div>
+                )}
+              </article>
+            );
+          })
+        }
       </div>
 
       <!-- Empty state -->
@@ -183,7 +251,8 @@ const colorMap = {
 
   function activate(category: string, subcategory = '') {
     buttons.forEach((btn) => {
-      const isActive = btn.dataset.category === category && (btn.dataset.subcategory ?? '') === subcategory;
+      const isActive =
+        btn.dataset.category === category && (btn.dataset.subcategory ?? '') === subcategory;
       btn.classList.toggle('font-semibold', isActive);
       btn.classList.toggle('text-gray-900', isActive);
       btn.classList.toggle('dark:text-gray-100', isActive);
@@ -195,7 +264,8 @@ const colorMap = {
     cards.forEach((card) => {
       const match =
         category === 'all' ||
-        (card.dataset.category === category && (!subcategory || card.dataset.subcategory === subcategory));
+        (card.dataset.category === category &&
+          (!subcategory || card.dataset.subcategory === subcategory));
       card.classList.toggle('hidden', !match);
       if (match) visible++;
     });
@@ -203,7 +273,9 @@ const colorMap = {
     emptyState?.classList.toggle('hidden', visible > 0);
   }
 
-  const [initialCategory, initialSubcategory = ''] = decodeURIComponent(location.hash.replace('#', '')).split('/');
+  const [initialCategory, initialSubcategory = ''] = decodeURIComponent(
+    location.hash.replace('#', '')
+  ).split('/');
   activate(initialCategory || 'all', initialSubcategory);
 
   buttons.forEach((btn) => {
@@ -211,7 +283,11 @@ const colorMap = {
       const cat = btn.dataset.category ?? 'all';
       const subcategory = btn.dataset.subcategory ?? '';
       const hash = subcategory ? `${cat}/${subcategory}` : cat;
-      history.replaceState(null, '', cat === 'all' ? location.pathname : `#${encodeURIComponent(hash)}`);
+      history.replaceState(
+        null,
+        '',
+        cat === 'all' ? location.pathname : `#${encodeURIComponent(hash)}`
+      );
       activate(cat, subcategory);
     });
   });

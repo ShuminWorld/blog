@@ -1,0 +1,34 @@
+---
+title: "[Linux] Ubuntu (64-Bit) 에 32-Bit Library Install"
+date: 2021-08-05
+description: "64 bit OS에 32 bit library를 pakage manager를 통해 설치하고자 했는데 다음과 같은 error가 발생했다. 이를 위해서 다음과 같은 설정이 필요하다. 그리고 각종 32 bit library를 설치하니 정상적으로 설치됐다. Reference"
+tags: ["linux", "programming", "32-bit"]
+category: "Programming"
+subcategory: "Linux"
+draft: false
+---
+
+64-bit OS에 32-bit library를 pakage manager를 통해 설치하고자 했는데 다음과 같은 error가 발생했다.
+
+```
+$ apt-get install libc6:i386
+E: Package 'libc6:i386' has no installation candidate
+```
+
+이를 위해서 다음과 같은 설정이 필요하다.
+
+```
+$ sudo dpkg --add-architecture i386
+$ sudo apt-get update
+```
+
+그리고 각종 32-bit library를 설치하니 정상적으로 설치됐다.
+
+```
+$ apt-get install gcc-multilib
+$ apt-get install libc6:386 libstdc+6:i386 libcurses5:i386
+```
+
+### Reference
+
+1. https://techlog.gurucat.net/322

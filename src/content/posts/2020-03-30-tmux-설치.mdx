@@ -1,0 +1,60 @@
+---
+title: "tmux 설치"
+date: 2020-03-30
+description: "Linux 터미널을 분할해서 쓸 때 tmux가 활용된다. tmux 설치 https://github.com/tmux/tmux/wiki 위 URL에 들어가 source code 파일을 다운받아서 설치해준다. 그러나 위 명령 수행 중 dependency issue로 인해서"
+tags: ["linux", "programming", "tmux"]
+category: "Programming"
+subcategory: "Linux"
+draft: false
+---
+
+Linux 터미널을 분할해서 쓸 때 tmux가 활용된다.
+
+### tmux 설치
+
+[https://github.com/tmux/tmux/wiki](https://github.com/tmux/tmux/wiki)
+
+위 URL에 들어가 source code 파일을 다운받아서 설치해준다.
+
+```
+$ tar -xvf tmux-3.0a.tar.gz
+$ cd tmux-3.0a
+$ ./configure --prefix=$HOME/local/tmux-3.0a
+$ make
+$ make install
+```
+
+그러나 위 명령 수행 중 dependency issue로 인해서 문제가 발생 할 수 있다.
+
+```
+configure: error: "libevent not found"
+```
+
+### libevent 설치
+
+[https://libevent.org/](https://libevent.org/)
+
+위 URL에 들어가 source code 파일을 받고 다운로드하여 마찬가지로 설치해준다.
+
+```
+$ tar -xvf libevent-2.1.11-stable.tar.gz
+$ cd libevent-2.1.11
+$ ./configure --prefix=$HOME/local/libevent-2.1.11
+$ make
+$ make install
+```
+
+### tmux 재설치
+
+이제 libevent를 연결하여 다시 설치해준다.
+
+```
+$ cd tmux-3.0a
+$ ./configure --prefix=/user/km.hero.lee/local/tmux-3.0a CFLAGS="-I$HOME/local/libevent-2.1.11/include" LDFLAGS="-L$HOME/local/libevent-2.1.11/lib"
+$ make
+$ make install
+```
+
+### Reference
+
+- tmux 설정 참고 사이트: [https://madforfamily.com/post/%EB%82%B4%EA%B0%80-%EB%A6%AC%EB%88%85%EC%8A%A4%EB%A5%BC-%EC%8D%A8%EC%95%BC%EB%A7%8C-%ED%95%98%EB%8A%94-%EC%9D%B4%EC%9C%A0-3-tmux.html](https://madforfamily.com/post/%EB%82%B4%EA%B0%80-%EB%A6%AC%EB%88%85%EC%8A%A4%EB%A5%BC-%EC%8D%A8%EC%95%BC%EB%A7%8C-%ED%95%98%EB%8A%94-%EC%9D%B4%EC%9C%A0-3-tmux.html)

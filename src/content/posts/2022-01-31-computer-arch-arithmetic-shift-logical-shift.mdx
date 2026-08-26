@@ -1,0 +1,23 @@
+---
+title: "[Computer Arch.] Arithmetic Shift / Logical Shift"
+date: 2022-01-31
+description: "Computer system에는 크게 두 가지 shift 방식이 존재한다. Arithmetic shift Arithmetic shift의 경우 logical shift와 shift left의 경우는 동일하지만, shift right의 경우 sign bit이 그대로 복사"
+tags: ["computer-architecture", "study", "arithmetic-shift", "logical-shift"]
+category: "Computer Architecture"
+subcategory: "Study"
+draft: false
+---
+
+Computer system에는 크게 두 가지 shift 방식이 존재한다.
+
+### Arithmetic shift
+
+<ImageCaption src="/images/2022/01/image-2-1024x238.png" alt="Arithmetic shift example" caption="Arithmetic shift example" />
+
+Arithmetic shift의 경우 logical shift와 shift-left의 경우는 동일하지만, shift-right의 경우 sign bit이 그대로 복사된다.
+
+### Logical shift
+
+<ImageCaption src="/images/2022/01/image-1-1024x335.png" alt="Logical shift example" caption="Logical shift example" />
+
+위 그림과 같이 logical shift의 경우 shift left 또는 shift right의 경우 모두 0으로 나머지 bit가 채워진다.
