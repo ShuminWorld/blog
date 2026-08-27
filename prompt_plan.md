@@ -23,6 +23,9 @@
 - [x] Cloudflare 배포 workflow 구성
 - [x] PR preview workflow 구성
 - [x] WordPress 이전용 Codex skill과 subagent 설정 구성
+- [x] 포스트 조회수 표시와 Cloudflare KV 기반 기록 구성
+- [x] 프로젝트 동작 지도와 agent/skill 운영 문서 구성
+- [x] 요청별 Markdown 변경 기록 체계 구성
 
 ## 현재 남은 작업
 
@@ -46,7 +49,6 @@
 
 - [ ] 홈 포스트 목록 페이지네이션 또는 필터 추가
 - [ ] Cloudflare Web Analytics 활성화
-- [ ] 방문자 수 또는 포스트 조회수 표시 방식 결정
 - [ ] 이미지 최적화/외부 호스팅 전략 결정
 - [ ] 소셜 공유 버튼 필요성 검토
 
@@ -56,10 +58,13 @@
 2. About 페이지와 대표 콘텐츠 보강
 3. WordPress 글 선별 이전
 4. 콘텐츠 수 증가 후 목록/탐색 UX 개선
-5. Analytics와 조회수 같은 운영 지표 추가
+5. Cloudflare KV binding 연결과 Analytics 활성화
+6. agent/skill 추가 시 운영 문서와 change record 갱신
 
 ## 검증 기준
 
 - 문서 또는 콘텐츠만 바꾼 경우: frontmatter와 링크를 확인합니다.
 - 라우트, 레이아웃, 검색, RSS, sitemap을 바꾼 경우: `npm run lint`와 `npm run build`를 실행합니다.
+- 기능, 배포, agent, skill, 운영 방식이 바뀐 경우: `docs/change-records/`에 요청별 Markdown 기록을 남깁니다.
 - WordPress 이전 PR을 만들 경우: 반드시 `npm run build`를 통과한 뒤 정확한 migration 파일만 stage합니다.
+

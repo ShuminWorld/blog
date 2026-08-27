@@ -1,5 +1,14 @@
 name = "blog"
+main = "src/worker.js"
 compatibility_date = "2025-01-01"
 
 [assets]
 directory = "./dist"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# Create a KV namespace and uncomment this binding before deploying the view counter.
+# Example: npx wrangler kv namespace create BLOG_VIEWS
+# [[kv_namespaces]]
+# binding = "BLOG_VIEWS"
+# id = "replace-with-cloudflare-kv-namespace-id"

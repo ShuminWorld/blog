@@ -146,10 +146,27 @@ WordPress, NAS, 기존 글, 이전, 가져오기, MDX 변환, 이전 PR이 언�
 - `AGENTS.md`: Codex를 위한 작업 규칙과 안전 기준
 - `spec.md`: 현재 기능 명세와 구현 후보
 - `prompt_plan.md`: 구현 이력과 남은 체크리스트
+- `docs/project-operation-map.md`: 현재 라우트, 콘텐츠 모델, 자동화, 배포, 조회수 등 런타임 동작 지도
+- `docs/agent-skill-operating-model.md`: 독립 agent와 skill 운용 원칙, 요청 라우팅, Markdown 기억 체계
+- `docs/change-records/*.md`: 의미 있는 사용자 요청 단위의 변경 기록
 - `docs/wordpress-*.md`: WordPress 이전 관련 장기 기록
 - `.codex/skills/**`: 실제 Codex 작업 흐름
 
 문서를 고칠 때는 오래된 계획과 현재 구현 상태가 충돌하지 않도록, "완료", "현재 지원", "추후 구현"을 분리해서 씁니다.
+
+## 요청별 Markdown 기록 규칙
+
+기능, 배포 설정, 자동화, agent, skill, 콘텐츠 운영 방식이 의미 있게 바뀌면 `docs/change-records/YYYY-MM-DD-short-topic.md`를 생성하거나 갱신합니다.
+
+변경 기록에는 다음을 포함합니다.
+
+- 사용자 요청과 최종 결과
+- 변경 파일과 변경 이유
+- 동작/운영 영향과 남은 작업
+- 실행한 검증 명령과 결과
+- 장기 문서(`README.md`, `spec.md`, `prompt_plan.md`, `docs/project-operation-map.md`, `docs/agent-skill-operating-model.md`) 중 함께 갱신한 항목
+
+단순 질문 답변, 오타 수정, 파일 변경 없는 검증만 수행한 경우에는 change record를 만들지 않아도 됩니다.
 
 ## Issue-to-Blog 자동화
 
@@ -217,3 +234,4 @@ GitHub Issues에서 기존 라벨을 사용해 블로그 초안 PR을 만들 수
   전용 Astro timeline 컴포넌트를 사용합니다.
 - 관련성이 없는 카드나 영역에는 01/02 같은 번호를 붙이지 않습니다. 번호는 실제 순서나 단계 의미가 있을 때만 사용합니다.
 - Impact/비교 표는 본문 배경과 구분되는 header, border, zebra row, dark mode 색상을 적용해 가독성을 확보합니다.
+

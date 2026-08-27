@@ -1,0 +1,105 @@
+# Project Operation Map
+
+이 문서는 Shumin's World 블로그가 현재 어떻게 동작하는지, 어떤 파일을 먼저 읽어야 하는지 정리한 운영 지도입니다. 구현이 바뀌면 관련 변경 기록과 함께 이 문서를 갱신합니다.
+
+## 핵심 목적
+
+- Astro 6 기반 개인 기술 블로그를 정적 사이트로 생성합니다.
+- 글은 `src/content/posts/`의 Markdown/MDX 파일로 관리합니다.
+- 검색, 태그, RSS, sitemap, 댓글, 조회수 같은 읽기 경험 중심 기능을 제공합니다.
+- 배포는 GitHub Actions와 Cloudflare Workers/Assets 경로를 기준으로 합니다.
+
+## 로컬 실행
+
+| 목적 | 명령 | 메모 |
+|------|------|------|
+| 개발 서버 | `npm run dev` | 기본 주소는 `http://localhost:4321` |
+| 정적 빌드 | `npm run build` | Astro build 후 Pagefind 인덱스를 `dist/pagefind`에 생성 |
+| 빌드 결과 미리보기 | `npm run preview` | 검색 UI까지 확인하려면 build 이후 실행 |
+| lint | `npm run lint` | 현재 `scripts/issue-to-blog`의 console warning은 기존 상태 |
+| issue-to-blog 테스트 | `npm run test` | `scripts/issue-to-blog/**/*.test.mjs` 실행 |
+
+Codex App에서 이 저장소를 다룰 때 프로젝트 실제 위치는 WSL 기준 `/home/shumin/workspace/blog`입니다. Windows에서 보이는 UNC 경로는 `\\wsl.localhost\Ubuntu-26.04\home\shumin\workspace\blog`입니다. Node/Astro/Git 작업은 가능하면 WSL 내부 경로에서 실행합니다.
+
+## 콘텐츠 모델
+
+포스트 스키마는 `src/content.config.ts`가 기준입니다.
+
+| 필드 | 상태 | 설명 |
+|------|------|------|
+| `title` | 필수 | 포스트 제목 |
+| `date` | 필수 | 날짜, `z.coerce.date()`로 파싱 |
+| `description` | 필수 | SEO와 카드 설명 |
+| `tags` | 필수 기본값 있음 | 배열, 기본값 `[]` |
+| `category` | 선택 | `AI`, `Computer Architecture`, `Programming`, `Digital Logic`, `NAS`, `Series`, `IT News`, `Paper Review` |
+| `subcategory` | 선택 | Playground 하위 분류에 사용 |
+| `draft` | 선택 기본값 있음 | `true`면 공개 목록과 정적 경로에서 제외 |
+| `cover` | 선택 | OG 이미지 후보 |
+
+## 페이지 동작
+
+| 경로 | 구현 파일 | 동작 |
+|------|-----------|------|
+| `/` | `src/pages/index.astro` | 공개 포스트를 최신순으로 표시 |
+| `/posts/[slug]` | `src/pages/posts/[slug].astro` | MDX 렌더링, 읽기 시간, 태그, 목차, 이전/다음 글, 댓글, 조회수 표시 |
+| `/playground` | `src/pages/playground.astro` | category/subcategory 기반 클라이언트 필터 UI |
+| `/search` | `src/pages/search.astro` | build 후 생성되는 Pagefind UI를 동적 import |
+| `/tags`와 `/tags/[tag]` | `src/pages/tags/` | 태그 목록과 태그별 포스트 목록 |
+| `/personal` | `src/pages/personal.astro` | `personal` 태그가 있는 공개 포스트 목록 |
+| `/rss.xml` | `src/pages/rss.xml.ts` | RSS 피드 생성 |
+
+## 공통 UI
+
+| 영역 | 구현 파일 | 메모 |
+|------|-----------|------|
+| HTML/SEO/dark mode | `src/layouts/BaseLayout.astro` | canonical, OG/Twitter meta, dark mode 초기화 |
+| 헤더/검색 모달 | `src/components/Header.astro` | navigation, search modal, theme toggle |
+| 포스트 카드 | `src/components/PostCard.astro` | 홈 목록 카드 |
+| 댓글 | `src/components/Comments.astro` | Giscus 사용 |
+| 조회수 | `src/components/ViewCounter.astro`, `src/worker.js` | `/api/views`와 Cloudflare KV를 사용 |
+| 다이어그램 | `src/components/*Diagram.astro`, `Mermaid.astro`, `PlantUML.astro` | polished diagram은 전용 Astro 컴포넌트 우선 |
+
+## 조회수 동작
+
+- 브라우저는 포스트 상세에서 `/api/views?path=/posts/{slug}`를 호출합니다.
+- 같은 세션에서 같은 포스트는 `sessionStorage`로 1회만 `POST` 증가합니다.
+- 서버는 `src/worker.js`의 Cloudflare Worker가 처리합니다.
+- 저장소는 `BLOG_VIEWS` KV binding입니다.
+- KV가 연결되지 않은 환경에서는 API가 `501`을 반환하고 UI는 숨겨집니다.
+- 개인 식별 정보는 저장하지 않고 `views:/posts/{slug}` 형태의 숫자만 저장합니다.
+
+배포 전에 `wrangler.toml`의 주석 처리된 `[[kv_namespaces]]` 블록에 실제 namespace ID를 넣습니다.
+
+## 배포 동작
+
+| 경로 | 기준 파일 | 동작 |
+|------|-----------|------|
+| main 배포 | `.github/workflows/deploy.yml` | `npm ci`, `npm run build`, `wrangler deploy` |
+| PR preview | `.github/workflows/preview.yml`, `preview-reusable.yml` | PR별 Cloudflare preview 생성 |
+| Worker 설정 | `wrangler.toml` | `dist`를 assets로 서빙하고 `/api/*`는 Worker 우선 실행 |
+| 도메인 설정 | `astro.config.mjs`, `public/robots.txt` | `shumin.co.kr` 연결 시 실제 URL로 변경 필요 |
+
+## Issue-to-Blog 자동화
+
+- GitHub Issue label `paper review` 또는 `it news`가 트리거입니다.
+- 연구 결과는 `.codex/agents/paper-review-researcher.md` 또는 `.codex/agents/it-news-researcher.md`의 JSON 계약을 따릅니다.
+- 작성 단계는 `.codex/skills/blog-post-writer/SKILL.md`가 안전한 Markdown/MDX 초안을 생성하는 기준입니다.
+- 로컬 실행은 `npm run issue-to-blog -- --url <issue-url>` 또는 `npm run issue-to-blog -- --issue <number> --push`입니다.
+- 생성물은 먼저 `.tmp/issue-to-blog/<issue-number>/`에 생기고 검증 후 `src/content/posts/`로 복사됩니다.
+
+## WordPress 이전 자동화
+
+- 스킬 기준은 `.codex/skills/wordpress-migration/SKILL.md`입니다.
+- 단계별 agent는 `.codex/agents/wp-reader.toml`, `content-processor.toml`, `migration-pr.toml`입니다.
+- 임시 산출물은 `/tmp/wp-migration/`을 사용합니다.
+- 전체 uploads 복사가 아니라 대상 글이 참조한 이미지만 이전합니다.
+
+## 변경 시 갱신해야 할 문서
+
+| 변경 유형 | 같이 갱신할 문서 |
+|-----------|------------------|
+| 라우트/콘텐츠 모델 변경 | `docs/project-operation-map.md`, `spec.md` |
+| 배포/도메인/Cloudflare 설정 변경 | `docs/project-operation-map.md`, `README.md`, `prompt_plan.md` |
+| agent 또는 skill 추가/수정 | `docs/agent-skill-operating-model.md`, `.codex/README.md`, `.codex/agents/README.md` |
+| 기능 완료/삭제 | `README.md`, `spec.md`, `prompt_plan.md` |
+| 사용자 요청 단위의 의미 있는 변경 | `docs/change-records/` 아래 새 Markdown 기록 |

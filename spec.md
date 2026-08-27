@@ -28,7 +28,7 @@ cover: "/images/posts/example/cover.png"
 
 선택 필드:
 
-- `category`: `AI`, `Computer Architecture`, `Programming`, `Digital Logic`, `NAS`, `Series`
+- `category`: `AI`, `Computer Architecture`, `Programming`, `Digital Logic`, `NAS`, `Series`, `IT News`, `Paper Review`
 - `subcategory`
 - `draft`
 - `cover`
@@ -52,6 +52,8 @@ cover: "/images/posts/example/cover.png"
 | Personal | 개인 글 목록 | 구현됨. `personal` 태그 기반 |
 | WordPress 이전 | 단일 글 추출, 변환, PR workflow | Codex skill과 문서로 지원 |
 | PR Preview | PR별 Cloudflare Pages preview | GitHub Actions로 구현됨 |
+| 조회수/방문자 수 | 포스트별 조회수 기록과 표시 | Cloudflare Worker + KV 기반으로 구현됨. KV binding 연결 필요 |
+| 운영 문서화 | 프로젝트 동작과 agent/skill 운용 기억 | `docs/project-operation-map.md`, `docs/agent-skill-operating-model.md`, `docs/change-records/`로 구현됨 |
 
 ## 추후 구현 후보
 
@@ -61,7 +63,6 @@ cover: "/images/posts/example/cover.png"
 | 커스텀 도메인 연결 | 미구현 | `astro.config.mjs`의 `site`, `robots.txt` 업데이트 필요 |
 | OG 이미지 자동 생성 | 미구현 | 기본 OG 이미지 또는 포스트별 자동 생성 검토 |
 | Cloudflare Web Analytics | 준비됨 | `BaseLayout.astro`에 주석 처리된 스크립트 있음 |
-| 조회수/방문자 수 | 미구현 | Cloudflare KV, D1, Supabase 중 선택 필요 |
 | 이미지 최적화/외부 호스팅 | 미구현 | 콘텐츠 증가 후 Cloudinary 또는 R2 검토 |
 | 소셜 공유 버튼 | 미구현 | 포스트 상세 하단 또는 제목 영역 후보 |
 | 더 풍부한 About 페이지 | 일부 구현 | 자기소개, 기술 스택, 주요 링크 보강 필요 |
@@ -82,3 +83,4 @@ cover: "/images/posts/example/cover.png"
 - 포스트/검색/태그/RSS는 build-time static generation을 기본으로 합니다.
 - 사용자의 글 읽기 경험을 우선해 조용하고 가독성 높은 UI를 유지합니다.
 - 기능 추가보다 콘텐츠 품질, URL/SEO 정확도, 마이그레이션 안정성을 우선합니다.
+

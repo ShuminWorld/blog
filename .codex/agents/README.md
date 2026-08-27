@@ -1,4 +1,8 @@
-# WordPress Migration Agents
+# Project Agents
+
+이 디렉터리의 agents는 Shumin's World 저장소에서 반복되는 독립 작업 단위를 맡습니다. 공통 운영 기준은 `AGENTS.md`와 `docs/agent-skill-operating-model.md`를 따릅니다.
+
+## WordPress Migration Agents
 
 WordPress 이전 workflow는 세 agent로 나뉩니다. 각 agent는 한 phase만 담당합니다.
 
@@ -9,3 +13,24 @@ WordPress 이전 workflow는 세 agent로 나뉩니다. 각 agent는 한 phase�
 | `migration_pr` | 변환 결과를 저장소에 적용하고 build 검증, branch/commit/PR 진행 | WordPress 원본 조회, HTML 변환 재수행 |
 
 공통 guardrail은 `AGENTS.md`와 `.codex/skills/wordpress-migration/SKILL.md`를 따릅니다.
+
+## Issue-to-Blog Research Agents
+
+GitHub Issue 기반 초안 생성은 label별 researcher가 정규화된 JSON을 반환하고, `.codex/skills/blog-post-writer/SKILL.md`가 안전한 Markdown/MDX 초안으로 변환합니다.
+
+| Agent | Trigger | Output |
+|-------|---------|--------|
+| `paper-review-researcher` | Issue label `paper review` | 논문 배경, 동기, 핵심 아이디어, 실험 결과, 참고자료 JSON |
+| `it-news-researcher` | Issue label `it news` | 배경, 중요성, 사건, 영향, 요약, 참고자료 JSON |
+
+두 researcher 모두 public/free source만 사용하며 원문 figure를 저장소에 복사하지 않습니다.
+
+## 새 Agent 추가 기준
+
+새 agent를 추가할 때는 `docs/agent-skill-operating-model.md`의 독립 agent 설계 원칙을 따릅니다.
+
+- 입력과 출력 경로를 명확히 적습니다.
+- 하지 않는 일을 명시합니다.
+- 검증 기준을 포함합니다.
+- 비밀값과 외부 권한 경계를 적습니다.
+- agent 추가 또는 변경 후 `docs/change-records/`에 변경 기록을 남깁니다.

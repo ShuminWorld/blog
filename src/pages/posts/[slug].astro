@@ -8,6 +8,7 @@ import PlantUML from '@components/PlantUML.astro';
 import MoeArchitectureDiagram from '@components/MoeArchitectureDiagram.astro';
 import MoeTimelineDiagram from '@components/MoeTimelineDiagram.astro';
 import Comments from '@components/Comments.astro';
+import ViewCounter from '@components/ViewCounter.astro';
 import { getReadingTime } from '@utils/readingTime';
 import { url } from '@utils/url';
 
@@ -96,6 +97,8 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
           <time datetime={post.data.date.toISOString()}>{formattedDate}</time>
           <span>·</span>
           <span>{readingTime}분 읽기</span>
+          <span>·</span>
+          <ViewCounter path={`/posts/${post.id}`} />
         </div>
       </header>
 
@@ -214,3 +217,5 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
     window.addEventListener('scroll', updateActive, { passive: true });
   }
 </script>
+
+

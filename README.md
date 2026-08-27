@@ -13,6 +13,7 @@
 | 스타일링 | Tailwind CSS v4 + `@tailwindcss/typography` |
 | 검색 | Pagefind, 빌드 시점 인덱싱 |
 | 댓글 | Giscus, GitHub Discussions 기반 |
+| 조회수 | Cloudflare Workers KV 기반 포스트별 조회수 |
 | 배포 | Cloudflare Pages/Workers 정적 배포 |
 | 자동화 | GitHub Actions, main 배포와 PR 미리보기 |
 | 코드 품질 | ESLint + Prettier |
@@ -23,6 +24,7 @@
 |------|------|-----------|
 | 포스트 목록 | 공개 포스트를 최신순으로 표시하고 초안은 제외 | `src/pages/index.astro` |
 | 포스트 상세 | MDX 렌더링, Shiki 코드 하이라이트, 읽기 시간, 이전/다음 글 | `src/pages/posts/[slug].astro` |
+| 조회수 | 포스트 헤더에 세션당 1회 증가하는 조회수 표시 | `src/components/ViewCounter.astro`, `src/worker.js` |
 | 목차 | H2/H3 기반 목차와 현재 섹션 강조 | `src/pages/posts/[slug].astro` |
 | 검색 | Pagefind 검색 페이지와 헤더 검색 모달, `Cmd/Ctrl+K` 단축키 | `src/pages/search.astro`, `src/components/Header.astro` |
 | 태그 | 전체 태그 목록과 태그별 포스트 목록 | `src/pages/tags/` |
@@ -45,7 +47,6 @@
 | 높음 | WordPress 이전 대상 선별과 마이그레이션 진행 | 기존 NAS 글을 재활용하고 검색 가능한 콘텐츠 확장 |
 | 중간 | OG 이미지 자동 생성 또는 기본 OG 이미지 정리 | SNS 공유 품질 개선 |
 | 중간 | Cloudflare Web Analytics 활성화 | 방문 흐름 확인 |
-| 중간 | 방문자 수 또는 포스트 조회수 표시 | 인기 글과 콘텐츠 반응 파악 |
 | 중간 | 홈 목록 페이지네이션 또는 연도/카테고리 필터 | 포스트 수 증가 시 탐색성 유지 |
 | 낮음 | 이미지 외부 호스팅 또는 최적화 파이프라인 | 저장소 용량과 로딩 성능 관리 |
 | 낮음 | 소셜 공유 버튼 | 포스트 공유 편의성 |
@@ -56,12 +57,15 @@
 ```text
 blog/
 ├── .codex/
-│   ├── agents/                         # WordPress 이전 단계별 하위 에이전트 설정
-│   └── skills/wordpress-migration/      # WordPress 단일 글 이전 스킬
+│   ├── agents/                         # WordPress 이전, issue-to-blog researcher 에이전트
+│   └── skills/                         # WordPress 이전, blog-post-writer 스킬
 ├── .github/workflows/
 │   ├── deploy.yml                       # main push 배포
 │   └── preview.yml                      # PR 미리보기 배포
 ├── docs/
+│   ├── project-operation-map.md
+│   ├── agent-skill-operating-model.md
+│   ├── change-records/
 │   ├── nas-ssh-setup.md
 │   ├── wordpress-content-review.md
 │   └── wordpress-migration-status.md
@@ -77,6 +81,7 @@ blog/
 │   ├── pages/                           # 라우트 페이지
 │   ├── styles/global.css
 │   ├── utils/
+│   ├── worker.js                         # Cloudflare Worker API, 조회수 기록
 │   └── content.config.ts                # 콘텐츠 스키마
 ├── astro.config.mjs
 ├── package.json
@@ -160,6 +165,9 @@ User -> Blog : Read
 | `prompt_plan.md` | 구현 이력과 남은 작업 체크리스트 |
 | `docs/wordpress-content-review.md` | WordPress 글 공개 이전 판단 기준 |
 | `docs/wordpress-migration-status.md` | WordPress 글 이전 현황 대시보드 |
+| `docs/project-operation-map.md` | 현재 라우트, 콘텐츠, 자동화, 배포, 조회수 동작 지도 |
+| `docs/agent-skill-operating-model.md` | 독립 agents와 skills 운용 원칙, 요청 라우팅, Markdown 기억 체계 |
+| `docs/change-records/` | 사용자 요청 단위의 의미 있는 변경 기록 |
 | `docs/nas-ssh-setup.md` | NAS SSH 접속 설정 참고 |
 | `.codex/skills/wordpress-migration/SKILL.md` | WordPress 단일 글 이전 Codex 작업 흐름 |
 
@@ -176,6 +184,14 @@ User -> Blog : Read
 ## 배포
 
 `main` 브랜치에 push하면 `.github/workflows/deploy.yml`이 실행되어 빌드 후 Cloudflare로 배포합니다. PR에는 `.github/workflows/preview.yml`이 Cloudflare Pages 미리보기를 생성하고 PR 댓글에 미리보기 URL을 남깁니다.
+
+포스트 조회수는 Cloudflare Workers KV의 `BLOG_VIEWS` binding에 저장합니다. 배포 전에 KV namespace를 만든 뒤 `wrangler.toml`의 주석 처리된 `[[kv_namespaces]]` 블록에 실제 ID를 넣습니다.
+
+```bash
+npx wrangler kv namespace create BLOG_VIEWS
+```
+
+KV가 연결되지 않은 환경에서는 조회수 API가 비활성화되고, 화면의 조회수 표시는 자동으로 숨겨집니다.
 
 필요한 GitHub 비밀값:
 
@@ -322,3 +338,7 @@ Safety boundaries:
 - final generated posts must stay under `src/content/posts/`
 - generated Markdown/MDX must pass the safety validator, `npm run test`, `npm run lint`, and
   `npm run build`
+
+
+
+
