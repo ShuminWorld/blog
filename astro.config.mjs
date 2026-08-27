@@ -4,6 +4,7 @@ import { defineConfig } from 'astro/config';
 import tailwindcss from '@tailwindcss/vite';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
+import remarkGfm from 'remark-gfm';
 
 // https://astro.build/config
 export default defineConfig({
@@ -11,6 +12,7 @@ export default defineConfig({
   site: 'https://your-domain.com',
 
   markdown: {
+    remarkPlugins: [remarkGfm],
     shikiConfig: {
       // Dual themes: light/dark switch via .dark class on <html>
       themes: {
@@ -31,5 +33,5 @@ export default defineConfig({
     },
   },
 
-  integrations: [mdx(), sitemap()],
+  integrations: [mdx({ remarkPlugins: [remarkGfm] }), sitemap()],
 });
