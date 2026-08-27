@@ -1,7 +1,8 @@
----
+﻿---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Callout from '@components/Callout.astro';
+import CategorySidebar from '@components/CategorySidebar.astro';
 import ImageCaption from '@components/ImageCaption.astro';
 import Mermaid from '@components/Mermaid.astro';
 import PlantUML from '@components/PlantUML.astro';
@@ -40,121 +41,175 @@ const nextPost = currentIndex > 0 ? allPosts[currentIndex - 1] : null;
 const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
 ---
 
-<BaseLayout title={post.data.title} description={post.data.description} ogImage={post.data.cover}>
-  <!-- Relative wrapper: TOC is positioned outside (absolute) to the left -->
-  <div class="relative">
+<BaseLayout
+  title={post.data.title}
+  description={post.data.description}
+  ogImage={post.data.cover}
+  fullWidth={true}
+>
+  <div class="mx-auto flex w-full max-w-7xl">
+    <CategorySidebar
+      currentCategory={post.data.category ?? 'all'}
+      currentSubcategory={post.data.subcategory ?? ''}
+    />
 
-    <!-- TOC: fixed to the right side of the viewport, visible only on xl+ -->
-    {
-      tocHeadings.length > 0 && (
-        <aside class="hidden xl:block fixed top-20 right-8 w-52 max-h-[calc(100vh-6rem)] overflow-y-auto">
-          <div>
-            <p class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-4">
-              목차
-            </p>
-            <nav id="toc-nav">
-              <ul class="space-y-2">
-                {tocHeadings.map((h) => (
-                  <li>
-                    <a
-                      href={`#${h.slug}`}
-                      data-toc-link={h.slug}
-                      class={`block text-sm text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors leading-snug ${
-                        h.depth === 3 ? 'pl-4' : ''
-                      }`}
-                    >
-                      {h.text}
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            </nav>
+    <!-- Relative wrapper: TOC is positioned outside (absolute) to the left -->
+    <div class="relative flex-1 min-w-0 max-w-3xl px-6 sm:px-10 py-10">
+      <!-- TOC: fixed to the right side of the viewport, visible only on xl+ -->
+      {
+        tocHeadings.length > 0 && (
+          <aside class="hidden xl:block fixed top-20 right-8 w-52 max-h-[calc(100vh-6rem)] overflow-y-auto">
+            <div>
+              <p class="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-4">
+                &#47785;&#52264;
+              </p>
+              <nav id="toc-nav">
+                <ul class="space-y-2">
+                  {tocHeadings.map((h) => (
+                    <li>
+                      <a
+                        href={`#${h.slug}`}
+                        data-toc-link={h.slug}
+                        class={`block text-sm text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors leading-snug ${
+                          h.depth === 3 ? 'pl-4' : ''
+                        }`}
+                      >
+                        {h.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </div>
+          </aside>
+        )
+      }
+
+      {
+        tocHeadings.length > 0 && (
+          <div class="xl:hidden sticky top-14 z-20 -mx-6 sm:-mx-10 mb-8 border-y border-gray-100 dark:border-gray-800 bg-white/95 dark:bg-gray-950/95 px-6 sm:px-10 py-3 backdrop-blur">
+            <details>
+              <summary class="cursor-pointer text-sm font-semibold text-gray-700 dark:text-gray-200">
+                &#47785;&#52264;
+              </summary>
+              <nav class="mt-3">
+                <ul class="space-y-2">
+                  {tocHeadings.map((h) => (
+                    <li>
+                      <a
+                        href={`#${h.slug}`}
+                        data-toc-link={h.slug}
+                        class={`block text-sm text-gray-500 dark:text-gray-400 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors leading-snug ${
+                          h.depth === 3 ? 'pl-4' : ''
+                        }`}
+                      >
+                        {h.text}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </details>
           </div>
-        </aside>
-      )
-    }
+        )
+      }
+      <!-- Main article: full max-w-3xl width -->
+      <article class="min-w-0">
+        <!-- Post header -->
+        <header class="mb-8 pb-8 border-b border-gray-100 dark:border-gray-800">
+          <div class="flex flex-wrap gap-1.5 mb-3">
+            {
+              post.data.tags.map((tag) => (
+                <a
+                  href={url(`/tags/${tag}`)}
+                  class="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900 transition-colors"
+                >
+                  #{tag}
+                </a>
+              ))
+            }
+          </div>
+          <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100 leading-snug mb-3">
+            {post.data.title}
+          </h1>
+          <div class="flex items-center gap-3 text-sm text-gray-400 dark:text-gray-500">
+            <time datetime={post.data.date.toISOString()}>{formattedDate}</time>
+            <span>&middot;</span>
+            <span>{readingTime}&#48516; &#51069;&#44592;</span>
+            <span>&middot;</span>
+            <ViewCounter path={`/posts/${post.id}`} />
+          </div>
+        </header>
 
-    <!-- Main article: full max-w-3xl width -->
-    <article class="min-w-0">
-      <!-- Post header -->
-      <header class="mb-8 pb-8 border-b border-gray-100 dark:border-gray-800">
-        <div class="flex flex-wrap gap-1.5 mb-3">
-          {
-            post.data.tags.map((tag) => (
-              <a
-                href={url(`/tags/${tag}`)}
-                class="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-100 dark:hover:bg-emerald-900 transition-colors"
-              >
-                #{tag}
-              </a>
-            ))
-          }
-        </div>
-        <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100 leading-snug mb-3">
-          {post.data.title}
-        </h1>
-        <div class="flex items-center gap-3 text-sm text-gray-400 dark:text-gray-500">
-          <time datetime={post.data.date.toISOString()}>{formattedDate}</time>
-          <span>·</span>
-          <span>{readingTime}분 읽기</span>
-          <span>·</span>
-          <ViewCounter path={`/posts/${post.id}`} />
-        </div>
-      </header>
-
-      <!-- Post body -->
-      <div class="prose prose-gray dark:prose-invert max-w-none
+        <!-- Post body -->
+        <div
+          class="prose prose-gray dark:prose-invert max-w-none
         prose-headings:font-semibold prose-headings:text-gray-900 dark:prose-headings:text-gray-100
         prose-a:text-emerald-600 dark:prose-a:text-emerald-400 prose-a:no-underline hover:prose-a:underline
         prose-code:text-emerald-600 dark:prose-code:text-emerald-400 prose-code:bg-emerald-50 dark:prose-code:bg-emerald-950 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:text-sm prose-code:font-normal
         prose-pre:bg-gray-900 prose-pre:text-gray-100
-        prose-blockquote:border-emerald-300 dark:prose-blockquote:border-emerald-700 prose-blockquote:text-gray-600 dark:prose-blockquote:text-gray-400">
-        <Content
-          components={{ Callout, ImageCaption, Mermaid, PlantUML, MoeArchitectureDiagram, MoeTimelineDiagram }}
-        />
-      </div>
-
-      <!-- Previous/next posts -->
-      <nav class="mt-12 pt-8 border-t border-gray-100 dark:border-gray-800 grid grid-cols-2 gap-4">
-        <div>
-          {
-            prevPost && (
-              <a href={url(`/posts/${prevPost.id}`)} class="group block">
-                <p class="text-xs text-gray-400 dark:text-gray-500 mb-1">← 이전 글</p>
-                <p class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors line-clamp-2">
-                  {prevPost.data.title}
-                </p>
-              </a>
-            )
-          }
+        prose-blockquote:border-emerald-300 dark:prose-blockquote:border-emerald-700 prose-blockquote:text-gray-600 dark:prose-blockquote:text-gray-400"
+        >
+          <Content
+            components={{
+              Callout,
+              ImageCaption,
+              Mermaid,
+              PlantUML,
+              MoeArchitectureDiagram,
+              MoeTimelineDiagram,
+            }}
+          />
         </div>
-        <div class="text-right">
-          {
-            nextPost && (
-              <a href={url(`/posts/${nextPost.id}`)} class="group block">
-                <p class="text-xs text-gray-400 dark:text-gray-500 mb-1">다음 글 →</p>
-                <p class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors line-clamp-2">
-                  {nextPost.data.title}
-                </p>
-              </a>
-            )
-          }
-        </div>
-      </nav>
 
-      <!-- Comments -->
-      <Comments />
-    </article>
+        <!-- Previous/next posts -->
+        <nav
+          class="mt-12 pt-8 border-t border-gray-100 dark:border-gray-800 grid grid-cols-2 gap-4"
+        >
+          <div>
+            {
+              prevPost && (
+                <a href={url(`/posts/${prevPost.id}`)} class="group block">
+                  <p class="text-xs text-gray-400 dark:text-gray-500 mb-1">
+                    &#51060;&#51204; &#44544;
+                  </p>
+                  <p class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors line-clamp-2">
+                    {prevPost.data.title}
+                  </p>
+                </a>
+              )
+            }
+          </div>
+          <div class="text-right">
+            {
+              nextPost && (
+                <a href={url(`/posts/${nextPost.id}`)} class="group block">
+                  <p class="text-xs text-gray-400 dark:text-gray-500 mb-1">
+                    &#45796;&#51020; &#44544;
+                  </p>
+                  <p class="text-sm font-medium text-gray-700 dark:text-gray-300 group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors line-clamp-2">
+                    {nextPost.data.title}
+                  </p>
+                </a>
+              )
+            }
+          </div>
+        </nav>
+
+        <!-- Comments -->
+        <Comments />
+      </article>
+    </div>
   </div>
 </BaseLayout>
 
 <style>
   /* TOC active state */
-  #toc-nav a[data-active="true"] {
+  #toc-nav a[data-active='true'] {
     color: #059669;
     font-weight: 600;
   }
-  :global(.dark) #toc-nav a[data-active="true"] {
+  :global(.dark) #toc-nav a[data-active='true'] {
     color: #34d399;
   }
 
@@ -217,5 +272,3 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
     window.addEventListener('scroll', updateActive, { passive: true });
   }
 </script>
-
-
