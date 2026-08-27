@@ -1,29 +1,183 @@
----
+﻿---
 import BaseLayout from '@layouts/BaseLayout.astro';
 import PostCard from '@components/PostCard.astro';
 import { getCollection } from 'astro:content';
+import { url } from '@utils/url';
 
 const allPosts = await getCollection('posts', ({ data }) => !data.draft);
 const posts = allPosts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const recentPosts = posts.slice(0, 3);
+const postSummaries = posts.map((post) => ({
+  path: url(`/posts/${post.id}`),
+  title: post.data.title,
+  description: post.data.description,
+  date: post.data.date.toLocaleDateString('ko-KR', {
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  }),
+}));
+const serializedPostSummaries = JSON.stringify(postSummaries).replace(/</g, '\\u003c');
 ---
 
 <BaseLayout title="Home">
   <section>
     <h1 class="text-3xl font-bold text-gray-900 dark:text-gray-100 mb-2">Shumin's World</h1>
-    <p class="text-gray-500 dark:text-gray-400 mb-10">개발 경험과 배움을 기록하는 공간입니다.</p>
+    <p class="text-gray-500 dark:text-gray-400 mb-10">
+      &#44060;&#48156; &#44221;&#54744;&#44284; &#48176;&#50880;&#51012;
+      &#44592;&#47197;&#54616;&#45716; &#44277;&#44036;&#51077;&#45768;&#45796;.
+    </p>
 
-    <div class="flex flex-col gap-4">
-      {
-        posts.map((post) => (
-          <PostCard
-            title={post.data.title}
-            date={post.data.date}
-            description={post.data.description}
-            tags={post.data.tags}
-            slug={post.id}
-          />
-        ))
-      }
+    <div class="space-y-12">
+      <section
+        aria-labelledby="recent-posts-title"
+        class="-mx-4 border-l-4 border-emerald-500 bg-emerald-50/60 px-4 py-6 dark:bg-emerald-950/20 sm:-mx-6 sm:px-6"
+      >
+        <div class="mb-4 flex items-end justify-between gap-4">
+          <h2
+            id="recent-posts-title"
+            class="text-xl font-semibold text-emerald-900 dark:text-emerald-100"
+          >
+            &#52572;&#44540; &#44544;
+          </h2>
+          <a
+            href={url('/playground')}
+            class="text-sm font-medium text-emerald-700 hover:text-emerald-800 dark:text-emerald-300 dark:hover:text-emerald-200"
+          >
+            &#47784;&#46304; &#44544; &#48372;&#44592;
+          </a>
+        </div>
+        <div class="flex flex-col gap-4">
+          {
+            recentPosts.map((post) => (
+              <PostCard
+                title={post.data.title}
+                date={post.data.date}
+                description={post.data.description}
+                tags={post.data.tags}
+                slug={post.id}
+              />
+            ))
+          }
+        </div>
+      </section>
+
+      <section
+        aria-labelledby="popular-posts-title"
+        class="-mx-4 border-l-4 border-amber-500 bg-amber-50/70 px-4 py-6 dark:bg-amber-950/20 sm:-mx-6 sm:px-6"
+      >
+        <h2
+          id="popular-posts-title"
+          class="mb-4 text-xl font-semibold text-amber-900 dark:text-amber-100"
+        >
+          &#51064;&#44592; &#44544;
+        </h2>
+        <div id="popular-posts" class="flex flex-col gap-4" aria-live="polite">
+          <p class="text-sm text-amber-700/80 dark:text-amber-200/80" data-popular-loading>
+            &#51064;&#44592; &#44544;&#51012; &#48520;&#47084;&#50724;&#45716;
+            &#51473;&#51077;&#45768;&#45796;.
+          </p>
+        </div>
+      </section>
     </div>
   </section>
+
+  <script type="application/json" id="post-summaries" set:html={serializedPostSummaries} />
 </BaseLayout>
+
+<script>
+  const popularPostsRoot = document.getElementById('popular-posts');
+  const postSummariesScript = document.getElementById('post-summaries');
+  const formatter = new Intl.NumberFormat('ko-KR');
+
+  type PostSummary = {
+    path: string;
+    title: string;
+    description: string;
+    date: string;
+  };
+
+  type PopularPost = {
+    path: string;
+    count: number;
+  };
+
+  const postSummaries = new Map<string, PostSummary>(
+    JSON.parse(postSummariesScript?.textContent ?? '[]').map((post: PostSummary) => [
+      post.path,
+      post,
+    ])
+  );
+
+  function escapeHtml(value: string) {
+    return value.replace(/[&<>'"]/g, (char) => {
+      switch (char) {
+        case '&':
+          return '&amp;';
+        case '<':
+          return '&lt;';
+        case '>':
+          return '&gt;';
+        case '"':
+          return '&quot;';
+        default:
+          return '&#39;';
+      }
+    });
+  }
+
+  function renderPopularPosts(posts: PopularPost[]) {
+    if (!popularPostsRoot) return;
+
+    const visiblePosts = posts
+      .map((post) => ({ ...post, summary: postSummaries.get(post.path) }))
+      .filter((post): post is PopularPost & { summary: PostSummary } => Boolean(post.summary));
+
+    if (visiblePosts.length === 0) {
+      popularPostsRoot.innerHTML =
+        '<p class="text-sm text-amber-700/80 dark:text-amber-200/80">&#50500;&#51649; &#51312;&#54924;&#49688;&#44032; &#51665;&#44228;&#46108; &#44544;&#51060; &#50630;&#49845;&#45768;&#45796;.</p>';
+      return;
+    }
+
+    popularPostsRoot.innerHTML = visiblePosts
+      .map(
+        ({ count, summary }) => `
+          <article class="group border border-amber-200/80 bg-white p-6 transition-all hover:border-amber-400 hover:shadow-sm dark:border-amber-900/70 dark:bg-gray-900 dark:hover:border-amber-600">
+            <a href="${escapeHtml(summary.path)}" class="block">
+              <div class="mb-2 flex flex-wrap items-center gap-2 text-xs font-medium text-amber-700/80 dark:text-amber-300/80">
+                <time>${escapeHtml(summary.date)}</time>
+                <span>&middot;</span>
+                <span>${formatter.format(count)}&#54924; &#51312;&#54924;</span>
+              </div>
+              <h3 class="mb-2 text-lg font-semibold leading-snug text-gray-900 transition-colors group-hover:text-amber-700 dark:text-gray-100 dark:group-hover:text-amber-300">
+                ${escapeHtml(summary.title)}
+              </h3>
+              <p class="line-clamp-2 text-sm leading-relaxed text-gray-500 dark:text-gray-400">
+                ${escapeHtml(summary.description)}
+              </p>
+            </a>
+          </article>
+        `
+      )
+      .join('');
+  }
+
+  async function loadPopularPosts() {
+    if (!popularPostsRoot) return;
+
+    try {
+      const response = await fetch('/api/views/popular?limit=3', {
+        headers: { Accept: 'application/json' },
+      });
+      if (!response.ok) throw new Error('Popular posts are unavailable.');
+
+      const data = (await response.json()) as { posts?: PopularPost[] };
+      renderPopularPosts(data.posts ?? []);
+    } catch {
+      popularPostsRoot.innerHTML =
+        '<p class="text-sm text-amber-700/80 dark:text-amber-200/80">&#51064;&#44592; &#44544;&#51012; &#48520;&#47084;&#50732; &#49688; &#50630;&#49845;&#45768;&#45796;.</p>';
+    }
+  }
+
+  void loadPopularPosts();
+</script>
