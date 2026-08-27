@@ -12,7 +12,7 @@ Screen이란 linux에서 물리적인 터미널을 여러 개의 가상 터미�
 
 ### 설치방법
 
-```
+```console
 $ apt-get install screen
 # For RedHat line (RedHat, CentOS...)
 # yum install screen
@@ -22,7 +22,7 @@ $ apt-get install screen
 
 `~/.screenrc` 에 다음과 같이 설정을 하면 interface 화면이 더 편해진다.
 
-```
+```bash
 defscrollback 5000
 termcapinfo xterm* ti@:te@
 startup_message off
@@ -66,7 +66,7 @@ Session을 실행중인 상태에서 수행 가능한 명령어 목록이다.
 
 참고를 위해 screen key 정보를 보는 명령어를 치면 다음과 같다.
 
-```
+```console
 $ (Ctrl + a, ?)
                                               Screen key bindings, page 1 of 1.
 
@@ -108,13 +108,13 @@ O    login off
 
 ### Test
 
-```
+```console
 $ screen -S session1
 ```
 
 위 명령어를 수행하면 깨끗한 새로운 창이 뜬다.
 
-```
+```console
 shumin@mercury:~$ screen -ls
 There is a screen on:
         32767.session1  (01/06/22 23:52:16)     (Attached)
@@ -128,7 +128,7 @@ shumin@mercury:~$ python3 run.py
 
 위 상태에서 `Ctrl + a, d`를 통해 session detach를 하고 다시 session을 확인하면 다음과 같다.
 
-```
+```console
 shumin@mercury:~$ screen -ls
 There is a screen on:
         320.session1    (01/06/22 23:54:16)     (Detached)

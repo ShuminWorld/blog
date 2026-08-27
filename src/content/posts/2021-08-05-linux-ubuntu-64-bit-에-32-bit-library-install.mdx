@@ -10,21 +10,21 @@ draft: false
 
 64-bit OS에 32-bit library를 pakage manager를 통해 설치하고자 했는데 다음과 같은 error가 발생했다.
 
-```
+```console
 $ apt-get install libc6:i386
 E: Package 'libc6:i386' has no installation candidate
 ```
 
 이를 위해서 다음과 같은 설정이 필요하다.
 
-```
+```console
 $ sudo dpkg --add-architecture i386
 $ sudo apt-get update
 ```
 
 그리고 각종 32-bit library를 설치하니 정상적으로 설치됐다.
 
-```
+```console
 $ apt-get install gcc-multilib
 $ apt-get install libc6:386 libstdc+6:i386 libcurses5:i386
 ```

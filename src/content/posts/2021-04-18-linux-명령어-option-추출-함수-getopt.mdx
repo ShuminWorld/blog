@@ -14,7 +14,7 @@ draft: false
 
 해당 함수는 "-"가 붙은 option에 대해서만 추출해준다.
 
-```
+```log
 getopt optstring parameters
 getopt [options] [--] optstring parameters
 getopt [options] -o|--options optstring [options] [--] parameters
@@ -27,7 +27,7 @@ getopt (argument count, argument string, "option 종류")
 | -1 외 다른 값 | getopt 인자로 넣은 option에 해당하는 문자를 출력 |
 | -1 | 더 이상 받아 올 문자가 없을 시 |
 
-```
+```c
 # Example
 while (ch = getopt(argc, argv, "al") != -1)
     printf("%c ", ch);
@@ -37,7 +37,7 @@ while (ch = getopt(argc, argv, "al") != -1)
 
 좀 더 세련된 코드를 작성한다면 아래처럼 작성 가능하다.
 
-```
+```c
 #include <stdio.h>
 #include <unistd.h>
 #define A_FLAG  (1<<0)

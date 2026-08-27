@@ -16,7 +16,7 @@ Linux에서 executable은 elf format으로 구성되는데, 내부에는 `rpath`
 2. `LD_LIBRARY_PATH`
 3. `runpath`
 
-```
+```console
 $ readelf -d a.out | grep RPATH
 0x000000000000000f (RPATH)              Library rpath: [/usr/local/lib;/home/shumin/local/lib]
 ```
@@ -25,7 +25,7 @@ $ readelf -d a.out | grep RPATH
 
 추가로 특정 executable에 rpath를 통해 link된 shared library path를 확인하는 명령어는 다음과 같다.
 
-```
+```console
 $ ldd a.out
 
 # Example

@@ -11,14 +11,14 @@ draft: false
 
 우선 Buffer Bomb lab은 system programming에 대해 익숙해지기 위한 project 중 하나다. 위 과제를 수행하기 위해선 크게 3가지 binary와 1개의 manual PDF file이 존재한다. (자세한 binary 및 code는 아래 reference[3] 참고 바랍니다.)
 
-```
+```console
 $ ls
 bufbomb  hex2raw  makecookie
 ```
 
 Manual: [https://www.cs.hmc.edu/~geoff/classes/hmc.cs105.201509/labs/lab04-buflab/buflab.pdf](https://www.cs.hmc.edu/~geoff/classes/hmc.cs105.201509/labs/lab04-buflab/buflab.pdf)
 
-```
+```console
 $ ./bufbomb
 ./bufbomb: Missing required argument (-u <userid)
 Usage: ./bufbomb -u <userid> [-nsh]
@@ -30,7 +30,7 @@ Usage: ./bufbomb -u <userid> [-nsh]
 
 우리가 main으로 풀고자 하는 binary는 `bufbomb`다. 아무 옵션 없이 바로 수행하게 되면 위와 같이 결과를 나타낸다.
 
-```
+```console
 $ ./bufbomb -u shumin
 Userid: shumin
 Cookie: 0x135eda01
@@ -41,7 +41,7 @@ Better luck next time
 
 우리가 `-u` option을 통해 user ID를 입력해서 다시 수행시켜 보면 한번 입력을 받고, test로 `hello world`라고 입력하면 다른 결과를 보여주는데, 우리가 원하는 bomb를 해체하는 동작이 실패하는 의미를 나타내는 출력을 한다.
 
-```
+```c
 void test()
 {
     int val;
@@ -59,7 +59,7 @@ void test()
 }
 ```
 
-```
+```c
 int getbuf()
 {
     char buf[12];
@@ -72,7 +72,7 @@ int getbuf()
 
 ## Code Analysis
 
-```
+```console
 $ gdb ./bufbomb
 GNU gdb (Ubuntu 8.1.1-0ubuntu1) 8.1.1
 Copyright (C) 2018 Free Software Foundation, Inc.
@@ -101,7 +101,7 @@ Breakpoint 1, 0x08049f95 in getbuf ()
 
 위와 같이 gdb를 수행시켜 breakpoint를 `getbuf`로 찍어보면 다음과 같이 disassemble 해보면 `getbuf`를 볼 수 있다.
 
-```
+```console
 (gdb) disassemble getbuf
 Dump of assembler code for function getbuf:
 => 0x08049f95 <+0>:     endbr32
@@ -126,7 +126,7 @@ End of assembler dump.
 
 getbuf가 호출된 직후 stack에 대한 정보를 살펴보면, x86 architecture 기준으로 stack pointer를 나타내는 register인 `$esp`의 값은 아래와 같이 나타난다.
 
-```
+```console
 (gdb) p $esp
 $7 = (void *) 0x55682f64 <_reserved+1036132>
 (gdb) x/1xw $esp
@@ -145,7 +145,7 @@ $7 = (void *) 0x55682f64 <_reserved+1036132>
 
 따라서 return address가 저장된 `0x55682f64`와 buf의 시작 주소인 `0x55682f38`의 차이인 44 bytes 만큼의 정보를 가지고 위 문제를 해결 할 수 있다. 참고로 `edx`의 값은 다음과 같은 방법으로 확인 가능하다.
 
-```
+```console
 (gdb) p/x $edx
 $3 = 0x55682f38
 ```
@@ -156,7 +156,7 @@ Standard input을 입력 할 때 우선 44 bytes는 임의의 값을 입력하�
 
 우리가 실행하고 있는 binary인 bufbomb를 다음과 같은 방법으로 smoke symbol의 address를 확인 할 수 있다.
 
-```
+```console
 # 1st way
 $ nm bufbomb | grep smoke
 080495f6 T smoke
@@ -176,7 +176,7 @@ $ objdump bufbomb -d | grep smoke
 
 해당 주소의 값을 우리가 standard input으로 `0x080495f6`를 입력하게 되더라도 ASCII code 값이 저장되기 때문에 해당 값에 해당하는 ASCII code 값을 만들어서 입력해야 한다. 이를 위한 프로그램인 `hex2raw`를 통해 수행하면 다음과 같다.
 
-```
+```log
 # smoke.txt
 00 00 00 00 00 00 00 00
 00 00 00 00 00 00 00 00
@@ -186,13 +186,13 @@ $ objdump bufbomb -d | grep smoke
 00 00 00 00 f6 95 04 08
 ```
 
-```
+```console
 $ ./hex2raw < smoke.txt > smoke.raw
 ```
 
 위와 같이 입력하게 되면 `smoke.raw`라는 파일이 나오고 이제 해당 파일을 `bufbomb`를 수행 할 때 다음과 같이 입력해주면 된다.
 
-```
+```console
 (gdb) r -u shumin < smoke-raw.txt
 Starting program: /home/shumin/workspace/11_Assembly/buflab/bufbomb -u shumin < smoke.raw
 Userid: shumin

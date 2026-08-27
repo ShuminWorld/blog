@@ -9,7 +9,7 @@ draft: false
 ---
 Phase 1과 같이 phase 2로 disassembly 해보면 다음과 같은 코드를 볼 수 있다.
 
-```
+```console
 (gdb) disassemble phase_2
 Dump of assembler code for function phase_2:
    0x00005555555555cb <+0>:     endbr64
@@ -50,7 +50,7 @@ End of assembler dump.
 
 `phase_2` function을 보면 수행 직후 여러 register 처리들을 해주고 난 뒤 `&lt;+29&gt;: callq 0x555555555c14 &lt;read_six_numbers&gt;`를 통해 `read_six_numbers` 함수로 jump 하는 것을 볼 수 있다.
 
-```
+```console
 (gdb) disassemble read_six_numbers
 Dump of assembler code for function read_six_numbers:
    0x0000555555555c14 <+0>:     endbr64
@@ -85,7 +85,7 @@ End of assembler dump.
 
 그리고 `&lt;+33&gt;`까지 수행한 결과는 위와 같다. 이제 `&lt;+45&gt;`에서 어떤 function call이 일어나고 난 뒤 `&lt;+57&gt;`에서 conditional branch instruction을 수행하고나면 `jle` (jump less or equal)가 맞을 경우 `&lt;+64&gt;`로 이동해 `explode_bomb`를 호출해서 폭탄이 터지는 것이 예상된다. 그렇다면 `$rsi`에 저장된 메모리에 저장된 값을 보면 다음과 같다.
 
-```
+```console
 (gdb) x/xw $rsi
 0x555555557303: 0x25206425
 0x555555557307: 0x64252064
@@ -96,7 +96,7 @@ End of assembler dump.
 
 이렇게 보면 잘 이해가 가지 않지만 string format으로 표시하면 이해하기 쉽다.
 
-```
+```console
 (gdb) x/s $rsi
 0x555555557303: "%d %d %d %d %d %d"
 ```
@@ -113,7 +113,7 @@ Hexa format으로 된 것을 다시 보면 x86은 big endian 기준으로 동작
 
 따라서 위 폭탄을 해결하기 위한 방법은 **1부터 2를 곱하는 값을 6번 입력해주면 된다.** 답은 `1 2 4 8 16 32`로 예상되며 입력한 결과는 다음과 같다.
 
-```
+```console
 $ ./bomb solution.txt
 Welcome to my fiendish little bomb. You have 6 phases with
 which to blow yourself up. Have a nice day!

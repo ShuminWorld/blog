@@ -10,7 +10,7 @@ draft: false
 
 일반적으로 두 파일을 비교하기 위해서 `diff` 명령어를 통해 쉽게 비교 할 수 있다. 그러나 두 디렉토리간 동일한 파일에 대한 비교를 지원하는 명령어는 없기 때문에 다음과 같은 shell script를 통해 가능하다.
 
-```
+```console
 diff -r dir1/ dir2/ | sed '/Binary\ files\ /d' >outputfile
 ```
 

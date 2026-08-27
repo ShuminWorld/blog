@@ -16,12 +16,12 @@ Ubuntu를 사용하면 `apt-get` 명령어를 통해 쉽게 package들을 설치
 
 #### 상세 확인 (--display)
 
-```
+```console
 $ alternatives --display <name>
 <name> : alternatives 에서 관리할 symbolic link 그룹명을 입력.
 ```
 
-```
+```console
 $ update-alternatives --display python
 python - manual mode
   link best version is /usr/bin/python3.9
@@ -35,12 +35,12 @@ python - manual mode
 
 `--display`와 같은 기능이지만 좀 더 간략하게 등록된 symbolic link를 보여준다.
 
-```
+```console
 $ alternatives --list <name>
 <name> : alternatives 에서 관리할 symbolic link 그룹명을 입력.
 ```
 
-```
+```console
 $ update-alternatives --list python
 /usr/bin/python3.6
 /usr/bin/python3.9
@@ -48,7 +48,7 @@ $ update-alternatives --list python
 
 #### 생성 (--install)
 
-```
+```console
 update-alternatives --install <link> <name> <path> <priority>  [--slave <link> <name> <path>] ...
 ```
 
@@ -59,7 +59,7 @@ update-alternatives --install <link> <name> <path> <priority>  [--slave <link> <
 | &lt;path&gt; | 패키지가 설치되어 있는 경로 |
 | &lt;priority&gt; | 자동모드로 동작할 때 동작할 우선 순위 |
 
-```
+```console
 $ update-alternatives --install /usr/bin/python python /usr/bin/python3.6 1
 ```
 
@@ -67,7 +67,7 @@ $ update-alternatives --install /usr/bin/python python /usr/bin/python3.6 1
 
 기존에 생성한 symbolic link를 제거한다.
 
-```
+```console
 $ update-alternatives --remove <name> <path>
 ```
 
@@ -76,7 +76,7 @@ $ update-alternatives --remove <name> <path>
 | &lt;name&gt; | /etc/alternatives 경로에 위치할 symbolic link명 |
 | &lt;path&gt; | 패키지가 설치되어 있는 경로 |
 
-```
+```console
 $ update-alternatives --config python
 There are 2 choices for the alternative python (providing /usr/bin/python).
 
@@ -99,7 +99,7 @@ There is 1 choice for the alternative python (providing /usr/bin/python).
 
 auto mode로 설정된 package version을 사용하도록 한다.
 
-```
+```console
 $ alternatives --auto <name>
 <name> : alternatives 에서 관리할 symbolic link 그룹명을 입력.
 ```
@@ -108,7 +108,7 @@ $ alternatives --auto <name>
 
 수동으로 default package를 설정해준다.
 
-```
+```console
 $ update-alternatives --config <name>
 $ update-alternatives --config python
 There are 2 choices for the alternative python (providing /usr/bin/python).

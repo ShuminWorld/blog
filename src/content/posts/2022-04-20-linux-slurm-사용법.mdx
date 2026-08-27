@@ -14,7 +14,7 @@ slurm은 cluster server 상에서 작업을 관리하기 위한 프로그램으�
 
 `sinfo`는 노드들의 status를 확인하는 명령어다.
 
-```
+```console
 $ sinfo
 PARTITION AVAIL TIMELIMIT NODES STATE  NODELIST
 batch     up     infinite     2 alloc  adev[8-9]
@@ -55,7 +55,7 @@ alloc state의 경우 1개 이상의 job이 allocation 된 경우를 말
 
 ### sbatch
 
-```
+```console
 $ sbatch [TARGET SCRIPT]
 ```
 
@@ -69,13 +69,13 @@ Job queue에 작업을 넣을 때 사용하는 명령어로, 오래 걸리거나
 
 그리고 `sbatch` 명령어를 수행 할 때 input으로 script를 넣어서 수행을 용이하게 사용 할 수 있다. Input script에는 반드시 `#!` queue-bang을 넣어줘야 한다.
 
-```
+```bash
 #!/bin/sh
 # run script, run.sh
 srun -l echo "Hello World"
 ```
 
-```
+```console
 $ sbatch -N 4 ./run.sh
 $ cat 123.out
 1: Hello World
@@ -86,7 +86,7 @@ $ cat 123.out
 
 ### scancel
 
-```
+```console
 $ scancel [JOB ID]
 ```
 

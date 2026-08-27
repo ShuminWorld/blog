@@ -10,14 +10,14 @@ draft: false
 
 Build된 binary의 library dependency를 확인하기 위한 방법은 다음과 같다.
 
-```
+```console
 $ nm [Target Binary]
 # nm a.out
 ```
 
 그리고 우리가 확인하고자 하는 library를 pipe를 통해 찾으면 된다.
 
-```
+```console
 $ nm makecookie | grep LIBC
 nm: warning: makecookie: unsupported GNU_PROPERTY_TYPE (5) type: 0xc0008002
 nm: warning: makecookie: unsupported GNU_PROPERTY_TYPE (5) type: 0xc0010001
@@ -35,7 +35,7 @@ nm: warning: makecookie: unsupported GNU_PROPERTY_TYPE (5) type: 0xc0010002
 
 현재 OS에 설치된 GLIBC version을 확인하는 방법은 다음과 같다.
 
-```
+```console
 $ getconf -a | grep libc
 GNU_LIBC_VERSION                   glibc 2.27
 ```

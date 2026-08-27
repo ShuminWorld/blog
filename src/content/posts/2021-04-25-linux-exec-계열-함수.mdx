@@ -29,7 +29,7 @@ exec 계열 함수를 통해서 `fork()`로 child process를 만든 뒤 독립�
 
 ### execl
 
-```
+```c
 int execl( const char *path, const char *arg, ...);
 ```
 
@@ -37,7 +37,7 @@ List 형태로 argument를 새로운 process로 넘겨준다.
 
 #### Example
 
-```
+```c
 #include <unistd.h>
 
 int main() {
@@ -55,7 +55,7 @@ Vector 형태로 인자를 넘겨준다.
 
 #### Example
 
-```
+```c
 #include <unistd.h>
 
 int main() {
@@ -72,7 +72,7 @@ int main() {
 
 #### Example
 
-```
+```c
 #include <unistd.h>
 
 int main() {
@@ -92,7 +92,7 @@ int main() {
 
 #### Example
 
-```
+```c
 #include <unistd.h>
 
 int main() {

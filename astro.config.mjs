@@ -16,8 +16,8 @@ export default defineConfig({
     shikiConfig: {
       // Dual themes: light/dark switch via .dark class on <html>
       themes: {
-        light: 'github-light',
-        dark: 'github-dark',
+        light: 'github-light-high-contrast',
+        dark: 'github-dark-high-contrast',
       },
       wrap: true,
     },

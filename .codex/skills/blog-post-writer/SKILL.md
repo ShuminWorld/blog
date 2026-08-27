@@ -19,6 +19,8 @@ Use this skill inside the GitHub Issue-to-blog automation after a label-specific
 - Never copy original paper/news figures into the repository.
 - Cite all referenced URLs in a `Reference` section.
 - Set generated drafts to `draft: true`.
+- Every fenced code block must declare a syntax language on the opening fence, for example bash, sh, js, ts, python, json, diff, or log.
+- Use the actual source language for source code; use console only for terminal sessions and log only for plain logs/output.
 
 ## Diagram style rules
 - Default to curated Astro diagram components with scoped CSS for blog diagrams. Do not start from Mermaid for polished posts.

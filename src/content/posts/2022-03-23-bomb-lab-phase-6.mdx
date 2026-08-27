@@ -7,7 +7,7 @@ category: "Series"
 subcategory: "Bomb Lab"
 draft: false
 ---
-```
+```console
 (gdb) disassemble phase_6
 Dump of assembler code for function phase_6:
    0x0000000000001825 <+0>:     endbr64
@@ -120,7 +120,7 @@ Phase 6는 마지막 단계인만큼 assembly code가 길다. 바로 본론으�
 
 위 코드에서 `&lt;read_six_numbers&gt;`를 호출하기 전에 `$rsi` register로 `$rsp`의 값을 전달하게 되는데, 이 때 아마도 우리가 입력한 문자열 값을 정수로 변환하여 읽을 수 있도록 stack에 저장해주는 것으로 보인다.
 
-```
+```console
 (gdb) x/s $r14
 0x7fffffffe2f0: "\001"
 0x7fffffffe2f2: ""
@@ -149,7 +149,7 @@ Phase 6는 마지막 단계인만큼 assembly code가 길다. 바로 본론으�
 
 그리고 `&lt;+247&gt;`에서 `$r15`로 `0x1`을 복사하고, `$r15`의 값을 `$rbx`에 복사하는데 어떤 looping 동작을 위한 index 값으로 사용될 것으로 예측해본다. `&lt;phase_6+90&gt;`에 가면 base address (`$r13`)을 기준으로 offset access를 하는 모습을 예측 해볼 수 있다. 실제 결과는 우리의 두 번째 인자의 값이 저장되었다.
 
-```
+```console
 (gdb) p $eax
 $1 = 2
 ```
@@ -158,7 +158,7 @@ $1 = 2
 
 그리고 다시 `&lt;phase_6+247&gt;`로 이동해서 우리의 입력한 값이 저장된 위치를 가리키는 `$r14`의 값을 4 증가시키는데, 이렇게 되면 두 번째 입력한 값인 `2`를 가리키게 된다.
 
-```
+```console
 (gdb) x/x $r14
 0x7fffffffe2f4: 0x02
 ```
@@ -180,7 +180,7 @@ $1 = 2
 
 이제 $eax가 $ecx와 같은 값이 나올 때까지 $rdx의 값을 업데이트하는 것을 볼 수 있다. $eax에는 0x1이 저장되어 있다. 그리고 $ecx에는 우리의 첫 번째 입력한 값의 계산된 값인 0x6이 저장되어 있다. 따라서 총 5번의 loop이 수행되어 `$rdx`의 값이 `0x555555559110`가 된다. 참고로 이는 node5라는 함수에 저장되어 있는 값이다.
 
-```
+```console
 (gdb) x/wx 0x555555559200
 0x555555559200 <node1>:         0x00000336
 0x555555559204 <node1+4>:       0x00000001
@@ -240,7 +240,7 @@ $1 = 2
 
 따라서 여태 분석한 결과를 바탕으로 정답은 `6 3 5 2 1 4` 가 된다.
 
-```
+```console
 $ ./bomb solution.txt
 Welcome to my fiendish little bomb. You have 6 phases with
 which to blow yourself up. Have a nice day!

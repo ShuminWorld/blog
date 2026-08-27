@@ -7,7 +7,7 @@ category: "Series"
 subcategory: "Bomb Lab"
 draft: false
 ---
-```
+```console
 (gdb) disassemble phase_3
 Dump of assembler code for function phase_3:
 => 0x0000555555555639 <+0>:     endbr64
@@ -71,14 +71,14 @@ End of assembler dump.
 
 Phase 2와 마찬가지로 `phase_3`를 disassembly하면 위와 같다. 위 코드에서 `&lt;+39&gt;`를 수행하고 난 뒤에 `$rsi`의 값을 주소로하는 메모리 값을 보면 다음과 같다.
 
-```
+```console
 (gdb) x/s $rsi
 0x55555555730f: "%d %d"
 ```
 
 이를 통해 `phase_3`의 argument는 2개로 유추해볼 수 있다. 실제로 `&lt;+44&gt;`를 보면 # of argument의 값인 `$eax`와 1을 비교하는걸로 봐서 1개 이하의 입력을 하는 경우 폭탄이 터지도록 되어 있는 것을 볼 수 있다.
 
-```
+```console
 (gdb) p $rsp
 $1 = (void *) 0x7fffffffe3c0
 (gdb) x $rsp
@@ -89,7 +89,7 @@ $1 = (void *) 0x7fffffffe3c0
 
 그리고 어떤 의도가 예상되지 못하는 몇 명령어들을 수행하고 난 뒤에 `&lt;+76&gt;`에서 `$rax`에 저장되어있는 곳으로 jump하는 명령어 `notrack`을 수행해서 이동했다. `$rax`에는 다음과 같은 값이 들어있었다.
 
-```
+```console
 (gdb) p/x $rax
 $7 = 0x5555555556dd
 # 이는 <+164> 의 주소였다.
@@ -97,7 +97,7 @@ $7 = 0x5555555556dd
 
 그 후 다시 &lt;phase_3+91&gt;로 이동하면 다음과 같이 코드가 구성된다.
 
-```
+```log
    0x0000555555555694 <+91>:    sub    $0xf7,%eax
    0x0000555555555699 <+96>:    add    $0x2ac,%eax
    0x000055555555569e <+101>:   sub    $0xca,%eax
@@ -110,14 +110,14 @@ $7 = 0x5555555556dd
 
 바로 직전에 `$eax`는 0으로 초기화된 상태였고 (`+164`에서), 여기에 여러가지 덧셈과 뺄셈을 수행하고 난 뒤에 `&lt;phase_3+126&gt;`에서 우리가 처음 입력했던 값과 다시 `0x5`를 비교해서 더 큰 값이면 폭탄이 터지도록 되어있다. 다행이 우리가 처음 입력한 값은 1이였기 때문에 넘어간다. 참고로 위 덧셈과 뺄셈을 수행한 결과가 저장된 `$eax` register에는 `0xeb`가 저장되어 있다.
 
-```
+```console
 (gdb) p $eax
 $9 = 0xeb
 ```
 
 그리고 `&lt;phase_3+136&gt;`에서 우리가 두 번째로 입력한 값인 `2`와 `$eax`에 저장된 값을 비교해서 같은 경우 `&lt;phase_3+143&gt;`으로 이동하도록 되어있다. 우리는 `2`를 입력했기 때문에 폭탄이 터졌다. 이를 다시 `0xeb` (10진수로 `235`)를 입력해보니 정상적으로 통과하는 것을 볼 수 있었다.
 
-```
+```console
 $ ./bomb solution.txt
 Welcome to my fiendish little bomb. You have 6 phases with
 which to blow yourself up. Have a nice day!

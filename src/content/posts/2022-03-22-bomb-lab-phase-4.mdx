@@ -7,7 +7,7 @@ category: "Series"
 subcategory: "Bomb Lab"
 draft: false
 ---
-```
+```console
 (gdb) disas phase_4
 Dump of assembler code for function phase_4:
    0x0000000000001760 <+0>:     endbr64
@@ -45,7 +45,7 @@ End of assembler dump.
 우선 `phase_4`를 disassembly 해보면 위와 같다. 우선 `&lt;+44&gt;`에서 `$eax`의 값을 `0x2`와 동일한지 확인하는 것으로 봐선 2개의 입력이 필요한 것으로 예측된다.  
 `&lt;+49&gt;`에서 보면 처음 입력한 값과 `0xe`를 비교해서 `jbe` (jump if bellow or equal)를 수행하는 것으로 봐선 첫 입력값이 `0xe` (14)보다 작거나 같아야 `explode_bomb`를 피할 수 있다. 그리고 첫 번째 입력한 값을 `$edi` register로 전달하고 해당 값을 `&lt;+73&gt;`에서 `func4`로 전달하면서 들어간다.
 
-```
+```console
 (gdb) disassemble func4
 Dump of assembler code for function func4:
    0x000055555555571f <+0>:     endbr64
@@ -78,7 +78,7 @@ End of assembler dump.
 
 우선 `&lt;+25&gt;`에서 conditional branch (`jg`, jump if greater)를 피하기 위해선 `$ecx` < `$edi` 조건이 성립되어야 한다.
 
-```
+```console
 (gdb) p $ecx
 $1 = 7
 ```
@@ -90,7 +90,7 @@ $1 = 7
 
 이제 다시 `phase_4` 함수로 돌아가면, `&lt;phase_4+83&gt;`에서 두 번째 인자값인 `0x4(%rsp)`와 `0x1`를 비교해서 같아야 하는 부분이 나타났다. 이로써 두 번째 인자의 값은 1로 결정이 된다. 이렇게 phase 4 또한 풀 수 있었다.
 
-```
+```console
 $ ./bomb solution.txt
 Welcome to my fiendish little bomb. You have 6 phases with
 which to blow yourself up. Have a nice day!

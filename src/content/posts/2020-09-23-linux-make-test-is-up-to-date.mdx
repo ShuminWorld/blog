@@ -8,14 +8,14 @@ subcategory: "Linux"
 draft: false
 ---
 
-```
+```console
 $ make test
 make: `test' is up to date.
 ```
 
 Linux에서 작업을 하면서 Makefile을 많이 사용하게 되는데, 사용하다가 위와 같이 수행되지 않는 경우가 발생했다. 아래는 수행하려는 Makefile 내부 코드다.
 
-```
+```makefile
 test:
 	@echo "Run Test"
 	cd test; \
@@ -27,7 +27,7 @@ test:
 
 ### Solution 1
 
-```
+```makefile
 test: dummy
 	@echo "Run Test"
 	cd test; \
@@ -41,7 +41,7 @@ dummy:
 
 이런 문제가 발생하기 때문에 Makefile에선 다음과 같은 방법을 제공한다.
 
-```
+```makefile
 .PHONY : test
 test:
 	@echo "Run Test"

@@ -18,7 +18,7 @@ draft: false
 | 정상 종료 | 프로세스 반환 값 | 0 |
 | 비정상 종료 | 0 | 종료 시킨 시그널 번호 최상위 1-bit이 1로 설정된 경우는 core dumped file 생성 |
 
-```
+```c
 #include <wait.h>
 
 pid_t wait(int *status)
@@ -28,7 +28,7 @@ pid_t wait(int *status)
 | --- | --- | --- |
 | Return | pid_t | 종료된 child process PID |
 
-```
+```c
 #include <stdio.h>
 #include <unistd.h>
 #include <wait.h>
@@ -80,7 +80,7 @@ int main() {
 }
 ```
 
-```
+```console
 $ ./a.out 저는 자식 프로세스로 5까지 카운트하고 종료하겠습니다.
 자식: 1
 저는 부모 프로세스로 자식 프로세스 작업이 끝날 때 까지 대기합니다..
@@ -104,7 +104,7 @@ $ ./a.out 저는 자식 프로세스로 5까지 카운트하고 종료하겠습�
 
 wait() 함수를 쓸 때 상위 바이트, 하위 바이트 masking을 쉽게 하도록 지원하는 매크로를 쓰는 예제는 아래와 같다.  아래 코드는 child process가 어떻게 죽었는지 확인 가능한 프로그램이다.
 
-```
+```c
 #include <stdio.h>
 #include <sys/wait.h>
 

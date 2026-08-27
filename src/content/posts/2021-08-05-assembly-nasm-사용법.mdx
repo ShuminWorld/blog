@@ -12,7 +12,7 @@ draft: false
 
 ### 설치
 
-```
+```console
 $ apt-get install nasm
 ```
 
@@ -23,7 +23,7 @@ $ apt-get install nasm
 기본적으로 C drive code와 본문이 있다.
 아래와 같이 asm_main function을 호출하는 구조를 C drive code라고 부르는데, 처음부터 모든 부분을 assembly로 작성하기는 쉽지 않다. Machine마다 초기 setup을 해주는 부분도 너무 다르기 때문에 아래와 같은 C drive code를 활용한다.
 
-```
+```c
 // main.c
 #include <stdio.h>
 extern  int asm_main();
@@ -46,7 +46,7 @@ int main()
 3. RESX direction
 4. Main code
 
-```
+```asm
 ; hello.asm
 ; include direction
 segment .data ; DX direction
@@ -72,7 +72,7 @@ ret
 
 다음과 같이 C code를 compile하고, assembly code를 nasm을 통해 compile하고 나온 relocatable file들을 executable file로 만들어준다.
 
-```
+```console
 $ gcc -m32 -c main.c
 $ nasm -f elf hello.asm -o hello.o
 $ gcc -m32 main.o hello.o -o hello

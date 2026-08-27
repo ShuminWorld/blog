@@ -214,6 +214,19 @@ test('markdown builder accepts Codex section arrays as a compatibility fallback'
   assert.match(markdown, /draft: false/);
 });
 
+test('generated content requires syntax languages on fenced code blocks', () => {
+  assert.doesNotThrow(() =>
+    assertSafeGeneratedContent('## Example\n\n```bash\necho hello\n```', '.md')
+  );
+  assert.throws(
+    () => assertSafeGeneratedContent('## Example\n\n``` \necho hello\n```', '.md'),
+    /syntax language/
+  );
+  assert.throws(
+    () => assertSafeGeneratedContent('## Example\n\n```not-a-language\necho hello\n```', '.md'),
+    /Unsupported fenced code block language/
+  );
+});
 test('unsafe-mdx rejects executable and unknown MDX', () => {
   assert.throws(
     () => assertSafeGeneratedContent('import x from "y"\n\n## Test', '.mdx'),

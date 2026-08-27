@@ -12,7 +12,7 @@ System call tracing을 하는데 사용하는 linux utility다. 특히 error log
 
 ### ENOENT Example
 
-```
+```c
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
@@ -29,13 +29,13 @@ int main()
 }
 ```
 
-```
+```console
 $ ./a.out
 ```
 
 위 프로그램을 실행시켰을 때 정상적으로 된지 안된지 출력이 되지 않는다. 이 때 `strace`를 사용하면 보다 쉽게 확인 가능하다. 이때 정확한 binary 위치 표시 `./`가 필요하다.
 
-```
+```console
 $ strace ./a.out
 execve("./a.out", ["./a.out"], 0x7fff0a5f2910 /* 19 vars */) = 0
 brk(NULL)                               = 0x559a29d41000
@@ -93,7 +93,7 @@ exit_group(5)                           = ?
 
 ### malloc Example
 
-```
+```c
 #include <stdlib.h>
 int main()
 {
@@ -105,7 +105,7 @@ int main()
 
 위 프로그램을 strace로 분석하면 다음과 같이 된다.
 
-```
+```console
 $ strace ./a.out
 execve("./a.out", ["./a.out"], 0x7fff7d9ac5c0 /* 19 vars */) = 0
 brk(NULL)                               = 0x556303b7a000

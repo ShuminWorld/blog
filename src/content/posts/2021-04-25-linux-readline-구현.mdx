@@ -14,7 +14,7 @@ readline은 Command Line Interface (CLI)에서 줄 편집 및 입력 기록 저�
 
 #### Example
 
-```
+```c
 // server.c
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -54,7 +54,7 @@ int main() {
 }
 ```
 
-```
+```c
 // client.c
 #include <sys/types.h>
 #include <sys/stat.h>
@@ -76,7 +76,7 @@ int main() {
 }
 ```
 
-```
+```console
 # Make fifo
 $ mkfifo mkfifo
 $ ./server
@@ -90,7 +90,7 @@ $ ./client
 
 Kernel 내 buffer는 4KB 단위로 읽게 되는데, `readline()` 함수를 보면 1 byte씩 읽는 것을 볼 수 있다.
 
-```
+```c
 if ( (rc = read(fd, &c, 1)) == 1)
 ```
 
@@ -100,7 +100,7 @@ if ( (rc = read(fd, &c, 1)) == 1)
 
 #### Example
 
-```
+```c
 #define MAXLINE 4096
 
 static ssize_t my_read(int fd, char *ptr)
@@ -146,7 +146,7 @@ ssize_t readline(int fd, void *vptr, size_t maxlen) {
 
 위 코드를 적용하게 되면 처음 my_read()를 호출하게 되면 4KB 단위로 읽기 때문에 buffer 읽은 위치, count 등을 계속 가지고 있어야 하기 때문에 static을 사용했다.
 
-```
+```c
 static int	read_cnt = 0;
 static char	*read_ptr;
 static char	read_buf[MAXLINE];
@@ -158,7 +158,7 @@ static char	read_buf[MAXLINE];
 
 #### Example
 
-```
+```c
 typedef struct {
     int     read_cnt;
     char    *read_ptr;

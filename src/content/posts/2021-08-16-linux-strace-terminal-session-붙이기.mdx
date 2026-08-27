@@ -14,7 +14,7 @@ strace를 통해 system call tracing을 할 때 실시간으로 특정 session�
 
 우선 tracing 하고자하는 session PID를 얻는다.
 
-```
+```console
 $ ps
   PID TTY          TIME CMD
 26745 pts/37   00:00:00 bash
@@ -25,7 +25,7 @@ $ ps
 
 그리고 또 다른 session을 열어 해당 PID를 물려서 strace를 수행해준다.
 
-```
+```console
 $ strace -p 26745 -t -o output.rpt -f
 strace: Process 26745 attached
 pselect6(1, [0], NULL, NULL, NULL, {[], 8}

@@ -25,7 +25,7 @@ Linux에서 파일을 읽고 쓰기를 하는 동작은 매우 잦으며 중요�
 
 ### Example
 
-```
+```c
 #include <stdio.h>
 int main(int argc, char **argv) {
     FILE *fp;
@@ -42,7 +42,7 @@ int main(int argc, char **argv) {
 }
 ```
 
-```
+```console
 # example.txt에는 Hello World가 쓰여있는 상태
 $ ./a.out example.txt
 Hello World
@@ -54,7 +54,7 @@ count=12
 
 만약 `int ch` 를 `char ch` 로 변경 했다면 아래와 같은 결과가 나타난다.
 
-```
+```console
 $ ./a.out example.txt
 Hello World
 count=12
@@ -80,7 +80,7 @@ drwxrwxr-x 1 shumin shumin  152 Apr 11 21:35 ..
 `a.out`은 binary file로, text editor로 열었을 때 다양한 특수문자로 나타나면서, 0xFF와 만나면서, 실제 마지막 파일 마지막을 만나기 전에 `EOF`로 혼동하여 종료한다.
 따라서 다시 원래대로 수정하고 binary 크기를 확인하면 정상적으로 나타나는 것을 확인 할 수 있다.
 
-```
+```console
 $ ./a.out a.out
 count=8432
 ```
@@ -91,7 +91,7 @@ count=8432
 
 `fgetc` / `fputc`보다 더 빠르게 입출력하는 함수로, line 단위로 line buffer에 읽고 써서 속도를 향상시킨다.
 
-```
+```c
 #include <stdio.h>
 #include <unistd.h>
 
@@ -128,7 +128,7 @@ int main(int argc, char **argv) {
 
 #### Example
 
-```
+```c
 #include <stdio.h>
 #include <unistd.h>
 
@@ -146,7 +146,7 @@ int main(int argc, char **argv) {
 }
 ```
 
-```
+```console
 $ ./a.out file_6.c
  include
  include
@@ -171,7 +171,7 @@ $ ls -l file.c
 그런데 수행결과를 보면 쓰레기 문자들이 함께 출력된 것을 볼 수 있다. 이유는 fwrite을 할 때 마지막에 buffer 크기를 다 채우지 못할 때 이전 data가 출력이 되기 때문이다.
 이를 위해서 아래와 같이 수정하면 정상적으로 동작한다.
 
-```
+```c
 #include <stdio.h>
 #include <unistd.h>
 

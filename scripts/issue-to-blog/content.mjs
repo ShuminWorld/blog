@@ -13,6 +13,30 @@ const EXECUTABLE_HTML = /<\s*(script|iframe|object|embed|link|style)\b/i;
 const EVENT_HANDLER = /\son[a-z]+\s*=/i;
 const IMPORT_EXPORT = /^\s*(import|export)\s+/m;
 const JSX_COMPONENT = /<([A-Z][A-Za-z0-9]*)\b/g;
+const FENCED_CODE_BLOCK = /^```([^`\r\n]*)\r?\n[\s\S]*?^```[ \t]*$/gm;
+const SUPPORTED_CODE_LANGUAGES = new Set([
+  'asm',
+  'bash',
+  'c',
+  'console',
+  'cpp',
+  'css',
+  'diff',
+  'html',
+  'js',
+  'json',
+  'jsx',
+  'log',
+  'makefile',
+  'md',
+  'python',
+  'sh',
+  'sql',
+  'ts',
+  'tsx',
+  'xml',
+  'yaml',
+]);
 
 export function assertSafeGeneratedContent(content, extension = '.md') {
   if (IMPORT_EXPORT.test(content)) {
@@ -36,6 +60,22 @@ export function assertSafeGeneratedContent(content, extension = '.md') {
 
   if (extension === '.md' && /<([A-Z][A-Za-z0-9]*)\b/.test(content)) {
     throw new Error('Markdown output cannot include MDX components.');
+  }
+
+  assertFencedCodeBlocksHaveLanguage(content);
+}
+
+export function assertFencedCodeBlocksHaveLanguage(content) {
+  for (const match of content.matchAll(FENCED_CODE_BLOCK)) {
+    const info = match[1].trim();
+    const language = info.split(/\s+/)[0];
+    if (!language || language.startsWith('{')) {
+      throw new Error('Fenced code blocks must declare a syntax language, for example ```bash.');
+    }
+
+    if (!SUPPORTED_CODE_LANGUAGES.has(language)) {
+      throw new Error('Unsupported fenced code block language: ' + language + '.');
+    }
   }
 }
 

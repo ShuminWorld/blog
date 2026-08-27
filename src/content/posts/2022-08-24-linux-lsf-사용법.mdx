@@ -17,7 +17,7 @@ LSF도 기본적으로 유용한 명령어에 대해 소개한다.
 
 Job을 LSF로 전달하는 명령어로 argument를 함께 전달한다. 가장 많이 사용되는 명령어다.
 
-```
+```console
 $ bsub [options] command [arguments]
 ```
 
@@ -31,7 +31,7 @@ $ bsub [options] command [arguments]
 
 #### bsub Example
 
-```
+```console
 $ bsub -q short -o my_output_file "pwd; ls"
 $ ls
 a.out  assembly  bsub  cpp  main.cpp  my_output_file  python  system_programming  systemc
@@ -58,7 +58,7 @@ Subject: Job 1560408: <pwd; ls> in cluster <gscr1> Done
 
 Job queue들의 상태를 나열해준다.
 
-```
+```console
 $ bqueues
 QUEUE_NAME      PRIO STATUS          MAX JL/U JL/P JL/H NJOBS  PEND   RUN  SUSP
 bigmem           70  Open:Active       -    -    -    -     0     0     0     0
@@ -76,7 +76,7 @@ totem_large      30  Open:Active       -    -    -    -     5     0     5     0
 
 현재 running 중인 job들을 출력한다.
 
-```
+```console
 $ bjobs
 JOBID      USER    STAT  QUEUE      FROM_HOST EXEC_HOST      JOB_NAME   SUBMIT_TIME  APPLICATION
 1542475    shumin  PEND  normal     host            -        *PUT a.out Aug 24 13:56 perf
@@ -87,7 +87,7 @@ JOBID      USER    STAT  QUEUE      FROM_HOST EXEC_HOST      JOB_NAME   SUBMIT_T
 Kill signal을 전달하기 위한 명령어로, job을 죽이거나 중지할 때 사용한다.
 참고로 kill에 사용되는 signal 종류는 다음과 같다.
 
-```
+```console
 $ bkill -l
 HUP INT QUIT ILL TRAP IOT EMT FPE KILL BUS SEGV SYS PIPE ALRM TERM STOP TSTP CONT CHLD TTIN TTOU IO XCPU XFSZ VTALRM PROF WINCH LOST URG USR1 USR2
 ```

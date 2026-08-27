@@ -14,13 +14,13 @@ GDB는 GNU Debugger의 약자로, Rechard Stallman이 개발했다. 많은 UNIX 
 
 GDB는 gcc build 할 때 `-g` option을 주고 나온 executable을 가지고 사용 할 수 있다.
 
-```
+```console
 $ gdb -g a.c -o a.out
 ```
 
 그리고 gdb 수행 할 때 gcc 결과물을 넣어주면 된다. 만약 argument가 있다면 argument를 주고 실행하면 된다. 그 후 `run (r)`을 치면 수행된다.
 
-```
+```console
 # gdb [executable] [arg0] [arg1] ...
 $ gdb a.out hello world
 ...
@@ -65,7 +65,7 @@ GDB를 사용하는데 많은 기능들이 존재한다. 각 기능에 대해서
 
 프로그램을 수행하는 명령어로, argument를 넣어서 수행 할 때도 사용된다.
 
-```
+```console
 # 1
 $ gdb --args [executable] [arg0] [arg1] ...
 # 2
@@ -76,7 +76,7 @@ $ gdb --args [executable] [arg0] [arg1] ...
 
 GDB 수행 중 특정 부분에서 멈추고자 할 때 사용된다. 아래의 코드를 예시를 들어본다.
 
-```
+```c
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -109,7 +109,7 @@ int sum(int from, int to)
 }
 ```
 
-```
+```console
 (gdb) r 2 3
 (gdb) l
 1	#include <stdio.h>
@@ -142,7 +142,7 @@ Num     Type           Disp Enb Address            What
 
 위 코드에서 15번째 라인에 break point를 넣고 break point를 `info (i)` command로 확인하는 모습이다. 그리고 수행하면 break point에서 멈추는 것을 확인 할 수 있고, `continue (c)` command로 끝까지 수행 할 수 있다.
 
-```
+```console
 (gdb) r 2 3
 Starting program: /home/shumin/workspace/03_System_Programming/00/a.out 2 3
 Add from 2 to 3
@@ -169,7 +169,7 @@ Breakpoint 1, main (argc=3, argv=0x7fffffffe598) at test.c:15
 
 함수의 안으로 진입하고 싶을 때 사용하는 명령어다. 위 예시 코드를 계속 수행하면 아래와 같다.
 
-```
+```console
 (gdb) s
 sum (from=2, to=3) at test.c:24
 24		int total = 0;
@@ -194,7 +194,7 @@ sum (from=2, to=3) at test.c:24
 
 Line by line으로 수행하고 싶을 때 사용한다. 뒤에 숫자를 넣어 여러 라인을 수행시킬 수 있다.
 
-```
+```console
 (gdb) n [number]
 ```
 
@@ -210,7 +210,7 @@ Line by line으로 수행하고 싶을 때 사용한다. 뒤에 숫자를 넣어
 
 특정 주소의 메모리 값을 확인하는데 사용하는 명령어다.
 
-```
+```log
 x/[repeat count][format][unit size] [address]
 ```
 
@@ -229,7 +229,7 @@ x/[repeat count][format][unit size] [address]
 
 아래 코드는 Program Counter (PC)가 가지고 있는 주소를 `x` command를 통해 알아내는 방법이다.
 
-```
+```console
 (gdb) x $pc
 0x555555554717 <sum+10>:	0x00fc45c7
 ```
@@ -265,7 +265,7 @@ Source code를 출력하는데 사용한다.
 | i var | 모든 변수들 출력 |
 | i thread | 현재 동작하는 thread들의 정보를 출력 |
 
-```
+```console
 (gdb) i r
 rax            0xe	14
 rbx            0x0	0
@@ -311,7 +311,7 @@ Break point와 watch point 제거에 사용된다.
 | --- | --- |
 | d 2 3 | 2, 3번째 point 삭제 |
 
-```
+```console
 (gdb) i b
 Num     Type           Disp Enb Address            What
 1       breakpoint     keep y   0x00005555555546de in main at test.c:15
@@ -382,7 +382,7 @@ Multi-thread 프로그램을 디버깅 할 때 사용되는 명령어다.
 
 예외 상황에 처하면 OS는 signal을 해당 프로세스에 보내고 시그널을 받은 프로세스는 kernel에 있는 기본 시그널 핸들러를 수행하는데, 기본 시그널 핸들러에서 core file로 저장하는 부분이 있다면 현재 수행 중인 프로세스의 이미지를 core file로 저장한다. 즉 Core file이란 문제가 발생해 프로세스가 종료되는 순간의 프로세스 이미지 파일로, 여기에는 종료 순간의 CPU context와 프로세스의 code 및 data, stack 등의 정보가 들어있어 debugging 하는데 유용하게 사용할 수 있다.
 
-```
+```console
 # gdb [executable file] [core dump]
 $ gdb a.out core
 ```

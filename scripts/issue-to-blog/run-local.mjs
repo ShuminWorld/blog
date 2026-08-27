@@ -31,7 +31,9 @@ export function main(argv = process.argv.slice(2)) {
 
   if (!isArticleReady(articlePath)) {
     if (args.codex === 'false' || args['no-codex'] === 'true') {
-      console.log(`Article template still has TODO placeholders: ${path.relative(repoRoot, articlePath)}`);
+      console.log(
+        `Article template still has TODO placeholders: ${path.relative(repoRoot, articlePath)}`
+      );
       printNextStep(issueNumber, args);
       return;
     }
@@ -85,11 +87,15 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href) {
 
 export function createArticleTemplate(issue) {
   const kind = issue.label;
-  const title = issue.issueTitle.replace(/^\[[^\]]+\]\s*/, '').trim() || issue.fields.topic || issue.issueTitle;
+  const title =
+    issue.issueTitle.replace(/^\[[^\]]+\]\s*/, '').trim() || issue.fields.topic || issue.issueTitle;
   const sections = Object.fromEntries(
     (REQUIRED_SECTIONS[kind] ?? [])
       .filter((section) => section !== 'Reference')
-      .map((section) => [section, `TODO: Write ${section.toLowerCase()} from issue #${issue.issueNumber}.`])
+      .map((section) => [
+        section,
+        `TODO: Write ${section.toLowerCase()} from issue #${issue.issueNumber}.`,
+      ])
   );
 
   const baseTag = kind.replace(/\s+/g, '-');
@@ -142,6 +148,8 @@ export function buildCodexArticlePrompt({ eventPath, articlePath }) {
     '- references must contain HTTP(S) URLs and valid type values.',
     '- Remove every TODO placeholder and do not leave https://example.com.',
     '- Keep content safe for Markdown/MDX: no import/export, no script, no event handlers, no raw executable HTML.',
+    '- Every fenced code block must declare a syntax language on the opening fence, for example bash, js, ts, python, or log.',
+    '- Use the actual source language for source code; use console only for terminal sessions and log only for plain logs/output.',
     '',
     'Research/source rules:',
     '- Use only public/free sources.',
@@ -160,17 +168,23 @@ function runCodexArticleWriter({ eventPath, articlePath, issueNumber }) {
   const promptPath = path.join(path.dirname(articlePath), 'codex-article-prompt.md');
   const prompt = buildCodexArticlePrompt({ eventPath, articlePath });
   fs.writeFileSync(promptPath, prompt);
-  console.log(`Article template has placeholders; asking Codex to fill it: ${path.relative(repoRoot, articlePath)}`);
-  runWithInput(resolveCodexCommand(), [
-    'exec',
-    '--cd',
-    repoRoot,
-    '--sandbox',
-    'workspace-write',
-    '--output-last-message',
-    path.join(path.dirname(articlePath), 'codex-article-result.md'),
-    '-',
-  ], prompt);
+  console.log(
+    `Article template has placeholders; asking Codex to fill it: ${path.relative(repoRoot, articlePath)}`
+  );
+  runWithInput(
+    resolveCodexCommand(),
+    [
+      'exec',
+      '--cd',
+      repoRoot,
+      '--sandbox',
+      'workspace-write',
+      '--output-last-message',
+      path.join(path.dirname(articlePath), 'codex-article-result.md'),
+      '-',
+    ],
+    prompt
+  );
   console.log(`Codex article pass completed for issue #${issueNumber}.`);
 }
 
@@ -181,10 +195,14 @@ function resolveCodexCommand() {
 function printNextStep(issueNumber, args) {
   console.log('');
   console.log('Next: edit the template, then run:');
-  console.log(`npm run issue-to-blog -- --issue ${issueNumber}${args.push === 'true' ? ' --push' : ''}`);
+  console.log(
+    `npm run issue-to-blog -- --issue ${issueNumber}${args.push === 'true' ? ' --push' : ''}`
+  );
   console.log('');
   console.log('Or let Codex fill article.json automatically:');
-  console.log(`npm run issue-to-blog -- --issue ${issueNumber}${args.push === 'true' ? ' --push' : ''}`);
+  console.log(
+    `npm run issue-to-blog -- --issue ${issueNumber}${args.push === 'true' ? ' --push' : ''}`
+  );
 }
 
 function fetchEvent({ args, issueNumber, eventPath }) {
@@ -221,7 +239,9 @@ function resolveIssueNumber(args) {
     const event = JSON.parse(fs.readFileSync(path.resolve(args.event), 'utf8'));
     if (event.issue?.number) return event.issue.number;
   }
-  throw new Error('Missing issue target. Use --url <issue-url>, --issue <number>, or --event <event.json>.');
+  throw new Error(
+    'Missing issue target. Use --url <issue-url>, --issue <number>, or --event <event.json>.'
+  );
 }
 
 function run(command, commandArgs) {
@@ -235,7 +255,9 @@ function run(command, commandArgs) {
   }
 
   if (result.signal) {
-    throw new Error(`${command} ${commandArgs.join(' ')} was terminated by signal ${result.signal}.`);
+    throw new Error(
+      `${command} ${commandArgs.join(' ')} was terminated by signal ${result.signal}.`
+    );
   }
 
   if (result.status !== 0) {
@@ -256,7 +278,9 @@ function runWithInput(command, commandArgs, input) {
   }
 
   if (result.signal) {
-    throw new Error(`${command} ${commandArgs.join(' ')} was terminated by signal ${result.signal}.`);
+    throw new Error(
+      `${command} ${commandArgs.join(' ')} was terminated by signal ${result.signal}.`
+    );
   }
 
   if (result.status !== 0) {

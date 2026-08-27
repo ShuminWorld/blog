@@ -12,7 +12,7 @@ draft: false
 
 GDB를 통해 debugging을 진행하다보면 변수를 출력하는 경우가 많다. 이 때 좀 더 눈에 읽히기 쉽도록 형태를 바꾸는 방법이 존재한다. Home 경로에 `.gdbinit` 파일에 설정을 해두면 된다.
 
-```
+```log
 set print pretty on
 set print object on
 set print static-members on
@@ -24,7 +24,7 @@ set print sevenbit-strings off
 
 설정하게되면 다음 예시와 같이 들여쓰기를 포함해서 출력해준다.
 
-```
+```console
 (gdb) print p
 $1 = {
   age_ = 10,
