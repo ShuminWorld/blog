@@ -2,7 +2,7 @@
 
 개발 경험과 배움을 기록하는 개인 기술 블로그입니다.
 
-**블로그 주소:** [blog.km-hero-lee.workers.dev](https://blog.km-hero-lee.workers.dev)
+**블로그 주소:** [shumin.co.kr](https://shumin.co.kr)
 
 ## 한눈에 보기
 
@@ -42,7 +42,6 @@
 
 | 우선순위 | 작업 | 이유 |
 |----------|------|------|
-| 높음 | 커스텀 도메인 연결 후 `astro.config.mjs`의 `site` 값과 `public/robots.txt` 업데이트 | canonical, sitemap, 검색 엔진 최적화 URL 정확도 개선 |
 | 높음 | 실제 공개 콘텐츠 확충과 About 페이지 보강 | 현재 사이트의 콘텐츠 밀도 개선 |
 | 높음 | WordPress 이전 대상 선별과 마이그레이션 진행 | 기존 NAS 글을 재활용하고 검색 가능한 콘텐츠 확장 |
 | 중간 | OG 이미지 자동 생성 또는 기본 OG 이미지 정리 | SNS 공유 품질 개선 |
@@ -184,6 +183,10 @@ User -> Blog : Read
 ## 배포
 
 `main` 브랜치에 push하면 `.github/workflows/deploy.yml`이 실행되어 빌드 후 Cloudflare로 배포합니다. PR에는 `.github/workflows/preview.yml`이 Cloudflare Pages 미리보기를 생성하고 PR 댓글에 미리보기 URL을 남깁니다.
+
+공개 도메인은 `https://shumin.co.kr`입니다. Astro `site` 설정과 `robots.txt`의 sitemap URL도 이 도메인을 기준으로 생성합니다.
+
+가비아 유료 DNS는 사용하지 않습니다. 가비아는 도메인 등록기관으로만 유지하고, 가비아 관리 화면에서 네임서버를 Cloudflare가 `shumin.co.kr` zone에 배정한 값으로 교체합니다. 이후 DNS 레코드, SSL 인증서, Worker custom domain 연결은 Cloudflare에서 관리합니다.
 
 포스트 조회수는 Cloudflare Workers KV의 `BLOG_VIEWS` binding에 저장합니다. 배포 전에 KV namespace를 만든 뒤 `wrangler.toml`의 주석 처리된 `[[kv_namespaces]]` 블록에 실제 ID를 넣습니다.
 

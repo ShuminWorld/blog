@@ -26,6 +26,7 @@
 - [x] 포스트 조회수 표시와 Cloudflare KV 기반 기록 구성
 - [x] 프로젝트 동작 지도와 agent/skill 운영 문서 구성
 - [x] 요청별 Markdown 변경 기록 체계 구성
+- [x] 공개 도메인을 `https://shumin.co.kr` 기준으로 정리
 
 ## 현재 남은 작업
 
@@ -39,9 +40,9 @@
 
 ### SEO / 배포
 
-- [ ] 커스텀 도메인 연결
-- [ ] `astro.config.mjs`의 `site` 값을 실제 도메인으로 변경
-- [ ] `public/robots.txt`의 Sitemap URL을 실제 도메인으로 변경
+- [x] `astro.config.mjs`의 `site` 값을 `https://shumin.co.kr`로 변경
+- [x] `public/robots.txt`의 Sitemap URL을 `https://shumin.co.kr`로 변경
+- [ ] Cloudflare Workers/Pages에 `shumin.co.kr` 커스텀 도메인 연결
 - [ ] 기본 OG 이미지 또는 포스트별 OG 이미지 전략 결정
 - [ ] Lighthouse 점검
 

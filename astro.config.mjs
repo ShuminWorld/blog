@@ -8,8 +8,7 @@ import remarkGfm from 'remark-gfm';
 
 // https://astro.build/config
 export default defineConfig({
-  // Update to actual domain after custom domain setup
-  site: 'https://your-domain.com',
+  site: 'https://shumin.co.kr',
 
   markdown: {
     remarkPlugins: [remarkGfm],

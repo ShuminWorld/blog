@@ -8,6 +8,8 @@
 - 글은 `src/content/posts/`의 Markdown/MDX 파일로 관리합니다.
 - 검색, 태그, RSS, sitemap, 댓글, 조회수 같은 읽기 경험 중심 기능을 제공합니다.
 - 배포는 GitHub Actions와 Cloudflare Workers/Assets 경로를 기준으로 합니다.
+- 공개 도메인은 `https://shumin.co.kr`입니다.
+- 가비아는 등록기관으로만 유지하고, 권한 DNS는 Cloudflare 무료 DNS로 이전합니다.
 
 ## 로컬 실행
 
@@ -76,8 +78,8 @@ Codex App에서 이 저장소를 다룰 때 프로젝트 실제 위치는 WSL �
 |------|-----------|------|
 | main 배포 | `.github/workflows/deploy.yml` | `npm ci`, `npm run build`, `wrangler deploy` |
 | PR preview | `.github/workflows/preview.yml`, `preview-reusable.yml` | PR별 Cloudflare preview 생성 |
-| Worker 설정 | `wrangler.toml` | `dist`를 assets로 서빙하고 `/api/*`는 Worker 우선 실행 |
-| 도메인 설정 | `astro.config.mjs`, `public/robots.txt` | `shumin.co.kr` 연결 시 실제 URL로 변경 필요 |
+| Worker 설정 | `wrangler.toml` | `dist`를 assets로 서빙하고 `/api/*`는 Worker 우선 실행, `shumin.co.kr` custom domain route 포함 |
+| 도메인 설정 | `astro.config.mjs`, `public/robots.txt` | canonical, sitemap, RSS 기준 URL을 `https://shumin.co.kr`로 생성 |
 
 ## Issue-to-Blog 자동화
 

@@ -45,7 +45,7 @@ cover: "/images/posts/example/cover.png"
 | 다크모드 | 시스템 설정 감지, 수동 토글, 저장 | 구현됨 |
 | 모바일 네비게이션 | 작은 화면 메뉴 | 구현됨 |
 | 댓글 | 포스트별 댓글 | 구현됨. Giscus 사용 |
-| SEO | title, description, canonical, OG, Twitter Card | 구현됨. 실제 도메인 값은 추후 갱신 필요 |
+| SEO | title, description, canonical, OG, Twitter Card | 구현됨. 실제 도메인 값은 `https://shumin.co.kr` 기준 |
 | RSS | RSS feed | 구현됨 |
 | Sitemap | sitemap 자동 생성 | 구현됨 |
 | Playground | 기술 카테고리별 탐색 | 구현됨 |
