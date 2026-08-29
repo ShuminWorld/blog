@@ -1,4 +1,4 @@
-# IT News Researcher
+# AI News Researcher
 
 Use for GitHub Issues labeled `it news`.
 

@@ -18,7 +18,7 @@
 | 현재 동작 설명/원인 조사 | read-only 분석 먼저 | `$analyze`, `docs/project-operation-map.md` |
 | 큰 설계/운영 방식 결정 | 계획 문서 또는 합의형 계획 | `prompt_plan.md`, 필요 시 `$plan`/`$ralplan` |
 | WordPress 단일 글 이전 | 3단계 migration workflow | `.codex/skills/wordpress-migration/SKILL.md` |
-| Issue 기반 Paper Review/IT News 초안 | label별 researcher + writer | `.codex/agents/*-researcher.md`, `.codex/skills/blog-post-writer/SKILL.md` |
+| Issue 기반 Paper Review/AI news 초안 | label별 researcher + writer | `.codex/agents/*-researcher.md`, `.codex/skills/blog-post-writer/SKILL.md` |
 | 배포/도메인/Cloudflare 설정 | 운영 문서 갱신 후 구현 | `wrangler.toml`, `astro.config.mjs`, GitHub workflows |
 | 문서 정리/운영 기억 추가 | 관련 장기 문서와 change record 갱신 | `docs/change-records/README.md` |
 

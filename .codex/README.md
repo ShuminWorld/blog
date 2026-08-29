@@ -7,7 +7,7 @@
 | 경로 | 역할 |
 |------|------|
 | `.codex/skills/wordpress-migration/` | NAS WordPress 단일 글을 Astro MDX로 이전하는 skill |
-| `.codex/skills/blog-post-writer/` | Paper Review 또는 IT News research JSON을 안전한 Markdown/MDX 초안으로 변환하는 skill |
+| `.codex/skills/blog-post-writer/` | Paper Review 또는 AI news research JSON을 안전한 Markdown/MDX 초안으로 변환하는 skill |
 | `.codex/agents/wp-reader.toml` | WordPress migration phase 1. 원본 글과 참조 이미지 추출 |
 | `.codex/agents/content-processor.toml` | WordPress migration phase 2. 추출 결과를 Astro MDX와 public image 구조로 변환 |
 | `.codex/agents/migration-pr.toml` | WordPress migration phase 3. 변환 결과를 repo에 적용하고 build/PR 진행 |

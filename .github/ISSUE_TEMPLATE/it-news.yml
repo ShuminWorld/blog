@@ -1,6 +1,6 @@
-name: IT News
+name: AI News
 description: Request an AI-assisted IT news blog draft.
-title: "[IT News] "
+title: "[AI News] "
 labels: ["it news"]
 body:
   - type: input

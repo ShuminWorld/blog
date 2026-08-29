@@ -1,6 +1,6 @@
 ---
 name: blog-post-writer
-description: Convert normalized Paper Review or IT News research JSON into safe Astro Markdown/MDX blog drafts.
+description: Convert normalized Paper Review or AI news research JSON into safe Astro Markdown/MDX blog drafts.
 ---
 
 # Blog Post Writer
@@ -50,7 +50,7 @@ draft: true
 
 Allowed generated categories:
 - `Paper Review`
-- `IT News`
+- `AI`
 
 ## Required sections
 
@@ -62,7 +62,7 @@ Allowed generated categories:
 - Summary
 - Reference
 
-### IT News
+### AI News
 - Background
 - Why It Matters
 - What Happened

@@ -90,7 +90,6 @@ cover: "/images/posts/cover.png"
 - `Digital Logic`
 - `NAS`
 - `Series`
-- `IT News`
 - `Paper Review`
 
 MDX에서 사용할 수 있는 컴포넌트:
@@ -173,7 +172,7 @@ WordPress, NAS, 기존 글, 이전, 가져오기, MDX 변환, 이전 PR이 언�
 GitHub Issues에서 기존 라벨을 사용해 블로그 초안 PR을 만들 수 있습니다.
 
 - `paper review`: `Paper Review` 카테고리 글 생성
-- `it news`: `IT News` 카테고리 글 생성
+- `it news`: `AI` 카테고리 글 생성
 
 관련 파일:
 

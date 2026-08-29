@@ -2,7 +2,7 @@ export const TARGET_LABELS = ['paper review', 'it news'];
 
 export const LABEL_TO_CATEGORY = {
   'paper review': 'Paper Review',
-  'it news': 'IT News',
+  'it news': 'AI',
 };
 
 export const REQUIRED_SECTIONS = {

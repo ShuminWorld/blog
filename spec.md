@@ -28,7 +28,7 @@ cover: "/images/posts/example/cover.png"
 
 선택 필드:
 
-- `category`: `AI`, `Computer Architecture`, `Programming`, `Digital Logic`, `NAS`, `Series`, `IT News`, `Paper Review`
+- `category`: `AI`, `Computer Architecture`, `Programming`, `Digital Logic`, `NAS`, `Series`, `Paper Review`
 - `subcategory`
 - `draft`
 - `cover`

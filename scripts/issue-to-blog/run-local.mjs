@@ -143,7 +143,7 @@ export function buildCodexArticlePrompt({ eventPath, articlePath }) {
     '- `sections` must be an object keyed by exact section heading, not an array.',
     '- For `it news`, sections must include Background, Why It Matters, What Happened, Impact, Summary.',
     '- For `paper review`, sections must include Background, Motivation, Main Idea, Experimental Results, Summary.',
-    '- IT News reference type values must be one of: primary, official, reputable.',
+    '- AI news reference type values must be one of: primary, official, reputable.',
     '- Paper Review reference type values must be one of: official, arxiv, publisher, project.',
     '- references must contain HTTP(S) URLs and valid type values.',
     '- Remove every TODO placeholder and do not leave https://example.com.',

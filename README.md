@@ -134,7 +134,6 @@ cover: "/images/posts/example/cover.png"
 - `Digital Logic`
 - `NAS`
 - `Series`
-- `IT News`
 - `Paper Review`
 
 MDX에서 사용할 수 있는 기본 컴포넌트:
@@ -283,7 +282,7 @@ User -> Blog : Read generated article
 Issues with existing labels can request generated blog drafts:
 
 - `paper review` -> category `Paper Review`
-- `it news` -> category `IT News`
+- `it news` -> category `AI`
 
 The workflow is implemented with GitHub Actions:
 

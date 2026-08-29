@@ -23,12 +23,12 @@ test('paper-single-label normalizes a paper review issue', () => {
   assert.equal(issue.category, 'Paper Review');
 });
 
-test('news-single-label normalizes an IT news issue', () => {
+test('news-single-label normalizes an AI category news issue', () => {
   const event = fixture('news-single-label');
   const issue = normalizeIssueEvent(event);
   assert.equal(issue.ok, true);
   assert.equal(issue.label, 'it news');
-  assert.equal(issue.category, 'IT News');
+  assert.equal(issue.category, 'AI');
 });
 
 test('conflicting-labels is rejected', () => {
@@ -132,7 +132,7 @@ test('local runner falls back to issue form topic when title is only a prefix', 
   const issue = normalizeIssueEvent({
     issue: {
       number: 20,
-      title: '[IT News]',
+      title: '[AI News]',
       body: '### Topic\n\nMixture of Experts in LLMs',
       labels: [{ name: 'it news' }],
       user: { login: 'shumin215' },

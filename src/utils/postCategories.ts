@@ -4,7 +4,6 @@ export const postCategories = [
   { id: 'Programming', label: 'Programming', color: 'green' },
   { id: 'Digital Logic', label: 'Digital Logic', color: 'orange' },
   { id: 'Series', label: 'Series', color: 'rose' },
-  { id: 'IT News', label: 'IT News', color: 'amber' },
 ] as const;
 
 export const categoriesWithSubcategories = new Set<string>(['Programming', 'Series']);

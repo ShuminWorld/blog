@@ -33,7 +33,7 @@ Codex App에서 이 저장소를 다룰 때 프로젝트 실제 위치는 WSL �
 | `date` | 필수 | 날짜, `z.coerce.date()`로 파싱 |
 | `description` | 필수 | SEO와 카드 설명 |
 | `tags` | 필수 기본값 있음 | 배열, 기본값 `[]` |
-| `category` | 선택 | `AI`, `Computer Architecture`, `Programming`, `Digital Logic`, `NAS`, `Series`, `IT News`, `Paper Review` |
+| `category` | 선택 | `AI`, `Computer Architecture`, `Programming`, `Digital Logic`, `NAS`, `Series`, `Paper Review` |
 | `subcategory` | 선택 | Playground 하위 분류에 사용 |
 | `draft` | 선택 기본값 있음 | `true`면 공개 목록과 정적 경로에서 제외 |
 | `cover` | 선택 | OG 이미지 후보 |

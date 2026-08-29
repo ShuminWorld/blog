@@ -16,7 +16,6 @@ const posts = defineCollection({
         'Digital Logic',
         'NAS',
         'Series',
-        'IT News',
         'Paper Review',
       ])
       .optional(),
