@@ -3,8 +3,17 @@ const year = new Date().getFullYear();
 ---
 
 <footer class="border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-950">
-  <div class="w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-sm text-gray-500 dark:text-gray-400">
-    <p>© {year} Shumin World. All rights reserved.</p>
+  <div class="w-full max-w-3xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-sm text-gray-500 dark:text-gray-400">
+    <div class="flex flex-col items-center sm:items-start gap-1">
+      <p>© {year} Shumin World. All rights reserved.</p>
+      <p
+        id="visitor-stats"
+        class="hidden tabular-nums text-xs text-gray-400 dark:text-gray-500"
+        aria-live="polite"
+      >
+        오늘 <span data-visitor-today>0</span> · 전체 <span data-visitor-total>0</span>
+      </p>
+    </div>
     <div class="flex items-center gap-4">
       <a
         href="https://github.com/shumin215"
@@ -20,3 +29,28 @@ const year = new Date().getFullYear();
     </div>
   </div>
 </footer>
+
+<script>
+  (function () {
+    const stats = document.getElementById('visitor-stats');
+    if (!stats) return;
+
+    const today = stats.querySelector('[data-visitor-today]');
+    const total = stats.querySelector('[data-visitor-total]');
+    if (!today || !total) return;
+
+    const formatCount = new Intl.NumberFormat('ko-KR').format;
+
+    fetch('/api/visitors', { headers: { accept: 'application/json' } })
+      .then((response) => {
+        if (!response.ok) throw new Error('Visitor stats unavailable');
+        return response.json();
+      })
+      .then((data) => {
+        today.textContent = formatCount(Number(data.today) || 0);
+        total.textContent = formatCount(Number(data.total) || 0);
+        stats.classList.remove('hidden');
+      })
+      .catch(() => {});
+  })();
+</script>
