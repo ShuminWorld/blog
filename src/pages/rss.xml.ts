@@ -7,7 +7,7 @@ export async function GET(context: APIContext) {
   const sorted = posts.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 
   return rss({
-    title: "Shumin's World",
+    title: "Shumin World",
     description: '개발 경험과 배움을 기록하는 블로그',
     site: context.site!,
     items: sorted.map((post) => ({

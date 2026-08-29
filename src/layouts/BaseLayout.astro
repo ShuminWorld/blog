@@ -13,7 +13,7 @@ interface Props {
 
 const {
   title,
-  description = "Shumin's World — 개발 경험과 배움을 기록하는 블로그",
+  description = "Shumin World — 개발 경험과 배움을 기록하는 블로그",
   ogImage,
   wide = false,
   fullWidth = false,
@@ -21,7 +21,7 @@ const {
 
 const siteUrl = Astro.site ?? 'https://your-domain.com';
 const canonicalUrl = new URL(Astro.url.pathname, siteUrl);
-const pageTitle = title === 'Home' ? 'Shumin World' : `${title} | Shumin's World`;
+const pageTitle = title === 'Home' ? 'Shumin World' : `${title} | Shumin World`;
 ---
 
 <!doctype html>
