@@ -1,0 +1,3 @@
+display_name: YouTube Summary Blog
+short_description: Turn a public YouTube video into a safe draft blog post.
+default_prompt: Summarize this YouTube video into a draft Astro blog post for Shumin's World.

@@ -25,6 +25,17 @@ GitHub Issue 기반 초안 생성은 label별 researcher가 정규화된 JSON을
 
 두 researcher 모두 public/free source만 사용하며 원문 figure를 저장소에 복사하지 않습니다.
 
+
+## YouTube Summary Agent
+
+YouTube 링크 기반 초안 생성은 `youtube-summary-researcher`가 공개 transcript/caption 또는 사용자 제공 노트를 정규화하고, `.codex/skills/youtube-summary-blog/SKILL.md`가 Astro draft post 작성 기준을 제공합니다.
+
+| Agent | Trigger | Output |
+|-------|---------|--------|
+| `youtube-summary-researcher` | YouTube URL과 요약 포스트 요청 | 영상 메타데이터, 요약 섹션, 한계, 참고자료 JSON |
+
+공개 transcript나 사용자 제공 노트가 없으면 초안을 만들지 않고 중단합니다. 로그인/유료/비공개/지역 제한 콘텐츠는 우회하지 않습니다.
+
 ## 새 Agent 추가 기준
 
 새 agent를 추가할 때는 `docs/agent-skill-operating-model.md`의 독립 agent 설계 원칙을 따릅니다.
