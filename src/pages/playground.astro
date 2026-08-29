@@ -16,12 +16,12 @@ const allPosts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
   fullWidth={true}
 >
   <div
-    class="mx-auto flex w-full max-w-full min-w-0 flex-col overflow-x-hidden lg:max-w-7xl lg:flex-row"
+    class="playground-shell mx-auto flex w-full max-w-full min-w-0 flex-col overflow-x-hidden lg:max-w-7xl lg:flex-row"
   >
     <CategorySidebar interactive={true} showMobile={true} />
 
     <!-- Main Content -->
-    <div class="w-full min-w-0 flex-1 px-4 py-8 sm:px-10 sm:py-10 lg:max-w-5xl">
+    <div class="playground-content w-full min-w-0 flex-1 px-4 py-8 sm:px-10 sm:py-10 lg:max-w-5xl">
       <div class="mb-8">
         <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Playground</h1>
         <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
@@ -32,7 +32,7 @@ const allPosts = (await getCollection('posts', ({ data }) => !data.draft)).sort(
       <!-- Post grid -->
       <div
         id="post-grid"
-        class="grid w-full min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
+        class="playground-grid grid w-full min-w-0 grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
       >
         {
           allPosts.map((post) => {
