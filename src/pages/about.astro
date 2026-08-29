@@ -1,38 +1,179 @@
 ---
 import BaseLayout from '@layouts/BaseLayout.astro';
+import { url } from '@utils/url';
+
+const focusAreas = [
+  { label: 'SoC Architecture', value: 87, level: '[#############..]', tone: 'bg-sky-500' },
+  { label: 'Performance Modeling', value: 80, level: '[############...]', tone: 'bg-emerald-500' },
+  { label: 'Computer Architecture', value: 80, level: '[############...]', tone: 'bg-violet-500' },
+  { label: 'HW/SW Co-Design', value: 73, level: '[###########....]', tone: 'bg-amber-500' },
+  { label: 'System Automation', value: 67, level: '[##########.....]', tone: 'bg-rose-500' },
+  { label: 'Technical Writing', value: 60, level: '[#########......]', tone: 'bg-cyan-500' },
+];
+
+const aboutItems = [
+  'Currently working around SoC / System IP / architecture-oriented engineering',
+  'Interested in performance modeling, computer architecture, and HW/SW co-design',
+  'Comfortable moving between low-level systems thinking and practical software tooling',
+  'I like clear explanations, useful abstractions, and projects that make hard systems easier to understand',
+];
+
+const techStacks = [
+  { group: 'Languages & Modeling', items: ['C', 'C++', 'Python', 'SystemC', 'Verilog'] },
+  { group: 'Systems & Tools', items: ['Linux', 'Git', 'GitHub', 'Shell', 'Markdown'] },
+  {
+    group: 'Thinking In',
+    items: ['SoC', 'System IP', 'Cache & Memory', 'Performance', 'HW/SW Boundary'],
+  },
+];
 ---
 
-<BaseLayout title="About" description="Shumin에 대해 소개합니다.">
-  <section class="prose prose-gray dark:prose-invert max-w-none
-    prose-headings:font-semibold prose-headings:text-gray-900 dark:prose-headings:text-gray-100
-    prose-a:text-emerald-600 dark:prose-a:text-emerald-400 prose-a:no-underline hover:prose-a:underline">
+<BaseLayout
+  title="About"
+  description="Kyungmin Lee, Shumin의 관심 분야와 작업 방식을 소개합니다."
+  wide
+>
+  <section class="space-y-12">
+    <section
+      class="grid gap-8 border-b border-gray-100 pb-10 dark:border-gray-800 lg:grid-cols-[1.05fr_0.95fr] lg:items-center"
+    >
+      <div>
+        <p class="mb-3 text-sm font-semibold uppercase text-emerald-600 dark:text-emerald-400">
+          Hardware / Software Engineer
+        </p>
+        <h1 class="text-4xl font-bold leading-tight text-gray-950 dark:text-gray-50 sm:text-5xl">
+          Kyungmin Lee
+        </h1>
+        <p class="mt-4 max-w-2xl text-lg leading-8 text-gray-600 dark:text-gray-300">
+          하드웨어와 소프트웨어가 만나는 공간에 관심이 있는 엔지니어입니다. SoC
+          아키텍처, 시스템 수준 성능, 메모리/캐시 시스템, 그리고 복잡한 시스템을
+          실용적으로 만드는 엔지니어링 결정을 주로 생각합니다.
+        </p>
+        <p class="mt-4 max-w-2xl leading-7 text-gray-500 dark:text-gray-400">
+          GitHub에는 배우고 만드는 과정에서 생긴 실험, 노트, 도구, 프로젝트를 모아두고,
+          이 블로그에는 그 생각들을 다시 설명 가능한 형태로 정리합니다.
+        </p>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a
+            href="https://github.com/shumin215"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center gap-2 rounded-md bg-gray-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-gray-800 dark:bg-gray-100 dark:text-gray-950 dark:hover:bg-white"
+          >
+            <span aria-hidden="true">GitHub</span>
+            <span class="text-white/70 dark:text-gray-500">shumin215</span>
+          </a>
+          <a
+            href="https://www.linkedin.com/in/kyungmin-lee-833b82288/"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="inline-flex items-center rounded-md border border-sky-200 px-4 py-2 text-sm font-semibold text-sky-700 transition hover:border-sky-400 hover:bg-sky-50 dark:border-sky-900 dark:text-sky-300 dark:hover:bg-sky-950/40"
+          >
+            LinkedIn
+          </a>
+          <a
+            href="mailto:km.hero.lee@gmail.com"
+            class="inline-flex items-center rounded-md border border-emerald-200 px-4 py-2 text-sm font-semibold text-emerald-700 transition hover:border-emerald-400 hover:bg-emerald-50 dark:border-emerald-900 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+          >
+            Email
+          </a>
+        </div>
+      </div>
 
-    <h1>About</h1>
+      <div class="mx-auto w-full max-w-sm lg:max-w-none">
+        <div class="border border-gray-100 bg-white p-6 shadow-sm dark:border-gray-800 dark:bg-gray-900">
+          <img
+            src="/images/brand/circuit-tree-mark-512.png"
+            alt="Shumin's World 회로 나무 아이콘"
+            width="512"
+            height="512"
+            class="mx-auto h-48 w-48 object-contain sm:h-56 sm:w-56"
+          />
+          <dl class="mt-6 grid grid-cols-2 gap-3 border-t border-gray-100 pt-4 text-sm dark:border-gray-800">
+            <div>
+              <dt class="font-semibold text-gray-950 dark:text-gray-50">System</dt>
+              <dd class="mt-1 text-gray-500 dark:text-gray-400">silicon to software</dd>
+            </div>
+            <div>
+              <dt class="font-semibold text-gray-950 dark:text-gray-50">Writing</dt>
+              <dd class="mt-1 text-gray-500 dark:text-gray-400">learning notes</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </section>
 
-    <p>
-      안녕하세요, <strong>Shumin</strong>입니다.
-      개발하면서 배운 것들을 이 블로그에 기록하고 있습니다.
-    </p>
+    <section class="grid gap-8 lg:grid-cols-[0.9fr_1.1fr]">
+      <div>
+        <h2 class="text-2xl font-bold text-gray-950 dark:text-gray-50">About Me</h2>
+        <div class="mt-5 space-y-3">
+          {
+            aboutItems.map((item) => (
+              <p class="border-l-4 border-emerald-500 bg-emerald-50/60 px-4 py-3 text-sm leading-6 text-gray-700 dark:bg-emerald-950/20 dark:text-gray-300">
+                {item}
+              </p>
+            ))
+          }
+        </div>
+      </div>
 
-    <h2>관심 분야</h2>
-    <ul>
-      <li>백엔드 / 시스템 엔지니어링</li>
-      <li>DevOps & 인프라 (Docker, GitHub Actions)</li>
-      <li>웹 프론트엔드 (Astro, React)</li>
-    </ul>
+      <div>
+        <h2 class="text-2xl font-bold text-gray-950 dark:text-gray-50">Interests</h2>
+        <div class="mt-5 space-y-4">
+          {
+            focusAreas.map(({ label, value, level, tone }) => (
+              <div>
+                <div class="mb-2 flex items-center justify-between gap-4 text-sm">
+                  <span class="font-semibold text-gray-800 dark:text-gray-200">{label}</span>
+                  <span class="font-mono text-xs text-gray-500 dark:text-gray-400">{level}</span>
+                </div>
+                <div class="h-2.5 overflow-hidden rounded-full bg-gray-100 dark:bg-gray-800">
+                  <div class={`h-full rounded-full ${tone}`} style={`width: ${value}%`} />
+                </div>
+              </div>
+            ))
+          }
+        </div>
+      </div>
+    </section>
 
-    <h2>이 블로그에 대해</h2>
-    <p>
-      <strong>Shumin's World</strong>는 Astro + MDX + Tailwind CSS로 만들어졌으며,
-      Cloudflare Pages에 배포되어 운영됩니다.
-      GitHub Actions를 통해 코드 push 시 자동으로 빌드 및 배포됩니다.
-    </p>
+    <section>
+      <h2 class="text-2xl font-bold text-gray-950 dark:text-gray-50">Tech Stack</h2>
+      <div class="mt-5 grid gap-4 md:grid-cols-3">
+        {
+          techStacks.map(({ group, items }) => (
+            <section class="border border-gray-100 bg-white p-5 dark:border-gray-800 dark:bg-gray-900">
+              <h3 class="text-sm font-bold uppercase text-gray-500 dark:text-gray-400">
+                {group}
+              </h3>
+              <div class="mt-4 flex flex-wrap gap-2">
+                {items.map((item) => (
+                  <span class="rounded-md border border-gray-200 px-2.5 py-1 text-sm font-medium text-gray-700 dark:border-gray-700 dark:text-gray-200">
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </section>
+          ))
+        }
+      </div>
+    </section>
 
-    <h2>연락처</h2>
-    <ul>
-      <li>
-        GitHub: <a href="https://github.com/shumin215" target="_blank" rel="noopener noreferrer">github.com/shumin215</a>
-      </li>
-    </ul>
+    <section class="border-t border-gray-100 pt-8 dark:border-gray-800">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h2 class="text-2xl font-bold text-gray-950 dark:text-gray-50">Shumin's World</h2>
+          <p class="mt-2 text-gray-600 dark:text-gray-300">
+            개발 경험과 배움을 기록하고, 어려운 시스템을 조금 더 이해 가능한 형태로 남기는 공간입니다.
+          </p>
+        </div>
+        <a
+          href={url('/playground')}
+          class="inline-flex w-fit items-center rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700"
+        >
+          글 둘러보기
+        </a>
+      </div>
+    </section>
   </section>
 </BaseLayout>
