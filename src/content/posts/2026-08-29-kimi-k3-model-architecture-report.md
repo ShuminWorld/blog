@@ -4,7 +4,7 @@ date: 2026-08-29
 description: "sudoremove의 Kimi K3 리포트 소개 영상을 바탕으로 Kimi Delta Attention, Attention Residuals, Stable LatentMoE, NoPE가 어떤 문제를 겨냥하는지 정리합니다."
 tags: ["youtube", "summary", "llm", "kimi-k3", "mixture-of-experts", "attention"]
 category: "AI"
-draft: true
+draft: false
 ---
 
 ## Background

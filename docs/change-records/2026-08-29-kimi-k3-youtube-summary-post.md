@@ -17,6 +17,8 @@
 - Because a full transcript was unavailable, the post explicitly states that it is based on the video description and official/reference materials, not a transcript-precise summary.
 - The post uses `draft: true` and follows the recent AI/IT explainer style with `Background`, `Why It Matters`, `What Happened`, `Impact`, `Summary`, and `Reference` sections.
 
+- Published the Kimi K3 summary post by setting draft false so it appears in production builds.
+
 ## Verification
 
 | Command | Result |
