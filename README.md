@@ -13,7 +13,7 @@
 | 스타일링 | Tailwind CSS v4 + `@tailwindcss/typography` |
 | 검색 | Pagefind, 빌드 시점 인덱싱 |
 | 댓글 | Giscus, GitHub Discussions 기반 |
-| 조회수 | Cloudflare Workers KV 기반 포스트별 조회수 |
+| 조회수/방문자 통계 | Cloudflare Workers KV 기반 포스트별 조회수, 오늘 방문자, 총 방문자 |
 | 배포 | Cloudflare Pages/Workers 정적 배포 |
 | 자동화 | GitHub Actions, main 배포와 PR 미리보기 |
 | 코드 품질 | ESLint + Prettier |
@@ -25,6 +25,7 @@
 | 포스트 목록 | 공개 포스트를 최신순으로 표시하고 초안은 제외 | `src/pages/index.astro` |
 | 포스트 상세 | MDX 렌더링, Shiki 코드 하이라이트, 읽기 시간, 이전/다음 글 | `src/pages/posts/[slug].astro` |
 | 조회수 | 포스트 헤더에 세션당 1회 증가하는 조회수 표시 | `src/components/ViewCounter.astro`, `src/worker.js` |
+| 방문자 통계 | 전체 페이지 방문을 세션/일 단위로 기록하고 Footer에 오늘 방문자와 총 방문자 표시 | `src/layouts/BaseLayout.astro`, `src/components/Footer.astro`, `src/worker.js` |
 | 목차 | H2/H3 기반 목차와 현재 섹션 강조 | `src/pages/posts/[slug].astro` |
 | 검색 | Pagefind 검색 페이지와 헤더 검색 모달, `Cmd/Ctrl+K` 단축키 | `src/pages/search.astro`, `src/components/Header.astro` |
 | 태그 | 전체 태그 목록과 태그별 포스트 목록 | `src/pages/tags/` |
@@ -37,6 +38,7 @@
 | RSS | `/rss.xml` 피드 | `src/pages/rss.xml.ts` |
 | Sitemap | Astro sitemap 통합 | `astro.config.mjs` |
 | WordPress 이전 | NAS WordPress 단일 글을 MDX로 이전하는 Codex 스킬 | `.codex/skills/wordpress-migration/` |
+| YouTube 요약 포스트 | 공개 YouTube transcript/caption 또는 사용자 제공 노트를 요약해 draft 포스트 생성 | `.codex/skills/youtube-summary-blog/`, `.codex/agents/youtube-summary-researcher.md` |
 
 ## 추후 구현하거나 정리할 기능
 
@@ -57,7 +59,7 @@
 blog/
 ├── .codex/
 │   ├── agents/                         # WordPress 이전, issue-to-blog researcher 에이전트
-│   └── skills/                         # WordPress 이전, blog-post-writer 스킬
+│   └── skills/                         # WordPress 이전, blog-post-writer, YouTube 요약 스킬
 ├── .github/workflows/
 │   ├── deploy.yml                       # main push 배포
 │   └── preview.yml                      # PR 미리보기 배포
@@ -80,7 +82,7 @@ blog/
 │   ├── pages/                           # 라우트 페이지
 │   ├── styles/global.css
 │   ├── utils/
-│   ├── worker.js                         # Cloudflare Worker API, 조회수 기록
+│   ├── worker.js                         # Cloudflare Worker API, 조회수와 방문자 통계 기록
 │   └── content.config.ts                # 콘텐츠 스키마
 ├── astro.config.mjs
 ├── package.json
@@ -169,7 +171,22 @@ User -> Blog : Read
 | `docs/change-records/` | 사용자 요청 단위의 의미 있는 변경 기록 |
 | `docs/nas-ssh-setup.md` | NAS SSH 접속 설정 참고 |
 | `.codex/skills/wordpress-migration/SKILL.md` | WordPress 단일 글 이전 Codex 작업 흐름 |
+| `.codex/skills/youtube-summary-blog/SKILL.md` | YouTube 링크를 요약해 Astro draft 포스트로 만드는 작업 흐름 |
 
+
+## YouTube 요약 포스트 작성
+
+YouTube 링크를 블로그 초안으로 만들 때는 `.codex/skills/youtube-summary-blog/SKILL.md`를 사용합니다.
+공개 transcript/caption 또는 사용자가 제공한 transcript/notes를 기반으로 요약하고, 생성 글은 기본적으로
+`src/content/posts/` 아래 `draft: true` 포스트로 저장합니다.
+
+운영 경계:
+
+- 원본 YouTube URL을 `Reference` 섹션에 포함합니다.
+- 로그인, 유료, 비공개, 연령 제한, 지역 제한, captions disabled 콘텐츠를 우회하지 않습니다.
+- transcript 없이 제목/썸네일/설명만으로 세부 내용을 지어내지 않습니다.
+- 영상, 오디오, 썸네일 파일은 명시적 권리와 요청 없이는 저장소에 커밋하지 않습니다.
+- 가능한 경우 `npm run lint`와 `npm run build`로 초안을 검증합니다.
 ## WordPress 콘텐츠 이전
 
 기존 NAS WordPress 글은 전체 자동 이전하지 않고, 공개 가치와 보안 정보를 먼저 검토한 뒤 단일 글 단위로 이전합니다.
@@ -188,13 +205,26 @@ User -> Blog : Read
 
 가비아 유료 DNS는 사용하지 않습니다. 가비아는 도메인 등록기관으로만 유지하고, 가비아 관리 화면에서 네임서버를 Cloudflare가 `shumin.co.kr` zone에 배정한 값으로 교체합니다. 이후 DNS 레코드, SSL 인증서, Worker custom domain 연결은 Cloudflare에서 관리합니다.
 
-포스트 조회수는 Cloudflare Workers KV의 `BLOG_VIEWS` binding에 저장합니다. 배포 전에 KV namespace를 만든 뒤 `wrangler.toml`의 주석 처리된 `[[kv_namespaces]]` 블록에 실제 ID를 넣습니다.
+포스트 조회수와 사이트 방문자 통계는 Cloudflare Workers KV의 `BLOG_VIEWS` binding에 저장합니다.
+현재 `wrangler.toml`에는 운영 KV namespace가 연결되어 있습니다.
 
 ```bash
 npx wrangler kv namespace create BLOG_VIEWS
 ```
 
-KV가 연결되지 않은 환경에서는 조회수 API가 비활성화되고, 화면의 조회수 표시는 자동으로 숨겨집니다.
+관련 API는 `src/worker.js`에서 처리합니다.
+
+- `/api/views`: 포스트별 조회수 조회/증가
+- `/api/views/popular`: 홈 인기 글 목록용 조회수 조회
+- `/api/visitors`: 오늘 방문자와 총 방문자 조회/기록
+
+방문자 통계는 `src/layouts/BaseLayout.astro`에서 페이지 방문 시 하루 1회 기록하고,
+`src/components/Footer.astro`에서 `오늘 n · 전체 n` 형식으로 표시합니다. 기준 날짜는
+Asia/Seoul이며, 중복 집계 방지를 위해 브라우저 세션 토큰을 일자와 함께 해시해 저장합니다.
+원본 IP 주소는 저장하지 않습니다.
+
+KV가 연결되지 않은 환경에서는 조회수/방문자 API가 비활성화되고, 화면의 조회수와 방문자
+통계 표시는 자동으로 숨겨집니다.
 
 필요한 GitHub 비밀값:
 
@@ -341,7 +371,3 @@ Safety boundaries:
 - final generated posts must stay under `src/content/posts/`
 - generated Markdown/MDX must pass the safety validator, `npm run test`, `npm run lint`, and
   `npm run build`
-
-
-
-

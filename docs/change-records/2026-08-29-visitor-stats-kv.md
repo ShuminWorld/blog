@@ -13,6 +13,7 @@
 - `src/layouts/BaseLayout.astro`: added a failure-tolerant browser script that sends a session token once per day.
 - `src/components/Footer.astro`: added a compact visitor statistics readout backed by `/api/visitors`.
 - `wrangler.toml`: enabled the `BLOG_VIEWS` Cloudflare KV binding for the deployed Worker.
+- `README.md`: documented visitor statistics behavior, footer display, and KV-backed deployment requirements.
 - `docs/change-records/2026-08-29-visitor-stats-kv.md`: recorded the operational behavior change.
 
 ## Operational Impact
