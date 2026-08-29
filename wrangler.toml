@@ -7,11 +7,10 @@ directory = "./dist"
 binding = "ASSETS"
 run_worker_first = ["/api/*"]
 
-# Create a KV namespace and uncomment this binding before deploying the view counter.
-# Example: npx wrangler kv namespace create BLOG_VIEWS
-# [[kv_namespaces]]
-# binding = "BLOG_VIEWS"
-# id = "replace-with-cloudflare-kv-namespace-id"
+[[kv_namespaces]]
+binding = "BLOG_VIEWS"
+id = "076c5077b75046e499bbe3fb8e964ad6"
+
 [[routes]]
 pattern = "shumin.co.kr"
 custom_domain = true

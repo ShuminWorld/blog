@@ -127,5 +127,37 @@ const pageTitle = title === 'Home' ? 'Shumin World' : `${title} | Shumin World`;
 
       document.addEventListener('DOMContentLoaded', initCopyButtons);
     </script>
+    <!-- Privacy-preserving visitor stats: one POST per browser session per day -->
+    <script>
+      (function () {
+        const storageKey = 'shumin-world:visitor-session';
+        const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
+        const recordedKey = `shumin-world:visitor-recorded:${today}`;
+
+        try {
+          if (sessionStorage.getItem(recordedKey) === '1') return;
+
+          let sessionToken = sessionStorage.getItem(storageKey);
+          if (!sessionToken) {
+            sessionToken =
+              typeof crypto.randomUUID === 'function'
+                ? crypto.randomUUID()
+                : `${Date.now()}:${Math.random().toString(36).slice(2)}`;
+            sessionStorage.setItem(storageKey, sessionToken);
+          }
+
+          fetch('/api/visitors', {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ sessionToken, day: today }),
+            keepalive: true,
+          })
+            .then((response) => {
+              if (response.ok) sessionStorage.setItem(recordedKey, '1');
+            })
+            .catch(() => {});
+        } catch {}
+      })();
+    </script>
   </body>
 </html>
