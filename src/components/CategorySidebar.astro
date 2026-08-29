@@ -187,79 +187,81 @@ function categoryHref(category: string, subcategory = '') {
 
 {
   showMobile && (
-    <div class="lg:hidden flex gap-2 overflow-x-auto pb-3 mb-6">
-      {interactive ? (
-        <button
-          data-category="all"
-          class:list={[
-            mobileBase,
-            isActive('all') ? activeText : 'text-gray-600 dark:text-gray-400',
-          ]}
-        >
-          All
-        </button>
-      ) : (
-        <a
-          href={categoryHref('all')}
-          class:list={[
-            mobileBase,
-            isActive('all') ? activeText : 'text-gray-600 dark:text-gray-400',
-          ]}
-        >
-          All
-        </a>
-      )}
-      {postCategories.map((cat) => (
-        <>
-          {interactive ? (
-            <button
-              data-category={cat.id}
-              data-color={cat.color}
-              class:list={[
-                mobileBase,
-                isActive(cat.id) ? activeText : 'text-gray-600 dark:text-gray-400',
-              ]}
-            >
-              {cat.label}
-            </button>
-          ) : (
-            <a
-              href={categoryHref(cat.id)}
-              class:list={[
-                mobileBase,
-                isActive(cat.id) ? activeText : 'text-gray-600 dark:text-gray-400',
-              ]}
-            >
-              {cat.label}
-            </a>
-          )}
-          {subcategoriesByCategory[cat.id].map(([subcategory]) =>
-            interactive ? (
+    <div class="lg:hidden w-full min-w-0 max-w-full overflow-hidden border-b border-gray-100 bg-white px-4 py-3 dark:border-gray-800 dark:bg-gray-950 sm:px-10">
+      <div class="flex w-full min-w-0 gap-2 overflow-x-auto overscroll-x-contain pb-1 [-webkit-overflow-scrolling:touch]">
+        {interactive ? (
+          <button
+            data-category="all"
+            class:list={[
+              mobileBase,
+              isActive('all') ? activeText : 'text-gray-600 dark:text-gray-400',
+            ]}
+          >
+            All
+          </button>
+        ) : (
+          <a
+            href={categoryHref('all')}
+            class:list={[
+              mobileBase,
+              isActive('all') ? activeText : 'text-gray-600 dark:text-gray-400',
+            ]}
+          >
+            All
+          </a>
+        )}
+        {postCategories.map((cat) => (
+          <>
+            {interactive ? (
               <button
                 data-category={cat.id}
-                data-subcategory={subcategory}
                 data-color={cat.color}
                 class:list={[
                   mobileBase,
-                  isActive(cat.id, subcategory) ? activeText : 'text-gray-500 dark:text-gray-400',
+                  isActive(cat.id) ? activeText : 'text-gray-600 dark:text-gray-400',
                 ]}
               >
-                {cat.label} / {subcategory}
+                {cat.label}
               </button>
             ) : (
               <a
-                href={categoryHref(cat.id, subcategory)}
+                href={categoryHref(cat.id)}
                 class:list={[
                   mobileBase,
-                  isActive(cat.id, subcategory) ? activeText : 'text-gray-500 dark:text-gray-400',
+                  isActive(cat.id) ? activeText : 'text-gray-600 dark:text-gray-400',
                 ]}
               >
-                {cat.label} / {subcategory}
+                {cat.label}
               </a>
-            )
-          )}
-        </>
-      ))}
+            )}
+            {subcategoriesByCategory[cat.id].map(([subcategory]) =>
+              interactive ? (
+                <button
+                  data-category={cat.id}
+                  data-subcategory={subcategory}
+                  data-color={cat.color}
+                  class:list={[
+                    mobileBase,
+                    isActive(cat.id, subcategory) ? activeText : 'text-gray-500 dark:text-gray-400',
+                  ]}
+                >
+                  {cat.label} / {subcategory}
+                </button>
+              ) : (
+                <a
+                  href={categoryHref(cat.id, subcategory)}
+                  class:list={[
+                    mobileBase,
+                    isActive(cat.id, subcategory) ? activeText : 'text-gray-500 dark:text-gray-400',
+                  ]}
+                >
+                  {cat.label} / {subcategory}
+                </a>
+              )
+            )}
+          </>
+        ))}
+      </div>
     </div>
   )
 }
