@@ -1,4 +1,4 @@
-﻿---
+---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '@layouts/BaseLayout.astro';
 import Callout from '@components/Callout.astro';
@@ -188,6 +188,7 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
 
   /* H2: large section header with strong separation */
   :global(.prose h2) {
+    scroll-margin-top: 6rem;
     font-size: 1.875rem;
     line-height: 2.25rem;
     font-weight: 800;
@@ -204,6 +205,7 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
 
   /* H3: compact subsection header with left accent bar */
   :global(.prose h3) {
+    scroll-margin-top: 6rem;
     font-size: 1.25rem;
     line-height: 1.75rem;
     font-weight: 700;
@@ -248,6 +250,22 @@ const tocHeadings = headings.filter((h) => h.depth === 2 || h.depth === 3);
     }
 
     updateActive();
+
+    tocLinks.forEach((link) => {
+      link.addEventListener('click', (event) => {
+        const headingId = link.dataset.tocLink;
+        if (!headingId) return;
+
+        const heading = document.getElementById(headingId);
+        if (!heading) return;
+
+        event.preventDefault();
+        heading.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        window.history.pushState(null, '', `#${headingId}`);
+        setActive(headingId);
+      });
+    });
+
     window.addEventListener('scroll', updateActive, { passive: true });
   }
 </script>
