@@ -103,7 +103,7 @@ KDA는 Gated DeltaNet의 scalar gate를 더 세밀한 channel-wise forget gate�
 
 K3는 KDA만 쓰지 않는다. 93개 attention layer 중 69개는 KDA이고 24개는 Gated MLA다. 패턴으로 보면 `3 KDA + 1 Gated MLA`를 반복하고, 마지막에 Gated MLA를 하나 더 붙인다. KDA가 대부분의 토큰 흐름을 효율적으로 처리한다면, Gated MLA는 압축 상태만으로 부족할 수 있는 전역 조회 능력을 보완한다.
 
-MLA는 DeepSeek-V2에서 널리 알려진 Multi-Head Latent Attention 계열이다. key/value를 latent representation으로 압축해 KV cache 부담을 줄이는 방식인데, Kimi K3에서는 여기에 input-dependent gate를 붙여 attention output을 선택적으로 통과시킨다. 또한 K3의 MLA 경로는 NoPE, 즉 별도 positional encoding을 쓰지 않는 선택을 한다.
+MLA는 DeepSeek-V2에서 널리 알려진 Multi-Head Latent Attention 계열이다. key/value를 latent representation으로 압축해 KV cache 부담을 줄이는 방식인데, Kimi K3에서는 여기에 input-dependent gate를 붙여 attention output을 선택적으로 통과시킨다. 발표자료는 이 부분을 `DeepSeek-V2의 MLA + Qwen3-Next 계열의 Gated Attention` 조합으로 설명한다. MLA가 전역 정보를 가져오되, 그 결과를 sigmoid gate로 한 번 더 거르면서 attention sink처럼 특정 위치로 과하게 쏠리는 현상을 줄이려는 관점이다. 또한 K3의 MLA 경로는 NoPE, 즉 별도 positional encoding을 쓰지 않는 선택을 한다.
 
 ### 3. Attention Residuals: 깊이 방향 정보 흐름
 
@@ -113,9 +113,17 @@ MLA는 DeepSeek-V2에서 널리 알려진 Multi-Head Latent Attention 계열이�
 
 각 attention layer 뒤에는 Stable LatentMoE가 붙는다. K3는 896개 routed expert 중 16개와 2개 shared expert를 활성화한다. K2보다 expert 수와 활성 expert 수를 모두 늘렸기 때문에, routing imbalance와 학습 불안정성도 함께 커진다. K3는 latent MoE dimension, SiTU-GLU, Quantile Balancing 같은 장치로 높은 sparsity에서도 training을 안정화하려고 한다.
 
+발표자료의 정리를 빌리면 Stable LatentMoE의 안정화 장치는 세 가지로 볼 수 있다. 첫째, expert 출력을 합산한 뒤 RMSNorm을 넣어 token마다 출력 크기가 크게 흔들리는 것을 제한한다. 둘째, SiTU-GLU는 SwiGLU의 곱셈 항이 너무 커지는 문제를 scaled tanh로 누른다. 셋째, Quantile Balancing은 각 expert의 routing score 분포에서 목표 부하에 해당하는 quantile을 찾아 다음 step의 expert bias를 조정한다. 그래서 단순한 "expert 수 증가"가 아니라, expert를 더 많이 두면서도 특정 expert로 몰리지 않게 만드는 제어 장치까지 포함된 구조다.
+
 ### 5. MoonViT-V2: native vision 입력
 
 K3는 text-only 모델이 아니라 native vision을 포함한다. MoonViT-V2가 image/video를 patch 단위 feature로 바꾸고, projector가 이를 language backbone의 embedding space로 연결한다. 그래서 K2 대비 scaling 표에 ViT parameter, layer, patch size, vision attention head가 새로 등장한다.
+
+### 6. NoPE: 위치 인코딩 병목을 줄이는 선택
+
+발표자료는 위치 인코딩 흐름도 함께 짚는다. 초기 Transformer는 sinusoidal position embedding을 입력에 더했고, 이후 RoPE는 attention 단계에서 query/key를 회전시켜 상대 위치 정보를 넣었다. YaRN은 position interpolation, bandwise scaling, attention temperature 같은 장치로 RoPE 기반 context extension을 밀어붙였다. NoPE는 여기서 한 걸음 더 나아가 "일부 경로에서는 명시적 positional encoding 자체가 병목일 수 있다"고 보는 선택이다.
+
+다만 Kimi K3를 "위치 정보가 전혀 없는 모델"로 읽으면 곤란하다. KDA의 recurrent state update는 token 순서에 따라 누적되고 감쇠되므로 암묵적인 순서 정보를 가진다. K3의 포인트는 Gated MLA 경로에서 RoPE/YaRN 같은 명시적 위치 확장 부담을 덜고, KDA와 hybrid stack 전체가 긴 문맥의 순서성과 전역 조회를 나눠 맡는다는 쪽에 가깝다.
 
 ## Long Context: Linear Attention과 Sliding-Window Attention
 
@@ -196,6 +204,8 @@ MoE 쪽에서는 더 sparse한 방향이 핵심이다. 이전 MoE 모델들이 e
 
 마지막으로 post-training에서는 on-policy distillation과 지식 그래프 task synthesis가 언급된다. 영상은 distillation을 단순히 큰 teacher의 답을 작은 student가 따라 하는 것으로만 보지 않는다. student가 실제로 만든 trajectory 위에서 teacher의 분포를 비교하고, 특정 도메인이나 skill을 더 잘하도록 학습시키는 방식이 점점 중요해진다는 관점이다.
 
+발표자료가 마지막에 따로 짚은 학습 인프라도 중요하다. KDA를 긴 sequence에서 실제로 학습하려면 chunkwise KDA처럼 병렬 학습이 가능한 kernel/algorithm이 필요하고, AttnRes도 모든 이전 layer를 순진하게 보지 않도록 Block AttnRes로 비용을 줄여야 한다. 여기에 Per-Head Muon Optimizer처럼 head 단위 최적화 안정성을 높이는 장치가 붙는다. 결국 K3의 구조 변화는 paper architecture만의 문제가 아니라, 긴 context를 학습 가능한 형태로 만드는 infra co-design과 함께 간다.
+
 ## Impact
 
 Kimi K3 같은 모델 리포트를 읽을 때는 큰 숫자보다 병목의 위치를 먼저 보는 편이 좋다.
@@ -233,6 +243,9 @@ Kimi K3 같은 모델 리포트를 읽을 때는 큰 숫자보다 병목의 위�
 - [Attention Is All You Need](https://arxiv.org/abs/1706.03762)
 - [Gated Delta Networks: Improving Mamba2 with Delta Rule](https://arxiv.org/abs/2412.06464)
 - [Qwen3.8-Flash-Next: A New Architecture, Towards Ultimate Cost-Efficiency](https://qwen.ai/blog?id=qwen3.8-flash-next)
+- [Gated Attention for Large Language Models: Non-linearity, Sparsity, and Attention-Sink-Free](https://arxiv.org/abs/2505.06708)
+- [Rope to Nope and Back Again: A New Hybrid Attention Strategy](https://arxiv.org/abs/2501.18795)
+- [LatentMoE: Toward Optimal Accuracy per FLOP and Parameter in Mixture of Experts](https://arxiv.org/abs/2601.18089)
 - [Gemma explained: What’s new in Gemma 3](https://developers.googleblog.com/gemma-explained-whats-new-in-gemma-3/)
 - [DeepSeek-V2: A Strong, Economical, and Efficient Mixture-of-Experts Language Model](https://arxiv.org/abs/2405.04434)
 - [YaRN: Efficient Context Window Extension of Large Language Models](https://arxiv.org/abs/2309.00071)
