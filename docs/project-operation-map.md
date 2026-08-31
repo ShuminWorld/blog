@@ -41,16 +41,16 @@ Codex App에서 이 저장소를 다룰 때 프로젝트 실제 위치는 WSL �
 
 ## 페이지 동작
 
-| 경로                    | 구현 파일                      | 동작                                                                                   |
-| ----------------------- | ------------------------------ | -------------------------------------------------------------------------------------- |
-| `/`                     | `src/pages/index.astro`        | 공개 포스트를 최신순으로 표시                                                          |
-| `/posts/[slug]`         | `src/pages/posts/[slug].astro` | MDX 렌더링, 읽기 시간, 태그, 목차, 이전/다음 글, 댓글, 조회수 표시                     |
-| `/playground`           | `src/pages/playground.astro`   | category/subcategory 기반 클라이언트 필터 UI                                           |
-| `/search`               | `src/pages/search.astro`       | build 후 생성되는 Pagefind UI를 동적 import                                            |
-| `/tags`와 `/tags/[tag]` | `src/pages/tags/`              | 태그 목록과 태그별 포스트 목록                                                         |
-| `/personal`             | `src/pages/personal.astro`     | `personal` 태그가 있는 공개 포스트 목록                                                |
-| `/admin`                | `src/pages/admin.astro`        | Cloudflare Access 보호 대상 카테고리별 비공개 글 관리자. Personal 이동용 MDX 복사 지원 |
-| `/rss.xml`              | `src/pages/rss.xml.ts`         | RSS 피드 생성                                                                          |
+| 경로                    | 구현 파일                      | 동작                                                               |
+| ----------------------- | ------------------------------ | ------------------------------------------------------------------ |
+| `/`                     | `src/pages/index.astro`        | 공개 포스트를 최신순으로 표시                                      |
+| `/posts/[slug]`         | `src/pages/posts/[slug].astro` | MDX 렌더링, 읽기 시간, 태그, 목차, 이전/다음 글, 댓글, 조회수 표시 |
+| `/playground`           | `src/pages/playground.astro`   | category/subcategory 기반 클라이언트 필터 UI                       |
+| `/search`               | `src/pages/search.astro`       | build 후 생성되는 Pagefind UI를 동적 import                        |
+| `/tags`와 `/tags/[tag]` | `src/pages/tags/`              | 태그 목록과 태그별 포스트 목록                                     |
+| `/personal`             | `src/pages/personal.astro`     | `personal` 태그가 있는 공개 포스트 목록                            |
+| `/admin`                | `src/pages/admin.astro`        | Cloudflare Access 보호 대상 카테고리별 비공개 글 읽기 전용 보관함  |
+| `/rss.xml`              | `src/pages/rss.xml.ts`         | RSS 피드 생성                                                      |
 
 ## 공통 UI
 
@@ -75,12 +75,12 @@ Codex App에서 이 저장소를 다룰 때 프로젝트 실제 위치는 WSL �
 
 배포 전에 `wrangler.toml`의 주석 처리된 `[[kv_namespaces]]` 블록에 실제 namespace ID를 넣습니다.
 
-## 비공개 글 관리자 동작
+## 비공개 글 보관함 동작
 
 - `/admin`은 정적 Astro 페이지이지만 `noindex` 메타를 포함하고 sitemap filter에서 제외됩니다.
 - 비공개 글은 `PRIVATE_POSTS_DB` D1 binding의 `private_posts` 테이블에 저장되며 `category`로 분류합니다.
 - 기본 카테고리는 `회고록`이고 초기 preset은 `회고록`, `부동산`입니다.
-- 공개 `Personal` 페이지로 옮길 때는 관리자에서 `Personal MDX 복사`를 사용해 `personal` 태그가 포함된 MDX를 만들고 `src/content/posts/`에 추가합니다.
+- `/admin`과 `/api/private/*`는 목록 및 단일 본문 GET만 지원하고 작성, 수정, 삭제를 제공하지 않습니다.
 - `/api/private/*`는 `Cf-Access-Jwt-Assertion` JWT의 RS256 서명, issuer, audience, exp/nbf,
   `email` claim을 검증합니다.
 - `ADMIN_EMAIL`과 JWT 로그인 이메일이 일치해야 요청을 처리합니다.

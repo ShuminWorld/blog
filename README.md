@@ -14,33 +14,33 @@
 | 검색               | Pagefind, 빌드 시점 인덱싱                                         |
 | 댓글               | Giscus, GitHub Discussions 기반                                    |
 | 조회수/방문자 통계 | Cloudflare Workers KV 기반 포스트별 조회수, 오늘 방문자, 총 방문자 |
-| 비공개 글 관리자   | Cloudflare Access + Worker API + D1 기반 개인 관리자               |
+| 비공개 글 보관함   | Cloudflare Access + Worker API + D1 기반 읽기 전용 보관함          |
 | 배포               | Cloudflare Pages/Workers 정적 배포                                 |
 | 자동화             | GitHub Actions, main 배포와 PR 미리보기                            |
 | 코드 품질          | ESLint + Prettier                                                  |
 
 ## 현재 지원되는 기능
 
-| 영역                | 기능                                                                                         | 구현 위치                                                                            |
-| ------------------- | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| 포스트 목록         | 공개 포스트를 최신순으로 표시하고 초안은 제외                                                | `src/pages/index.astro`                                                              |
-| 포스트 상세         | MDX 렌더링, Shiki 코드 하이라이트, 읽기 시간, 이전/다음 글                                   | `src/pages/posts/[slug].astro`                                                       |
-| 조회수              | 포스트 헤더에 세션당 1회 증가하는 조회수 표시                                                | `src/components/ViewCounter.astro`, `src/worker.js`                                  |
-| 방문자 통계         | 전체 페이지 방문을 세션/일 단위로 기록하고 Footer에 오늘 방문자와 총 방문자 표시             | `src/layouts/BaseLayout.astro`, `src/components/Footer.astro`, `src/worker.js`       |
-| 비공개 글 관리자    | `/admin`에서 D1 비공개 글을 `회고록`, `부동산` 등으로 관리하고 Personal 이동용 MDX 복사 지원 | `src/pages/admin.astro`, `src/worker.js`, `migrations/`                              |
-| 목차                | H2/H3 기반 목차와 현재 섹션 강조                                                             | `src/pages/posts/[slug].astro`                                                       |
-| 검색                | Pagefind 검색 페이지와 헤더 검색 모달, `Cmd/Ctrl+K` 단축키                                   | `src/pages/search.astro`, `src/components/Header.astro`                              |
-| 태그                | 전체 태그 목록과 태그별 포스트 목록                                                          | `src/pages/tags/`                                                                    |
-| 카테고리 탐색       | Playground에서 `category`와 `subcategory` 기준 필터링                                        | `src/pages/playground.astro`                                                         |
-| 개인 글             | `personal` 태그 포스트만 모아 표시                                                           | `src/pages/personal.astro`                                                           |
-| 다크모드            | 시스템 설정 감지, 토글, `localStorage` 유지                                                  | `src/layouts/BaseLayout.astro`, `src/components/Header.astro`                        |
-| 댓글                | 포스트 하단 Giscus 댓글                                                                      | `src/components/Comments.astro`                                                      |
-| 코드 복사           | 코드 블록 복사 버튼                                                                          | `src/layouts/BaseLayout.astro`                                                       |
-| 검색 엔진 최적화    | title, description, canonical, OG, Twitter Card                                              | `src/layouts/BaseLayout.astro`                                                       |
-| RSS                 | `/rss.xml` 피드                                                                              | `src/pages/rss.xml.ts`                                                               |
-| Sitemap             | Astro sitemap 통합                                                                           | `astro.config.mjs`                                                                   |
-| WordPress 이전      | NAS WordPress 단일 글을 MDX로 이전하는 Codex 스킬                                            | `.codex/skills/wordpress-migration/`                                                 |
-| YouTube 요약 포스트 | 공개 YouTube transcript/caption 또는 사용자 제공 노트를 요약해 draft 포스트 생성             | `.codex/skills/youtube-summary-blog/`, `.codex/agents/youtube-summary-researcher.md` |
+| 영역                | 기능                                                                             | 구현 위치                                                                            |
+| ------------------- | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 포스트 목록         | 공개 포스트를 최신순으로 표시하고 초안은 제외                                    | `src/pages/index.astro`                                                              |
+| 포스트 상세         | MDX 렌더링, Shiki 코드 하이라이트, 읽기 시간, 이전/다음 글                       | `src/pages/posts/[slug].astro`                                                       |
+| 조회수              | 포스트 헤더에 세션당 1회 증가하는 조회수 표시                                    | `src/components/ViewCounter.astro`, `src/worker.js`                                  |
+| 방문자 통계         | 전체 페이지 방문을 세션/일 단위로 기록하고 Footer에 오늘 방문자와 총 방문자 표시 | `src/layouts/BaseLayout.astro`, `src/components/Footer.astro`, `src/worker.js`       |
+| 비공개 글 보관함    | `/admin`에서 D1 비공개 글을 `회고록`, `부동산` 등 카테고리별로 열람              | `src/pages/admin.astro`, `src/worker.js`, `migrations/`                              |
+| 목차                | H2/H3 기반 목차와 현재 섹션 강조                                                 | `src/pages/posts/[slug].astro`                                                       |
+| 검색                | Pagefind 검색 페이지와 헤더 검색 모달, `Cmd/Ctrl+K` 단축키                       | `src/pages/search.astro`, `src/components/Header.astro`                              |
+| 태그                | 전체 태그 목록과 태그별 포스트 목록                                              | `src/pages/tags/`                                                                    |
+| 카테고리 탐색       | Playground에서 `category`와 `subcategory` 기준 필터링                            | `src/pages/playground.astro`                                                         |
+| 개인 글             | `personal` 태그 포스트만 모아 표시                                               | `src/pages/personal.astro`                                                           |
+| 다크모드            | 시스템 설정 감지, 토글, `localStorage` 유지                                      | `src/layouts/BaseLayout.astro`, `src/components/Header.astro`                        |
+| 댓글                | 포스트 하단 Giscus 댓글                                                          | `src/components/Comments.astro`                                                      |
+| 코드 복사           | 코드 블록 복사 버튼                                                              | `src/layouts/BaseLayout.astro`                                                       |
+| 검색 엔진 최적화    | title, description, canonical, OG, Twitter Card                                  | `src/layouts/BaseLayout.astro`                                                       |
+| RSS                 | `/rss.xml` 피드                                                                  | `src/pages/rss.xml.ts`                                                               |
+| Sitemap             | Astro sitemap 통합                                                               | `astro.config.mjs`                                                                   |
+| WordPress 이전      | NAS WordPress 단일 글을 MDX로 이전하는 Codex 스킬                                | `.codex/skills/wordpress-migration/`                                                 |
+| YouTube 요약 포스트 | 공개 YouTube transcript/caption 또는 사용자 제공 노트를 요약해 draft 포스트 생성 | `.codex/skills/youtube-summary-blog/`, `.codex/agents/youtube-summary-researcher.md` |
 
 ## 추후 구현하거나 정리할 기능
 
@@ -223,11 +223,10 @@ npx wrangler kv namespace create BLOG_VIEWS
 - `/api/views/popular`: 홈 인기 글 목록용 조회수 조회
 - `/api/visitors`: 오늘 방문자와 총 방문자 조회/기록
 
-비공개 글 관리자는 Cloudflare Access로 보호되는 `/admin`과 `/api/private/*`를 사용합니다.
+비공개 글 보관함은 Cloudflare Access로 보호되는 `/admin`과 `/api/private/*`를 사용합니다.
 글은 Cloudflare D1 `PRIVATE_POSTS_DB`에만 저장되며 Astro 정적 콘텐츠, Pagefind, sitemap, RSS에
 포함되지 않습니다. 설정 절차는 `docs/cloudflare-private-admin.md`를 기준으로 합니다.
-공개 `Personal` 페이지로 옮길 때는 관리자에서 `Personal MDX 복사`를 사용해 `personal` 태그가
-포함된 MDX 초안을 만들 수 있습니다.
+웹 화면과 API는 목록 및 본문 조회만 지원하며 작성, 수정, 삭제 기능은 제공하지 않습니다.
 
 방문자 통계는 `src/layouts/BaseLayout.astro`에서 페이지 방문 시 하루 1회 기록하고,
 `src/components/Footer.astro`에서 `오늘 n · 전체 n` 형식으로 표시합니다. 기준 날짜는

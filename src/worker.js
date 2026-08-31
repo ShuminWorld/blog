@@ -4,10 +4,7 @@ const JSON_HEADERS = {
 };
 
 const ACCESS_JWT_HEADER = 'Cf-Access-Jwt-Assertion';
-const MAX_PRIVATE_CONTENT_LENGTH = 250_000;
 const MAX_PRIVATE_CATEGORY_LENGTH = 80;
-const MAX_PRIVATE_DESCRIPTION_LENGTH = 500;
-const MAX_PRIVATE_TITLE_LENGTH = 180;
 const PRIVATE_POST_SELECT =
   'id, slug, title, category, description, content, created_at, updated_at, author_email';
 const PRIVATE_POST_LIST_SELECT =
@@ -190,16 +187,6 @@ async function verifyAccessJwt(request, env) {
   return { email };
 }
 
-function normalizePrivateSlug(value) {
-  if (typeof value !== 'string') return null;
-
-  const slug = value.trim().toLowerCase();
-  if (!/^[a-z0-9][a-z0-9-]{1,119}$/.test(slug)) return null;
-  if (slug.includes('--')) return null;
-
-  return slug;
-}
-
 function normalizePrivateCategory(value) {
   if (typeof value !== 'string') return DEFAULT_PRIVATE_CATEGORY;
 
@@ -208,50 +195,6 @@ function normalizePrivateCategory(value) {
   if (category.length > MAX_PRIVATE_CATEGORY_LENGTH) return null;
 
   return category;
-}
-
-function normalizePrivatePostPayload(payload, { partial = false } = {}) {
-  const title = typeof payload?.title === 'string' ? payload.title.trim() : '';
-  const slug = normalizePrivateSlug(payload?.slug);
-  const category = normalizePrivateCategory(payload?.category);
-  const description = typeof payload?.description === 'string' ? payload.description.trim() : '';
-  const content = typeof payload?.content === 'string' ? payload.content : '';
-  const normalized = {};
-
-  if (!partial || Object.hasOwn(payload ?? {}, 'title')) {
-    if (!title || title.length > MAX_PRIVATE_TITLE_LENGTH) return null;
-    normalized.title = title;
-  }
-
-  if (!partial || Object.hasOwn(payload ?? {}, 'slug')) {
-    if (!slug) return null;
-    normalized.slug = slug;
-  }
-
-  if (!partial || Object.hasOwn(payload ?? {}, 'category')) {
-    if (!category) return null;
-    normalized.category = category;
-  }
-
-  if (!partial || Object.hasOwn(payload ?? {}, 'description')) {
-    if (description.length > MAX_PRIVATE_DESCRIPTION_LENGTH) return null;
-    normalized.description = description;
-  }
-
-  if (!partial || Object.hasOwn(payload ?? {}, 'content')) {
-    if (!content.trim() || content.length > MAX_PRIVATE_CONTENT_LENGTH) return null;
-    normalized.content = content;
-  }
-
-  return normalized;
-}
-
-async function parseJsonBody(request) {
-  try {
-    return await request.json();
-  } catch {
-    return null;
-  }
 }
 
 function privatePostPublicShape(row) {
@@ -281,42 +224,9 @@ function privatePostListShape(row) {
   };
 }
 
-async function createPrivatePost(request, env, admin) {
-  const payload = normalizePrivatePostPayload(await parseJsonBody(request));
-  if (!payload) return json({ error: 'Invalid private post payload' }, { status: 400 });
-
-  const now = new Date().toISOString();
-
-  try {
-    const result = await env.PRIVATE_POSTS_DB.prepare(
-      `INSERT INTO private_posts (slug, title, category, description, content, created_at, updated_at, author_email)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-       RETURNING ${PRIVATE_POST_SELECT}`
-    )
-      .bind(
-        payload.slug,
-        payload.title,
-        payload.category,
-        payload.description,
-        payload.content,
-        now,
-        now,
-        admin.email
-      )
-      .first();
-
-    return json({ post: privatePostPublicShape(result) }, { status: 201 });
-  } catch (error) {
-    if (String(error?.message ?? '').includes('UNIQUE')) {
-      return json({ error: 'Slug already exists' }, { status: 409 });
-    }
-    throw error;
-  }
-}
-
 async function listPrivatePosts(request, env) {
   if (request.method !== 'GET') {
-    return json({ error: 'Method not allowed' }, { status: 405, headers: { allow: 'GET, POST' } });
+    return json({ error: 'Method not allowed' }, { status: 405, headers: { allow: 'GET' } });
   }
 
   const requestUrl = new URL(request.url);
@@ -358,93 +268,30 @@ async function readPrivatePost(env, id) {
     .first();
 }
 
-async function updatePrivatePost(request, env, id) {
-  const payload = normalizePrivatePostPayload(await parseJsonBody(request), { partial: true });
-  if (!payload || Object.keys(payload).length === 0) {
-    return json({ error: 'Invalid private post payload' }, { status: 400 });
-  }
-
-  const current = await readPrivatePost(env, id);
-  if (!current) return json({ error: 'Private post not found' }, { status: 404 });
-
-  const next = {
-    slug: payload.slug ?? current.slug,
-    title: payload.title ?? current.title,
-    category: payload.category ?? current.category ?? DEFAULT_PRIVATE_CATEGORY,
-    description: payload.description ?? current.description,
-    content: payload.content ?? current.content,
-    updatedAt: new Date().toISOString(),
-  };
-
-  try {
-    const result = await env.PRIVATE_POSTS_DB.prepare(
-      `UPDATE private_posts
-       SET slug = ?, title = ?, category = ?, description = ?, content = ?, updated_at = ?
-       WHERE id = ?
-       RETURNING ${PRIVATE_POST_SELECT}`
-    )
-      .bind(
-        next.slug,
-        next.title,
-        next.category,
-        next.description,
-        next.content,
-        next.updatedAt,
-        id
-      )
-      .first();
-
-    return json({ post: privatePostPublicShape(result) });
-  } catch (error) {
-    if (String(error?.message ?? '').includes('UNIQUE')) {
-      return json({ error: 'Slug already exists' }, { status: 409 });
-    }
-    throw error;
-  }
-}
-
-async function deletePrivatePost(env, id) {
-  const result = await env.PRIVATE_POSTS_DB.prepare('DELETE FROM private_posts WHERE id = ?')
-    .bind(id)
-    .run();
-
-  if (!result.meta?.changes) return json({ error: 'Private post not found' }, { status: 404 });
-
-  return json({ ok: true });
-}
-
 function parsePrivatePostId(pathname) {
   const match = pathname.match(/^\/api\/private\/posts\/(\d+)$/);
   return match ? Number.parseInt(match[1], 10) : null;
 }
 
 async function handlePrivatePosts(request, env) {
-  const admin = await verifyAccessJwt(request, env);
-  if (!admin) return unauthorized();
+  if (!(await verifyAccessJwt(request, env))) return unauthorized();
 
   const requestUrl = new URL(request.url);
 
   if (requestUrl.pathname === '/api/private/posts') {
-    if (request.method === 'POST') return createPrivatePost(request, env, admin);
     return listPrivatePosts(request, env);
   }
 
   const id = parsePrivatePostId(requestUrl.pathname);
   if (!id) return json({ error: 'Not found' }, { status: 404 });
 
-  if (request.method === 'GET') {
-    const post = await readPrivatePost(env, id);
-    if (!post) return json({ error: 'Private post not found' }, { status: 404 });
-    return json({ post: privatePostPublicShape(post) });
+  if (request.method !== 'GET') {
+    return json({ error: 'Method not allowed' }, { status: 405, headers: { allow: 'GET' } });
   }
 
-  if (request.method === 'PUT') return updatePrivatePost(request, env, id);
-  if (request.method === 'DELETE') return deletePrivatePost(env, id);
-
-  return json(
-    { error: 'Method not allowed' },
-    { status: 405, headers: { allow: 'GET, PUT, DELETE' } }
-  );
+  const post = await readPrivatePost(env, id);
+  if (!post) return json({ error: 'Private post not found' }, { status: 404 });
+  return json({ post: privatePostPublicShape(post) });
 }
 
 async function handlePostView(request, env) {
@@ -579,13 +426,6 @@ const worker = {
   },
 };
 
-export {
-  handlePrivatePosts,
-  normalizePrivatePostPayload,
-  normalizePrivateCategory,
-  normalizePrivateSlug,
-  requiredPrivateEnv,
-  verifyAccessJwt,
-};
+export { handlePrivatePosts, normalizePrivateCategory, requiredPrivateEnv, verifyAccessJwt };
 
 export default worker;

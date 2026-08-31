@@ -24,7 +24,7 @@
 - [x] PR preview workflow 구성
 - [x] WordPress 이전용 Codex skill과 subagent 설정 구성
 - [x] 포스트 조회수 표시와 Cloudflare KV 기반 기록 구성
-- [x] Cloudflare Access와 D1 기반 비공개 글 관리자 구성
+- [x] Cloudflare Access와 D1 기반 읽기 전용 비공개 글 보관함 구성
 - [x] 프로젝트 동작 지도와 agent/skill 운영 문서 구성
 - [x] 요청별 Markdown 변경 기록 체계 구성
 - [x] 공개 도메인을 `https://shumin.co.kr` 기준으로 정리

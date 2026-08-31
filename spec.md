@@ -35,26 +35,26 @@ cover: '/images/posts/example/cover.png'
 
 ## 현재 지원 기능
 
-| 기능              | 요구사항                                                                                 | 현재 구현                                                                                               |
-| ----------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| 홈 포스트 목록    | 공개 포스트를 최신순으로 표시                                                            | 구현됨. 페이지네이션은 아직 없음                                                                        |
-| 포스트 상세       | MDX 렌더링, 코드 하이라이트, 읽기 시간, 이전/다음 글                                     | 구현됨                                                                                                  |
-| 목차              | H2/H3 기반 목차                                                                          | 구현됨. xl 이상 화면에서 우측 고정                                                                      |
-| 태그 시스템       | 전체 태그, 태그별 목록, 포스트 태그 링크                                                 | 구현됨                                                                                                  |
-| 검색              | Pagefind 검색                                                                            | 구현됨. 검색 페이지와 헤더 모달 지원                                                                    |
-| 다크모드          | 시스템 설정 감지, 수동 토글, 저장                                                        | 구현됨                                                                                                  |
-| 모바일 네비게이션 | 작은 화면 메뉴                                                                           | 구현됨                                                                                                  |
-| 댓글              | 포스트별 댓글                                                                            | 구현됨. Giscus 사용                                                                                     |
-| SEO               | title, description, canonical, OG, Twitter Card                                          | 구현됨. 실제 도메인 값은 `https://shumin.co.kr` 기준                                                    |
-| RSS               | RSS feed                                                                                 | 구현됨                                                                                                  |
-| Sitemap           | sitemap 자동 생성                                                                        | 구현됨                                                                                                  |
-| Playground        | 기술 카테고리별 탐색                                                                     | 구현됨                                                                                                  |
-| Personal          | 개인 글 목록                                                                             | 구현됨. `personal` 태그 기반                                                                            |
-| WordPress 이전    | 단일 글 추출, 변환, PR workflow                                                          | Codex skill과 문서로 지원                                                                               |
-| PR Preview        | PR별 Cloudflare Pages preview                                                            | GitHub Actions로 구현됨                                                                                 |
-| 조회수/방문자 수  | 포스트별 조회수 기록과 표시                                                              | Cloudflare Worker + KV 기반으로 구현됨. KV binding 연결 필요                                            |
-| 비공개 글 관리자  | Cloudflare Access 보호 관리자에서 `회고록`, `부동산` 중심 비공개 글 카테고리 관리와 CRUD | `/admin`, `/api/private/*`, Cloudflare D1 기반으로 구현됨. Personal 이동용 MDX 복사 지원                |
-| 운영 문서화       | 프로젝트 동작과 agent/skill 운용 기억                                                    | `docs/project-operation-map.md`, `docs/agent-skill-operating-model.md`, `docs/change-records/`로 구현됨 |
+| 기능              | 요구사항                                                                              | 현재 구현                                                                                               |
+| ----------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 홈 포스트 목록    | 공개 포스트를 최신순으로 표시                                                         | 구현됨. 페이지네이션은 아직 없음                                                                        |
+| 포스트 상세       | MDX 렌더링, 코드 하이라이트, 읽기 시간, 이전/다음 글                                  | 구현됨                                                                                                  |
+| 목차              | H2/H3 기반 목차                                                                       | 구현됨. xl 이상 화면에서 우측 고정                                                                      |
+| 태그 시스템       | 전체 태그, 태그별 목록, 포스트 태그 링크                                              | 구현됨                                                                                                  |
+| 검색              | Pagefind 검색                                                                         | 구현됨. 검색 페이지와 헤더 모달 지원                                                                    |
+| 다크모드          | 시스템 설정 감지, 수동 토글, 저장                                                     | 구현됨                                                                                                  |
+| 모바일 네비게이션 | 작은 화면 메뉴                                                                        | 구현됨                                                                                                  |
+| 댓글              | 포스트별 댓글                                                                         | 구현됨. Giscus 사용                                                                                     |
+| SEO               | title, description, canonical, OG, Twitter Card                                       | 구현됨. 실제 도메인 값은 `https://shumin.co.kr` 기준                                                    |
+| RSS               | RSS feed                                                                              | 구현됨                                                                                                  |
+| Sitemap           | sitemap 자동 생성                                                                     | 구현됨                                                                                                  |
+| Playground        | 기술 카테고리별 탐색                                                                  | 구현됨                                                                                                  |
+| Personal          | 개인 글 목록                                                                          | 구현됨. `personal` 태그 기반                                                                            |
+| WordPress 이전    | 단일 글 추출, 변환, PR workflow                                                       | Codex skill과 문서로 지원                                                                               |
+| PR Preview        | PR별 Cloudflare Pages preview                                                         | GitHub Actions로 구현됨                                                                                 |
+| 조회수/방문자 수  | 포스트별 조회수 기록과 표시                                                           | Cloudflare Worker + KV 기반으로 구현됨. KV binding 연결 필요                                            |
+| 비공개 글 보관함  | Cloudflare Access 보호 화면에서 `회고록`, `부동산` 중심 비공개 글을 카테고리별로 열람 | `/admin`, `/api/private/*`, Cloudflare D1 기반 읽기 전용으로 구현됨                                     |
+| 운영 문서화       | 프로젝트 동작과 agent/skill 운용 기억                                                 | `docs/project-operation-map.md`, `docs/agent-skill-operating-model.md`, `docs/change-records/`로 구현됨 |
 
 ## 추후 구현 후보
 

@@ -5,8 +5,6 @@ import { DatabaseSync } from 'node:sqlite';
 import {
   handlePrivatePosts,
   normalizePrivateCategory,
-  normalizePrivatePostPayload,
-  normalizePrivateSlug,
   requiredPrivateEnv,
 } from '../../src/worker.js';
 
@@ -112,28 +110,9 @@ test('requiredPrivateEnv fails closed when private admin settings are missing', 
   );
 });
 
-test('private post payload validation normalizes accepted fields', () => {
-  assert.equal(normalizePrivateSlug('Private-Note'), 'private-note');
-  assert.equal(normalizePrivateSlug('bad/slug'), null);
+test('private post category normalization supports read filters', () => {
   assert.equal(normalizePrivateCategory('  Paper   Review  '), 'Paper Review');
   assert.equal(normalizePrivateCategory(''), '회고록');
-
-  assert.deepEqual(
-    normalizePrivatePostPayload({
-      title: ' Test ',
-      slug: 'Test-Post',
-      category: ' Memo ',
-      description: ' description ',
-      content: '# Body',
-    }),
-    {
-      title: 'Test',
-      slug: 'test-post',
-      category: 'Memo',
-      description: 'description',
-      content: '# Body',
-    }
-  );
 });
 
 test('private API rejects requests before D1 access when Access config is incomplete', async () => {
@@ -180,6 +159,40 @@ test('private API verifies Access JWT issuer, audience, signature, and admin ema
   assert.equal(payload.posts[0].slug, 'private-note');
   assert.equal(payload.posts[0].category, 'Memo');
   assert.equal(db.calls.length, 1);
+});
+
+test('private API rejects authenticated write methods without accessing D1', async () => {
+  const issuer = 'https://team.cloudflareaccess.com';
+  const audience = 'access-audience-tag';
+  const adminEmail = 'admin@example.com';
+  const { jwt, jwk } = await createAccessJwt({ issuer, audience, email: adminEmail });
+  const db = createListDbMock();
+
+  globalThis.fetch = async () => Response.json({ keys: [jwk] });
+
+  for (const [path, method] of [
+    ['/api/private/posts', 'POST'],
+    ['/api/private/posts/1', 'PUT'],
+    ['/api/private/posts/1', 'DELETE'],
+  ]) {
+    const response = await handlePrivatePosts(
+      new Request(`https://example.com${path}`, {
+        method,
+        headers: { 'Cf-Access-Jwt-Assertion': jwt },
+      }),
+      {
+        PRIVATE_POSTS_DB: db,
+        CF_ACCESS_ISSUER: issuer,
+        CF_ACCESS_AUD: audience,
+        ADMIN_EMAIL: adminEmail,
+      }
+    );
+
+    assert.equal(response.status, 405);
+    assert.equal(response.headers.get('allow'), 'GET');
+  }
+
+  assert.equal(db.calls.length, 0);
 });
 
 test('private API rejects a valid Access JWT for a non-admin email', async () => {
