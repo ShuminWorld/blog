@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { afterEach, test } from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
 import {
   handlePrivatePosts,
   normalizePrivateCategory,
@@ -234,4 +236,34 @@ test('private API fails closed when Access JWKS cannot be loaded', async () => {
 
   assert.equal(response.status, 401);
   assert.equal(db.calls.length, 0);
+});
+
+test('private post migrations seed memoir and real estate examples without duplicates', async () => {
+  const schema = await readFile(
+    new URL('../../migrations/0001_private_posts.sql', import.meta.url),
+    'utf8'
+  );
+  const examples = await readFile(
+    new URL('../../migrations/0002_example_private_posts.sql', import.meta.url),
+    'utf8'
+  );
+  const db = new DatabaseSync(':memory:');
+
+  try {
+    db.exec(schema);
+    db.exec(examples);
+    db.exec(examples);
+
+    const posts = db
+      .prepare('SELECT slug, category FROM private_posts ORDER BY slug')
+      .all()
+      .map(({ slug, category }) => ({ slug, category }));
+
+    assert.deepEqual(posts, [
+      { slug: 'example-real-estate-home-search-criteria', category: '부동산' },
+      { slug: 'example-retrospective-blog-renewal', category: '회고록' },
+    ]);
+  } finally {
+    db.close();
+  }
 });

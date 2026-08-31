@@ -35,7 +35,9 @@ database_id = "REPLACE_WITH_D1_DATABASE_ID"
 migrations_dir = "migrations"
 ```
 
-마이그레이션 파일은 `migrations/0001_private_posts.sql`입니다.
+마이그레이션은 테이블을 만드는 `migrations/0001_private_posts.sql`과 관리자 동작 확인용
+예제 글 두 건을 추가하는 `migrations/0002_example_private_posts.sql`로 구성됩니다. 예제 글은
+`INSERT OR IGNORE`로 추가되므로 같은 마이그레이션을 다시 확인해도 중복되지 않습니다.
 
 ```bash
 npx wrangler d1 migrations apply blog-private-posts --remote
