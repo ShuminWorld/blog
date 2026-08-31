@@ -159,10 +159,16 @@ import BaseLayout from '@layouts/BaseLayout.astro';
   </section>
 
   <script>
+    import {
+      createPrivateAdminPreviewPosts,
+      isPrivateAdminPreviewHostname,
+    } from '@utils/private-admin-preview';
+
     const state = {
       posts: [],
       selectedId: '',
       selectedCategory: '',
+      previewMode: isPrivateAdminPreviewHostname(window.location.hostname),
     };
 
     const DEFAULT_CATEGORY = '회고록';
@@ -351,6 +357,16 @@ ${contentInput?.value ?? ''}
           '<p class="px-4 py-5 text-sm text-gray-500 dark:text-gray-400">불러오는 중...</p>';
       }
 
+      if (state.previewMode) {
+        if (state.posts.length === 0) state.posts = createPrivateAdminPreviewPosts();
+        renderCategoryFilter();
+        renderList();
+        setAlert(
+          'Cloudflare Pages 프리뷰입니다. 예제 글과 변경사항은 이 페이지를 새로고침하기 전까지만 유지됩니다.'
+        );
+        return;
+      }
+
       try {
         const payload = await requestJson('/api/private/posts?limit=100');
         state.posts = payload.posts ?? [];
@@ -368,6 +384,14 @@ ${contentInput?.value ?? ''}
     listEl?.addEventListener('click', async (event) => {
       const button = event.target.closest('[data-post-id]');
       if (!button) return;
+
+      if (state.previewMode) {
+        const post = state.posts.find(
+          (candidate) => String(candidate.id) === String(button.dataset.postId)
+        );
+        if (post) fillForm(post);
+        return;
+      }
 
       try {
         const payload = await requestJson(`/api/private/posts/${button.dataset.postId}`);
@@ -406,13 +430,38 @@ ${contentInput?.value ?? ''}
       clearAlert();
 
       const id = idInput?.value;
-      const body = JSON.stringify({
+      const postInput = {
         title: titleInput?.value,
         slug: slugInput?.value,
-        category: categoryInput?.value,
+        category: normalizeCategory(categoryInput?.value),
         description: descriptionInput?.value,
         content: contentInput?.value,
-      });
+      };
+
+      if (state.previewMode) {
+        const now = new Date().toISOString();
+        const existing = state.posts.find((post) => String(post.id) === String(id));
+        const post = existing
+          ? { ...existing, ...postInput, updatedAt: now }
+          : {
+              id: Math.max(0, ...state.posts.map((candidate) => Number(candidate.id))) + 1,
+              ...postInput,
+              createdAt: now,
+              updatedAt: now,
+              authorEmail: 'preview@local.invalid',
+            };
+
+        state.posts = [
+          post,
+          ...state.posts.filter((candidate) => String(candidate.id) !== String(post.id)),
+        ];
+        renderCategoryFilter();
+        fillForm(post);
+        setAlert('프리뷰 메모리에 저장했습니다. 새로고침하면 초기 예제 글로 돌아갑니다.');
+        return;
+      }
+
+      const body = JSON.stringify(postInput);
 
       try {
         const payload = await requestJson(id ? `/api/private/posts/${id}` : '/api/private/posts', {
@@ -431,6 +480,14 @@ ${contentInput?.value ?? ''}
       const id = idInput?.value;
       if (!id) return;
       if (!confirm('이 비공개 글을 삭제할까요?')) return;
+
+      if (state.previewMode) {
+        state.posts = state.posts.filter((post) => String(post.id) !== String(id));
+        renderCategoryFilter();
+        resetForm();
+        setAlert('프리뷰 메모리에서 삭제했습니다. 새로고침하면 초기 예제 글로 돌아갑니다.');
+        return;
+      }
 
       try {
         await requestJson(`/api/private/posts/${id}`, { method: 'DELETE' });

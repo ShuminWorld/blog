@@ -22,6 +22,10 @@ MDX를 만든 뒤 `src/content/posts/{slug}.mdx`로 추가합니다. `/personal`
 있는 공개 포스트만 보여주므로, 복사되는 MDX에는 `tags: ["personal", "<private-category>"]`가
 포함됩니다.
 
+Cloudflare Pages PR preview는 정적 `dist`만 배포하므로 Worker API와 D1을 사용하지 않습니다.
+대신 `*.pages.dev`의 `/admin`은 `회고록`, `부동산` 예제 글을 브라우저 메모리에 불러옵니다.
+프리뷰에서 작성, 수정, 삭제를 시험할 수 있지만 변경 내용은 페이지 새로고침 시 초기화됩니다.
+
 ## D1 설정
 
 운영자가 Cloudflare 계정에서 D1 database를 만든 뒤 `wrangler.toml`의 주석 처리된 블록을

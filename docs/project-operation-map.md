@@ -94,7 +94,7 @@ Codex App에서 이 저장소를 다룰 때 프로젝트 실제 위치는 WSL �
 | 경로        | 기준 파일                                               | 동작                                                                                            |
 | ----------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | main 배포   | `.github/workflows/deploy.yml`                          | `npm ci`, `npm run build`, `wrangler deploy`                                                    |
-| PR preview  | `.github/workflows/preview.yml`, `preview-reusable.yml` | PR별 Cloudflare preview 생성                                                                    |
+| PR preview  | `.github/workflows/preview.yml`, `preview-reusable.yml` | PR별 Cloudflare preview 생성. `/admin`은 D1 대신 브라우저 메모리 예제를 사용                    |
 | Worker 설정 | `wrangler.toml`                                         | `dist`를 assets로 서빙하고 `/api/*`는 Worker 우선 실행, `shumin.co.kr` custom domain route 포함 |
 | 도메인 설정 | `astro.config.mjs`, `public/robots.txt`                 | canonical, sitemap, RSS 기준 URL을 `https://shumin.co.kr`로 생성                                |
 
