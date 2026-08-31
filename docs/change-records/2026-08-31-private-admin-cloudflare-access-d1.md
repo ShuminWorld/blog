@@ -34,6 +34,7 @@
 - 웹 화면과 API 모두 작성, 수정, 삭제 기능을 제공하지 않는다.
 - 비공개 글 본문은 raw Markdown 대신 GFM 문서로 렌더링하며 raw HTML과 위험한 링크는 차단한다.
 - 카테고리는 Playground와 같은 데스크톱 사이드바와 모바일 가로 필터로 한눈에 탐색한다.
+- 카테고리 전환 중 sidebar DOM과 본문 높이를 유지하고 sticky containing block을 고정해 필터 위치가 움직이지 않도록 한다.
 - 관리자 페이지 소개 문구는 `나만의 공간`으로 표시한다.
 - 비공개 글은 Astro 정적 콘텐츠, Pagefind, sitemap, RSS에 포함되지 않는다.
 - `/api/private/*`는 인증 설정 누락, JWT 누락, 서명/issuer/audience/email 불일치 시 401로 닫힌다.

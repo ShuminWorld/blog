@@ -9,11 +9,11 @@ import BaseLayout from '@layouts/BaseLayout.astro';
   noindex
 >
   <div
-    class="admin-shell mx-auto flex w-full max-w-full min-w-0 flex-col overflow-x-hidden lg:max-w-7xl lg:flex-row"
+    class="admin-shell mx-auto flex min-h-[calc(100vh-3.5rem)] w-full max-w-full min-w-0 flex-col overflow-x-hidden [overflow-anchor:none] lg:max-w-7xl lg:flex-row"
     data-pagefind-ignore
   >
     <aside
-      class="hidden h-[calc(100vh-3.5rem)] w-56 shrink-0 flex-col overflow-y-auto border-r border-gray-100 bg-white px-4 py-8 lg:sticky lg:top-14 lg:flex dark:border-gray-800 dark:bg-gray-950"
+      class="hidden h-[calc(100vh-3.5rem)] w-56 shrink-0 flex-col overflow-y-auto border-r border-gray-100 bg-white px-4 py-8 lg:sticky lg:top-14 lg:flex lg:self-start dark:border-gray-800 dark:bg-gray-950"
     >
       <p
         class="mb-4 px-2 text-xs font-semibold tracking-widest text-gray-400 uppercase dark:text-gray-500"
@@ -227,6 +227,27 @@ import BaseLayout from '@layouts/BaseLayout.astro';
       }
     }
 
+    function updateCategorySelection() {
+      document.querySelectorAll('[data-category]').forEach((button) => {
+        const isActive = button.dataset.category === state.selectedCategory;
+        button.classList.toggle('bg-gray-100', isActive);
+        button.classList.toggle('font-semibold', isActive);
+        button.classList.toggle('text-gray-900', isActive);
+        button.classList.toggle('dark:bg-gray-800', isActive);
+        button.classList.toggle('dark:text-gray-100', isActive);
+
+        button.classList.toggle('text-gray-600', !isActive);
+        button.classList.toggle('dark:text-gray-400', !isActive);
+
+        if (button.closest('#category-mobile')) {
+          button.classList.toggle('border-gray-300', isActive);
+          button.classList.toggle('dark:border-gray-600', isActive);
+          button.classList.toggle('border-gray-200', !isActive);
+          button.classList.toggle('dark:border-gray-700', !isActive);
+        }
+      });
+    }
+
     function categoryDesktopButton(value, label, count, dotClass) {
       const isActive = state.selectedCategory === value;
       return `<button type="button" data-category="${escapeHtml(value)}" class="category-btn flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-gray-100 dark:hover:bg-gray-800 ${
@@ -320,10 +341,15 @@ import BaseLayout from '@layouts/BaseLayout.astro';
 
     async function activateCategory(category) {
       state.selectedCategory = category;
-      renderCategoryNavigation();
-      clearReader();
+      state.selectedId = '';
+      updateCategorySelection();
+      renderList();
       const firstPost = visiblePosts()[0];
-      if (firstPost) await selectPost(firstPost.id);
+      if (firstPost) {
+        await selectPost(firstPost.id);
+      } else {
+        clearReader();
+      }
     }
 
     async function loadPosts() {
