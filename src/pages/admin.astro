@@ -5,100 +5,122 @@ import BaseLayout from '@layouts/BaseLayout.astro';
 <BaseLayout
   title="Private Posts"
   description="Cloudflare Access protected private post archive"
-  wide
+  fullWidth={true}
   noindex
 >
-  <section class="space-y-6" data-pagefind-ignore>
-    <div class="border-b border-gray-200 pb-5 dark:border-gray-800">
-      <p class="text-sm font-medium text-emerald-700 dark:text-emerald-300">Private Archive</p>
-      <h1 class="mt-1 text-3xl font-bold tracking-normal text-gray-950 dark:text-white">
-        비공개 글
-      </h1>
-      <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
-        회고록과 부동산 기록을 카테고리별로 찾아 읽는 공간입니다.
-      </p>
-    </div>
-
-    <div
-      id="admin-alert"
-      class="hidden rounded-md border px-4 py-3 text-sm"
-      role="status"
-      aria-live="polite"
+  <div
+    class="admin-shell mx-auto flex w-full max-w-full min-w-0 flex-col overflow-x-hidden lg:max-w-7xl lg:flex-row"
+    data-pagefind-ignore
+  >
+    <aside
+      class="hidden h-[calc(100vh-3.5rem)] w-56 shrink-0 flex-col overflow-y-auto border-r border-gray-100 bg-white px-4 py-8 lg:sticky lg:top-14 lg:flex dark:border-gray-800 dark:bg-gray-950"
     >
-    </div>
+      <p
+        class="mb-4 px-2 text-xs font-semibold tracking-widest text-gray-400 uppercase dark:text-gray-500"
+      >
+        Categories
+      </p>
+      <nav id="category-sidebar" aria-label="비공개 글 카테고리">
+        <p class="px-3 py-2 text-sm text-gray-400 dark:text-gray-500">불러오는 중...</p>
+      </nav>
+    </aside>
 
-    <div class="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
-      <aside class="space-y-3">
-        <div class="flex items-center justify-between gap-3">
-          <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-200">글 목록</h2>
-          <button
-            id="refresh-posts"
-            class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-900"
-            type="button"
-          >
-            새로고침
-          </button>
+    <div class="w-full min-w-0 flex-1">
+      <div
+        id="category-mobile"
+        class="flex w-full min-w-0 items-center gap-2 overflow-x-auto border-b border-gray-100 bg-white px-4 py-3 lg:hidden dark:border-gray-800 dark:bg-gray-950"
+        aria-label="비공개 글 카테고리"
+      >
+        <span class="text-sm text-gray-400 dark:text-gray-500">불러오는 중...</span>
+      </div>
+
+      <section class="w-full min-w-0 px-4 py-8 sm:px-10 sm:py-10">
+        <div class="mb-8 border-b border-gray-200 pb-5 dark:border-gray-800">
+          <p class="text-sm font-medium text-emerald-700 dark:text-emerald-300">Private Archive</p>
+          <h1 class="mt-1 text-3xl font-bold tracking-normal text-gray-950 dark:text-white">
+            비공개 글
+          </h1>
+          <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">나만의 공간</p>
         </div>
-
-        <label class="block space-y-1.5">
-          <span class="text-sm font-medium text-gray-700 dark:text-gray-200">카테고리</span>
-          <select
-            id="category-filter"
-            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:focus:ring-emerald-950"
-          >
-            <option value="">전체</option>
-          </select>
-        </label>
 
         <div
-          id="post-list"
-          class="min-h-72 overflow-hidden rounded-md border border-gray-200 dark:border-gray-800"
+          id="admin-alert"
+          class="hidden rounded-md border px-4 py-3 text-sm"
+          role="status"
+          aria-live="polite"
         >
-          <p class="px-4 py-5 text-sm text-gray-500 dark:text-gray-400">불러오는 중...</p>
-        </div>
-      </aside>
-
-      <article
-        id="post-detail"
-        class="min-h-[520px] rounded-md border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950 sm:p-7"
-      >
-        <div id="post-empty" class="flex min-h-[440px] items-center justify-center text-center">
-          <div>
-            <p class="text-sm font-medium text-gray-700 dark:text-gray-200">읽을 글을 선택하세요</p>
-            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              왼쪽 목록에서 글을 선택하면 본문이 표시됩니다.
-            </p>
-          </div>
         </div>
 
-        <div id="post-reader" class="hidden">
-          <span
-            id="post-category"
-            class="inline-flex rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
-          ></span>
-          <h2
-            id="post-title"
-            class="mt-3 text-2xl font-bold leading-tight text-gray-950 dark:text-white"
+        <div class="mt-6 grid min-w-0 gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
+          <aside class="min-w-0 space-y-3">
+            <div class="flex items-center justify-between gap-3">
+              <div>
+                <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-200">글 목록</h2>
+                <p id="post-count" class="mt-0.5 text-xs text-gray-400 dark:text-gray-500"></p>
+              </div>
+              <button
+                id="refresh-posts"
+                class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-900"
+                type="button"
+              >
+                새로고침
+              </button>
+            </div>
+
+            <div id="post-list" class="grid min-h-40 gap-3">
+              <p class="py-5 text-sm text-gray-500 dark:text-gray-400">불러오는 중...</p>
+            </div>
+          </aside>
+
+          <article
+            id="post-detail"
+            class="min-h-[520px] min-w-0 rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950 sm:p-8"
           >
-          </h2>
-          <p id="post-description" class="mt-3 text-sm leading-6 text-gray-500 dark:text-gray-400">
-          </p>
-          <p
-            id="post-meta"
-            class="mt-4 border-b border-gray-200 pb-4 text-xs text-gray-400 dark:border-gray-800 dark:text-gray-500"
-          >
-          </p>
-          <div
-            id="post-content"
-            class="mt-6 whitespace-pre-wrap break-words text-[15px] leading-7 text-gray-800 dark:text-gray-200"
-          >
-          </div>
+            <div id="post-empty" class="flex min-h-[440px] items-center justify-center text-center">
+              <div>
+                <p class="text-sm font-medium text-gray-700 dark:text-gray-200">
+                  읽을 글을 선택하세요
+                </p>
+                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                  글 목록에서 글을 선택하면 본문이 표시됩니다.
+                </p>
+              </div>
+            </div>
+
+            <div id="post-reader" class="hidden">
+              <span
+                id="post-category"
+                class="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+              ></span>
+              <h2
+                id="post-title"
+                class="mt-4 text-2xl leading-tight font-bold text-gray-950 dark:text-white sm:text-3xl"
+              >
+              </h2>
+              <p
+                id="post-description"
+                class="mt-3 text-sm leading-6 text-gray-500 dark:text-gray-400"
+              >
+              </p>
+              <p
+                id="post-meta"
+                class="mt-5 border-b border-gray-200 pb-5 text-xs text-gray-400 dark:border-gray-800 dark:text-gray-500"
+              >
+              </p>
+              <div
+                id="post-content"
+                class="prose prose-gray mt-8 max-w-none break-words prose-headings:scroll-mt-20 prose-a:text-emerald-700 prose-pre:overflow-x-auto prose-img:rounded-lg dark:prose-invert dark:prose-a:text-emerald-300"
+              >
+              </div>
+            </div>
+          </article>
         </div>
-      </article>
+      </section>
     </div>
-  </section>
+  </div>
 
   <script>
+    import { renderPrivateMarkdown } from '@utils/renderPrivateMarkdown';
     import {
       createPrivateAdminPreviewPosts,
       isPrivateAdminPreviewHostname,
@@ -113,8 +135,10 @@ import BaseLayout from '@layouts/BaseLayout.astro';
 
     const DEFAULT_CATEGORY = '회고록';
     const listEl = document.getElementById('post-list');
+    const countEl = document.getElementById('post-count');
     const alertEl = document.getElementById('admin-alert');
-    const categoryFilter = document.getElementById('category-filter');
+    const sidebarEl = document.getElementById('category-sidebar');
+    const mobileCategoriesEl = document.getElementById('category-mobile');
     const emptyEl = document.getElementById('post-empty');
     const readerEl = document.getElementById('post-reader');
     const categoryEl = document.getElementById('post-category');
@@ -152,6 +176,12 @@ import BaseLayout from '@layouts/BaseLayout.astro';
         .replace(/'/g, '&#039;');
     }
 
+    function categoryDotClass(category) {
+      if (category === '회고록') return 'bg-emerald-500';
+      if (category === '부동산') return 'bg-sky-500';
+      return 'bg-violet-500';
+    }
+
     async function requestJson(path) {
       const response = await fetch(path, { headers: { accept: 'application/json' } });
       const payload = await response.json().catch(() => ({}));
@@ -169,13 +199,63 @@ import BaseLayout from '@layouts/BaseLayout.astro';
         : state.posts;
     }
 
+    function categoryEntries() {
+      const counts = new Map();
+      state.posts.forEach((post) => {
+        const category = normalizeCategory(post.category);
+        counts.set(category, (counts.get(category) ?? 0) + 1);
+      });
+      return [...counts.entries()].sort(([a], [b]) => a.localeCompare(b, 'ko'));
+    }
+
+    function renderCategoryNavigation() {
+      const entries = categoryEntries();
+      if (sidebarEl) {
+        sidebarEl.innerHTML = [
+          categoryDesktopButton('', 'All', state.posts.length, 'bg-gray-400'),
+          ...entries.map(([category, count]) =>
+            categoryDesktopButton(category, category, count, categoryDotClass(category))
+          ),
+        ].join('');
+      }
+
+      if (mobileCategoriesEl) {
+        mobileCategoriesEl.innerHTML = [
+          categoryMobileButton('', 'All'),
+          ...entries.map(([category]) => categoryMobileButton(category, category)),
+        ].join('');
+      }
+    }
+
+    function categoryDesktopButton(value, label, count, dotClass) {
+      const isActive = state.selectedCategory === value;
+      return `<button type="button" data-category="${escapeHtml(value)}" class="category-btn flex w-full items-center justify-between gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-gray-100 dark:hover:bg-gray-800 ${
+        isActive
+          ? 'bg-gray-100 font-semibold text-gray-900 dark:bg-gray-800 dark:text-gray-100'
+          : 'text-gray-600 dark:text-gray-400'
+      }">
+        <span class="flex items-center gap-2"><span class="h-2 w-2 shrink-0 rounded-full ${dotClass}"></span>${escapeHtml(label)}</span>
+        <span class="text-xs text-gray-400">${count}</span>
+      </button>`;
+    }
+
+    function categoryMobileButton(value, label) {
+      const isActive = state.selectedCategory === value;
+      return `<button type="button" data-category="${escapeHtml(value)}" class="category-btn shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+        isActive
+          ? 'border-gray-300 bg-gray-100 text-gray-900 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100'
+          : 'border-gray-200 text-gray-600 hover:bg-gray-100 dark:border-gray-700 dark:text-gray-400 dark:hover:bg-gray-800'
+      }">${escapeHtml(label)}</button>`;
+    }
+
     function renderList() {
       if (!listEl) return;
       const posts = visiblePosts();
+      if (countEl) countEl.textContent = `${posts.length}개의 글`;
 
       if (posts.length === 0) {
         listEl.innerHTML =
-          '<p class="px-4 py-5 text-sm text-gray-500 dark:text-gray-400">해당 카테고리에는 글이 없습니다.</p>';
+          '<p class="rounded-xl border border-gray-200 px-4 py-5 text-sm text-gray-500 dark:border-gray-800 dark:text-gray-400">해당 카테고리에는 글이 없습니다.</p>';
         return;
       }
 
@@ -185,34 +265,20 @@ import BaseLayout from '@layouts/BaseLayout.astro';
           const updated = post.updatedAt
             ? new Date(post.updatedAt).toLocaleDateString('ko-KR')
             : '';
-          return `<button type="button" data-post-id="${post.id}" class="block w-full border-b border-gray-200 px-4 py-3 text-left transition last:border-b-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900 ${
-            isSelected ? 'bg-emerald-50 dark:bg-emerald-950' : ''
+          return `<button type="button" data-post-id="${post.id}" class="group min-w-0 rounded-xl border bg-white p-4 text-left transition-all hover:border-gray-300 hover:shadow-sm dark:bg-gray-900 dark:hover:border-gray-600 ${
+            isSelected
+              ? 'border-emerald-400 ring-1 ring-emerald-200 dark:border-emerald-700 dark:ring-emerald-900'
+              : 'border-gray-100 dark:border-gray-800'
           }">
-            <span class="mb-1 inline-flex rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">${escapeHtml(normalizeCategory(post.category))}</span>
-            <span class="block text-sm font-semibold leading-5 text-gray-900 dark:text-gray-100">${escapeHtml(post.title)}</span>
-            <span class="mt-1 block text-xs text-gray-400 dark:text-gray-500">${updated}</span>
+            <span class="flex items-start justify-between gap-3">
+              <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">${escapeHtml(normalizeCategory(post.category))}</span>
+              <span class="shrink-0 text-xs text-gray-400 dark:text-gray-500">${updated}</span>
+            </span>
+            <span class="mt-3 block text-sm font-semibold leading-5 text-gray-900 transition-colors group-hover:text-emerald-600 dark:text-gray-100 dark:group-hover:text-emerald-400">${escapeHtml(post.title)}</span>
+            <span class="mt-1 line-clamp-2 block text-xs leading-5 text-gray-500 dark:text-gray-400">${escapeHtml(post.description)}</span>
           </button>`;
         })
         .join('');
-    }
-
-    function renderCategoryFilter() {
-      if (!categoryFilter) return;
-      const categories = [
-        ...new Set(
-          state.posts
-            .map((post) => normalizeCategory(post.category))
-            .sort((a, b) => a.localeCompare(b))
-        ),
-      ];
-
-      categoryFilter.innerHTML = [
-        '<option value="">전체</option>',
-        ...categories.map(
-          (category) =>
-            `<option value="${escapeHtml(category)}"${category === state.selectedCategory ? ' selected' : ''}>${escapeHtml(category)}</option>`
-        ),
-      ].join('');
     }
 
     function clearReader() {
@@ -227,7 +293,7 @@ import BaseLayout from '@layouts/BaseLayout.astro';
       if (categoryEl) categoryEl.textContent = normalizeCategory(post.category);
       if (titleEl) titleEl.textContent = post.title ?? '';
       if (descriptionEl) descriptionEl.textContent = post.description ?? '';
-      if (contentEl) contentEl.textContent = post.content ?? '';
+      if (contentEl) contentEl.innerHTML = renderPrivateMarkdown(post.content);
       if (metaEl) {
         const updated = post.updatedAt ? new Date(post.updatedAt).toLocaleString('ko-KR') : '';
         metaEl.textContent = updated ? `마지막 수정 ${updated}` : '';
@@ -252,19 +318,27 @@ import BaseLayout from '@layouts/BaseLayout.astro';
       }
     }
 
+    async function activateCategory(category) {
+      state.selectedCategory = category;
+      renderCategoryNavigation();
+      clearReader();
+      const firstPost = visiblePosts()[0];
+      if (firstPost) await selectPost(firstPost.id);
+    }
+
     async function loadPosts() {
       clearAlert();
       clearReader();
       if (listEl) {
         listEl.innerHTML =
-          '<p class="px-4 py-5 text-sm text-gray-500 dark:text-gray-400">불러오는 중...</p>';
+          '<p class="py-5 text-sm text-gray-500 dark:text-gray-400">불러오는 중...</p>';
       }
 
       try {
         state.posts = state.previewMode
           ? createPrivateAdminPreviewPosts()
           : ((await requestJson('/api/private/posts?limit=100')).posts ?? []);
-        renderCategoryFilter();
+        renderCategoryNavigation();
         renderList();
 
         const firstPost = visiblePosts()[0];
@@ -276,7 +350,7 @@ import BaseLayout from '@layouts/BaseLayout.astro';
         setAlert(error.message, 'error');
         if (listEl) {
           listEl.innerHTML =
-            '<p class="px-4 py-5 text-sm text-red-600 dark:text-red-300">목록을 불러오지 못했습니다.</p>';
+            '<p class="rounded-xl border border-red-200 px-4 py-5 text-sm text-red-600 dark:border-red-900 dark:text-red-300">목록을 불러오지 못했습니다.</p>';
         }
       }
     }
@@ -286,14 +360,14 @@ import BaseLayout from '@layouts/BaseLayout.astro';
       if (button) selectPost(button.dataset.postId);
     });
 
+    function handleCategoryClick(event) {
+      const button = event.target.closest('[data-category]');
+      if (button) activateCategory(button.dataset.category ?? '');
+    }
+
+    sidebarEl?.addEventListener('click', handleCategoryClick);
+    mobileCategoriesEl?.addEventListener('click', handleCategoryClick);
     document.getElementById('refresh-posts')?.addEventListener('click', loadPosts);
-    categoryFilter?.addEventListener('change', async () => {
-      state.selectedCategory = categoryFilter.value;
-      clearReader();
-      renderList();
-      const firstPost = visiblePosts()[0];
-      if (firstPost) await selectPost(firstPost.id);
-    });
 
     loadPosts();
   </script>
