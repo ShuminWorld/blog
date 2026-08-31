@@ -1,7 +1,8 @@
 # Cloudflare Access Private Admin
 
 이 문서는 `/admin` 비공개 글 보관함과 `/api/private/*` 읽기 전용 Worker API 운영 방법을 정리합니다.
-실제 Cloudflare 리소스 생성과 배포는 이 저장소 변경에 포함하지 않습니다.
+운영 Cloudflare Access 애플리케이션과 D1 database가 연결되어 있으며 main 배포 시
+GitHub Actions가 D1 migration을 먼저 적용한 뒤 Worker를 배포합니다.
 
 ## 구성 요약
 
@@ -23,20 +24,22 @@ Cloudflare Pages PR preview는 정적 `dist`만 배포하므로 Worker API와 D1
 
 ## D1 설정
 
-운영자가 Cloudflare 계정에서 D1 database를 만든 뒤 `wrangler.toml`의 주석 처리된 블록을
-uncomment하고 placeholder를 교체합니다.
+운영 D1 database는 `wrangler.toml`의 `PRIVATE_POSTS_DB` binding에 연결되어 있습니다.
 
 ```toml
 [[d1_databases]]
 binding = "PRIVATE_POSTS_DB"
 database_name = "blog-private-posts"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "f7a692c4-e222-4730-a421-52129fae19c0"
 migrations_dir = "migrations"
 ```
 
 마이그레이션은 테이블을 만드는 `migrations/0001_private_posts.sql`과 관리자 동작 확인용
 예제 글 두 건을 추가하는 `migrations/0002_example_private_posts.sql`로 구성됩니다. 예제 글은
 `INSERT OR IGNORE`로 추가되므로 같은 마이그레이션을 다시 확인해도 중복되지 않습니다.
+
+main 배포 워크플로가 다음 명령을 실행하므로 운영 migration은 별도로 적용할 필요가 없습니다.
+로컬에서 수동 복구가 필요한 경우에만 Cloudflare 인증 후 실행합니다.
 
 ```bash
 npx wrangler d1 migrations apply blog-private-posts --remote
@@ -58,22 +61,16 @@ Cloudflare Zero Trust에서 self-hosted application을 만들고 최소한 다�
 Access 정책에는 관리자 이메일만 허용합니다. API도 JWT를 직접 검증하므로 Access 설정이
 잘못되거나 누락되어도 인증 설정이 없으면 401로 fail-closed 됩니다.
 
-Worker 환경 변수:
+Worker 환경 변수는 `wrangler.toml`의 `[vars]`에 설정되어 있습니다.
 
 | 이름               | 값                                                            |
 | ------------------ | ------------------------------------------------------------- |
-| `CF_ACCESS_ISSUER` | Access issuer. 예: `https://<team-name>.cloudflareaccess.com` |
+| `CF_ACCESS_ISSUER` | `https://shumin-private.cloudflareaccess.com`                  |
 | `CF_ACCESS_AUD`    | Access application audience tag                               |
-| `ADMIN_EMAIL`      | 관리자 로그인 이메일                                          |
+| `ADMIN_EMAIL`      | Access 정책에서 허용한 관리자 이메일                          |
 
-Cloudflare dashboard 또는 Wrangler secret/vars로 값을 설정합니다. 민감한 값은 저장소에
-커밋하지 않습니다.
-
-```bash
-npx wrangler secret put CF_ACCESS_ISSUER
-npx wrangler secret put CF_ACCESS_AUD
-npx wrangler secret put ADMIN_EMAIL
-```
+이 값들은 암호나 API 자격 증명이 아니라 JWT 검증 대상 식별값입니다. Cloudflare API token과
+account ID 같은 배포 자격 증명은 계속 GitHub Secrets에만 저장합니다.
 
 ## API 계약
 
@@ -100,10 +97,9 @@ npm run lint
 npm run build
 ```
 
-운영 전:
+운영 확인:
 
-- `wrangler.toml`의 `database_id` 교체
-- D1 migration remote 적용
-- `/admin*`과 `/api/private/*` Cloudflare Access 보호
-- Worker 환경 변수 `CF_ACCESS_ISSUER`, `CF_ACCESS_AUD`, `ADMIN_EMAIL` 설정
+- main 배포 workflow에서 D1 migration과 Worker deploy 성공 확인
+- `/admin*`과 `/api/private/*` Cloudflare Access 보호 확인
 - Access 로그인 이메일과 `ADMIN_EMAIL` 일치 확인
+- `/admin`에서 `회고록`, `부동산` 예제 글 확인

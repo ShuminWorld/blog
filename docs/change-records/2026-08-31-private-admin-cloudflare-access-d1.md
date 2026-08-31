@@ -15,7 +15,8 @@
 - `src/worker.js`: `Cf-Access-Jwt-Assertion` JWT 서명, issuer, audience, exp/nbf, 이메일 검증과 카테고리 포함 D1 읽기 전용 API 추가.
 - `migrations/0001_private_posts.sql`: D1 `private_posts` 테이블, `회고록` 기본 카테고리 필드, 최신순/카테고리 목록 인덱스 추가.
 - `migrations/0002_example_private_posts.sql`: 재실행 시 중복되지 않는 `회고록`, `부동산` 관리자 예제 글 추가.
-- `wrangler.toml`: 운영 D1 생성 후 활성화할 `PRIVATE_POSTS_DB` binding 주석 블록 추가.
+- `wrangler.toml`: 운영 `PRIVATE_POSTS_DB` binding과 Access issuer, audience, 허용 이메일 환경 변수를 연결.
+- `.github/workflows/deploy.yml`: main 배포 전에 운영 D1 migration을 자동 적용하도록 구성.
 - `astro.config.mjs`: `/admin`을 sitemap에서 제외.
 - `src/layouts/BaseLayout.astro`: 관리자 페이지용 `noindex` 메타 옵션 추가.
 - `scripts/worker/private-posts.test.mjs`: fail-closed, Access JWT 검증, mutation 차단 테스트 추가.
@@ -32,13 +33,15 @@
 - 웹 화면과 API 모두 작성, 수정, 삭제 기능을 제공하지 않는다.
 - 비공개 글은 Astro 정적 콘텐츠, Pagefind, sitemap, RSS에 포함되지 않는다.
 - `/api/private/*`는 인증 설정 누락, JWT 누락, 서명/issuer/audience/email 불일치 시 401로 닫힌다.
-- 남은 운영 작업: D1 database 생성, `wrangler.toml` D1 블록 활성화와 `database_id` 교체, migration remote 적용, Cloudflare Access 앱/정책 설정, Worker 환경 변수 설정.
+- 운영 연결 완료: D1 database와 Access 애플리케이션을 연결했으며 main 배포에서 migration과 Worker 배포를 순차 실행한다.
+- 남은 확인: 허용된 이메일로 실제 Access 로그인을 거쳐 두 예제 글이 표시되는지 브라우저에서 확인한다.
 
 ## 검증 명령과 결과
 
 - 통과: `npm test`
 - 통과: `npm run lint`
 - 통과: `npm run build`
+- 통과: `npx wrangler deploy --dry-run` (`PRIVATE_POSTS_DB`와 Access 환경 변수 binding 확인)
 - 참고: `npx prettier --write ...`는 `wrangler.toml`에 TOML parser가 없어 종료 코드 2를 반환했지만, 나머지 지정 파일은 포맷 완료.
 
 ## 함께 갱신한 장기 문서

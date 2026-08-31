@@ -51,7 +51,7 @@
 
 - [ ] 홈 포스트 목록 페이지네이션 또는 필터 추가
 - [ ] Cloudflare Web Analytics 활성화
-- [ ] Cloudflare Access 애플리케이션과 D1 운영 리소스 생성 및 secret 설정
+- [x] Cloudflare Access 애플리케이션과 D1 운영 리소스 생성 및 Worker 환경 변수 설정
 - [ ] 이미지 최적화/외부 호스팅 전략 결정
 - [ ] 소셜 공유 버튼 필요성 검토
 
