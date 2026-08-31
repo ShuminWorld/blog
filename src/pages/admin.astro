@@ -1,0 +1,300 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Private Posts"
+  description="Cloudflare Access protected private post archive"
+  wide
+  noindex
+>
+  <section class="space-y-6" data-pagefind-ignore>
+    <div class="border-b border-gray-200 pb-5 dark:border-gray-800">
+      <p class="text-sm font-medium text-emerald-700 dark:text-emerald-300">Private Archive</p>
+      <h1 class="mt-1 text-3xl font-bold tracking-normal text-gray-950 dark:text-white">
+        비공개 글
+      </h1>
+      <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+        회고록과 부동산 기록을 카테고리별로 찾아 읽는 공간입니다.
+      </p>
+    </div>
+
+    <div
+      id="admin-alert"
+      class="hidden rounded-md border px-4 py-3 text-sm"
+      role="status"
+      aria-live="polite"
+    >
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+      <aside class="space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-200">글 목록</h2>
+          <button
+            id="refresh-posts"
+            class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-900"
+            type="button"
+          >
+            새로고침
+          </button>
+        </div>
+
+        <label class="block space-y-1.5">
+          <span class="text-sm font-medium text-gray-700 dark:text-gray-200">카테고리</span>
+          <select
+            id="category-filter"
+            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:focus:ring-emerald-950"
+          >
+            <option value="">전체</option>
+          </select>
+        </label>
+
+        <div
+          id="post-list"
+          class="min-h-72 overflow-hidden rounded-md border border-gray-200 dark:border-gray-800"
+        >
+          <p class="px-4 py-5 text-sm text-gray-500 dark:text-gray-400">불러오는 중...</p>
+        </div>
+      </aside>
+
+      <article
+        id="post-detail"
+        class="min-h-[520px] rounded-md border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950 sm:p-7"
+      >
+        <div id="post-empty" class="flex min-h-[440px] items-center justify-center text-center">
+          <div>
+            <p class="text-sm font-medium text-gray-700 dark:text-gray-200">읽을 글을 선택하세요</p>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              왼쪽 목록에서 글을 선택하면 본문이 표시됩니다.
+            </p>
+          </div>
+        </div>
+
+        <div id="post-reader" class="hidden">
+          <span
+            id="post-category"
+            class="inline-flex rounded border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200"
+          ></span>
+          <h2
+            id="post-title"
+            class="mt-3 text-2xl font-bold leading-tight text-gray-950 dark:text-white"
+          >
+          </h2>
+          <p id="post-description" class="mt-3 text-sm leading-6 text-gray-500 dark:text-gray-400">
+          </p>
+          <p
+            id="post-meta"
+            class="mt-4 border-b border-gray-200 pb-4 text-xs text-gray-400 dark:border-gray-800 dark:text-gray-500"
+          >
+          </p>
+          <div
+            id="post-content"
+            class="mt-6 whitespace-pre-wrap break-words text-[15px] leading-7 text-gray-800 dark:text-gray-200"
+          >
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <script>
+    import {
+      createPrivateAdminPreviewPosts,
+      isPrivateAdminPreviewHostname,
+    } from '@utils/private-admin-preview';
+
+    const state = {
+      posts: [],
+      selectedId: '',
+      selectedCategory: '',
+      previewMode: isPrivateAdminPreviewHostname(window.location.hostname),
+    };
+
+    const DEFAULT_CATEGORY = '회고록';
+    const listEl = document.getElementById('post-list');
+    const alertEl = document.getElementById('admin-alert');
+    const categoryFilter = document.getElementById('category-filter');
+    const emptyEl = document.getElementById('post-empty');
+    const readerEl = document.getElementById('post-reader');
+    const categoryEl = document.getElementById('post-category');
+    const titleEl = document.getElementById('post-title');
+    const descriptionEl = document.getElementById('post-description');
+    const metaEl = document.getElementById('post-meta');
+    const contentEl = document.getElementById('post-content');
+
+    function setAlert(message, type = 'info') {
+      if (!alertEl) return;
+      alertEl.textContent = message;
+      alertEl.className =
+        type === 'error'
+          ? 'rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200'
+          : 'rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200';
+    }
+
+    function clearAlert() {
+      alertEl?.classList.add('hidden');
+    }
+
+    function normalizeCategory(value) {
+      const category = String(value ?? '')
+        .trim()
+        .replace(/\s+/g, ' ');
+      return category || DEFAULT_CATEGORY;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    async function requestJson(path) {
+      const response = await fetch(path, { headers: { accept: 'application/json' } });
+      const payload = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(payload.error ?? `Request failed with ${response.status}`);
+      }
+
+      return payload;
+    }
+
+    function visiblePosts() {
+      return state.selectedCategory
+        ? state.posts.filter((post) => normalizeCategory(post.category) === state.selectedCategory)
+        : state.posts;
+    }
+
+    function renderList() {
+      if (!listEl) return;
+      const posts = visiblePosts();
+
+      if (posts.length === 0) {
+        listEl.innerHTML =
+          '<p class="px-4 py-5 text-sm text-gray-500 dark:text-gray-400">해당 카테고리에는 글이 없습니다.</p>';
+        return;
+      }
+
+      listEl.innerHTML = posts
+        .map((post) => {
+          const isSelected = String(post.id) === state.selectedId;
+          const updated = post.updatedAt
+            ? new Date(post.updatedAt).toLocaleDateString('ko-KR')
+            : '';
+          return `<button type="button" data-post-id="${post.id}" class="block w-full border-b border-gray-200 px-4 py-3 text-left transition last:border-b-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900 ${
+            isSelected ? 'bg-emerald-50 dark:bg-emerald-950' : ''
+          }">
+            <span class="mb-1 inline-flex rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">${escapeHtml(normalizeCategory(post.category))}</span>
+            <span class="block text-sm font-semibold leading-5 text-gray-900 dark:text-gray-100">${escapeHtml(post.title)}</span>
+            <span class="mt-1 block text-xs text-gray-400 dark:text-gray-500">${updated}</span>
+          </button>`;
+        })
+        .join('');
+    }
+
+    function renderCategoryFilter() {
+      if (!categoryFilter) return;
+      const categories = [
+        ...new Set(
+          state.posts
+            .map((post) => normalizeCategory(post.category))
+            .sort((a, b) => a.localeCompare(b))
+        ),
+      ];
+
+      categoryFilter.innerHTML = [
+        '<option value="">전체</option>',
+        ...categories.map(
+          (category) =>
+            `<option value="${escapeHtml(category)}"${category === state.selectedCategory ? ' selected' : ''}>${escapeHtml(category)}</option>`
+        ),
+      ].join('');
+    }
+
+    function clearReader() {
+      state.selectedId = '';
+      emptyEl?.classList.remove('hidden');
+      readerEl?.classList.add('hidden');
+      renderList();
+    }
+
+    function showPost(post) {
+      state.selectedId = String(post.id);
+      if (categoryEl) categoryEl.textContent = normalizeCategory(post.category);
+      if (titleEl) titleEl.textContent = post.title ?? '';
+      if (descriptionEl) descriptionEl.textContent = post.description ?? '';
+      if (contentEl) contentEl.textContent = post.content ?? '';
+      if (metaEl) {
+        const updated = post.updatedAt ? new Date(post.updatedAt).toLocaleString('ko-KR') : '';
+        metaEl.textContent = updated ? `마지막 수정 ${updated}` : '';
+      }
+      emptyEl?.classList.add('hidden');
+      readerEl?.classList.remove('hidden');
+      renderList();
+    }
+
+    async function selectPost(id) {
+      try {
+        if (state.previewMode) {
+          const post = state.posts.find((candidate) => String(candidate.id) === String(id));
+          if (post) showPost(post);
+          return;
+        }
+
+        const payload = await requestJson(`/api/private/posts/${id}`);
+        showPost(payload.post);
+      } catch (error) {
+        setAlert(error.message, 'error');
+      }
+    }
+
+    async function loadPosts() {
+      clearAlert();
+      clearReader();
+      if (listEl) {
+        listEl.innerHTML =
+          '<p class="px-4 py-5 text-sm text-gray-500 dark:text-gray-400">불러오는 중...</p>';
+      }
+
+      try {
+        state.posts = state.previewMode
+          ? createPrivateAdminPreviewPosts()
+          : ((await requestJson('/api/private/posts?limit=100')).posts ?? []);
+        renderCategoryFilter();
+        renderList();
+
+        const firstPost = visiblePosts()[0];
+        if (firstPost) await selectPost(firstPost.id);
+        if (state.previewMode) {
+          setAlert('Cloudflare Pages 프리뷰입니다. 예제 글을 읽기 전용으로 표시합니다.');
+        }
+      } catch (error) {
+        setAlert(error.message, 'error');
+        if (listEl) {
+          listEl.innerHTML =
+            '<p class="px-4 py-5 text-sm text-red-600 dark:text-red-300">목록을 불러오지 못했습니다.</p>';
+        }
+      }
+    }
+
+    listEl?.addEventListener('click', (event) => {
+      const button = event.target.closest('[data-post-id]');
+      if (button) selectPost(button.dataset.postId);
+    });
+
+    document.getElementById('refresh-posts')?.addEventListener('click', loadPosts);
+    categoryFilter?.addEventListener('change', async () => {
+      state.selectedCategory = categoryFilter.value;
+      clearReader();
+      renderList();
+      const firstPost = visiblePosts()[0];
+      if (firstPost) await selectPost(firstPost.id);
+    });
+
+    loadPosts();
+  </script>
+</BaseLayout>

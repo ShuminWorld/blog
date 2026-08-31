@@ -24,6 +24,7 @@
 - [x] PR preview workflow 구성
 - [x] WordPress 이전용 Codex skill과 subagent 설정 구성
 - [x] 포스트 조회수 표시와 Cloudflare KV 기반 기록 구성
+- [x] Cloudflare Access와 D1 기반 읽기 전용 비공개 글 보관함 구성
 - [x] 프로젝트 동작 지도와 agent/skill 운영 문서 구성
 - [x] 요청별 Markdown 변경 기록 체계 구성
 - [x] 공개 도메인을 `https://shumin.co.kr` 기준으로 정리
@@ -50,6 +51,7 @@
 
 - [ ] 홈 포스트 목록 페이지네이션 또는 필터 추가
 - [ ] Cloudflare Web Analytics 활성화
+- [ ] Cloudflare Access 애플리케이션과 D1 운영 리소스 생성 및 secret 설정
 - [ ] 이미지 최적화/외부 호스팅 전략 결정
 - [ ] 소셜 공유 버튼 필요성 검토
 
@@ -60,7 +62,8 @@
 3. WordPress 글 선별 이전
 4. 콘텐츠 수 증가 후 목록/탐색 UX 개선
 5. Cloudflare KV binding 연결과 Analytics 활성화
-6. agent/skill 추가 시 운영 문서와 change record 갱신
+6. 비공개 관리자용 Cloudflare Access/D1 운영 설정
+7. agent/skill 추가 시 운영 문서와 change record 갱신
 
 ## 검증 기준
 
@@ -68,4 +71,3 @@
 - 라우트, 레이아웃, 검색, RSS, sitemap을 바꾼 경우: `npm run lint`와 `npm run build`를 실행합니다.
 - 기능, 배포, agent, skill, 운영 방식이 바뀐 경우: `docs/change-records/`에 요청별 Markdown 기록을 남깁니다.
 - WordPress 이전 PR을 만들 경우: 반드시 `npm run build`를 통과한 뒤 정확한 migration 파일만 stage합니다.
-

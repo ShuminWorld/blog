@@ -32,5 +32,10 @@ export default defineConfig({
     },
   },
 
-  integrations: [mdx({ remarkPlugins: [remarkGfm] }), sitemap()],
+  integrations: [
+    mdx({ remarkPlugins: [remarkGfm] }),
+    sitemap({
+      filter: (page) => !new URL(page).pathname.startsWith('/admin'),
+    }),
+  ],
 });
