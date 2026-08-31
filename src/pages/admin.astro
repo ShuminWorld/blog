@@ -1,0 +1,447 @@
+---
+import BaseLayout from '@layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Private Post Admin"
+  description="Cloudflare Access protected private post admin"
+  wide
+  noindex
+>
+  <section class="space-y-6" data-pagefind-ignore>
+    <div
+      class="flex flex-col gap-3 border-b border-gray-200 pb-5 dark:border-gray-800 sm:flex-row sm:items-end sm:justify-between"
+    >
+      <div>
+        <p class="text-sm font-medium text-emerald-700 dark:text-emerald-300">Private Admin</p>
+        <h1 class="mt-1 text-3xl font-bold tracking-normal text-gray-950 dark:text-white">
+          비공개 글 관리자
+        </h1>
+      </div>
+      <button
+        id="new-post"
+        class="inline-flex items-center justify-center rounded-md bg-emerald-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 dark:bg-emerald-600 dark:hover:bg-emerald-500"
+        type="button"
+      >
+        새 글
+      </button>
+    </div>
+
+    <div
+      id="admin-alert"
+      class="hidden rounded-md border px-4 py-3 text-sm"
+      role="status"
+      aria-live="polite"
+    >
+    </div>
+
+    <div class="grid gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
+      <aside class="space-y-3">
+        <div class="flex items-center justify-between gap-3">
+          <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-200">글 목록</h2>
+          <button
+            id="refresh-posts"
+            class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-900"
+            type="button"
+          >
+            새로고침
+          </button>
+        </div>
+        <label class="block space-y-1.5">
+          <span class="text-sm font-medium text-gray-700 dark:text-gray-200">카테고리 필터</span>
+          <select
+            id="category-filter"
+            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:focus:ring-emerald-950"
+          >
+            <option value="">전체</option>
+          </select>
+        </label>
+        <div
+          id="post-list"
+          class="min-h-72 overflow-hidden rounded-md border border-gray-200 dark:border-gray-800"
+        >
+          <p class="px-4 py-5 text-sm text-gray-500 dark:text-gray-400">불러오는 중...</p>
+        </div>
+      </aside>
+
+      <form
+        id="post-form"
+        class="space-y-4 rounded-md border border-gray-200 p-4 dark:border-gray-800"
+      >
+        <input id="post-id" type="hidden" />
+
+        <div class="grid gap-4 md:grid-cols-2">
+          <label class="space-y-1.5">
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">제목</span>
+            <input
+              id="post-title"
+              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:focus:ring-emerald-950"
+              maxlength="180"
+              required
+            />
+          </label>
+        </div>
+
+        <div class="grid gap-4 md:grid-cols-2">
+          <label class="space-y-1.5">
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">Slug</span>
+            <input
+              id="post-slug"
+              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:focus:ring-emerald-950"
+              pattern="[a-z0-9][a-z0-9-]{1,119}"
+              required
+            />
+          </label>
+
+          <label class="space-y-1.5">
+            <span class="text-sm font-medium text-gray-700 dark:text-gray-200">카테고리</span>
+            <input
+              id="post-category"
+              class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:focus:ring-emerald-950"
+              list="private-category-options"
+              maxlength="80"
+              value="회고록"
+              required
+            />
+            <datalist id="private-category-options">
+              <option value="회고록"></option>
+              <option value="부동산"></option>
+            </datalist>
+          </label>
+        </div>
+
+        <label class="space-y-1.5">
+          <span class="text-sm font-medium text-gray-700 dark:text-gray-200">설명</span>
+          <input
+            id="post-description"
+            class="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-950 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:focus:ring-emerald-950"
+            maxlength="500"
+          />
+        </label>
+
+        <label class="space-y-1.5">
+          <span class="text-sm font-medium text-gray-700 dark:text-gray-200">본문</span>
+          <textarea
+            id="post-content"
+            class="min-h-[420px] w-full resize-y rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm leading-6 text-gray-950 outline-none transition focus:border-emerald-600 focus:ring-2 focus:ring-emerald-100 dark:border-gray-700 dark:bg-gray-950 dark:text-white dark:focus:ring-emerald-950"
+            required></textarea>
+        </label>
+
+        <div
+          class="flex flex-col gap-3 border-t border-gray-200 pt-4 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p id="post-meta" class="text-xs text-gray-500 dark:text-gray-400">새 비공개 글</p>
+          <div class="flex gap-2">
+            <button
+              id="copy-personal-mdx"
+              class="hidden rounded-md border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-900"
+              type="button"
+            >
+              Personal MDX 복사
+            </button>
+            <button
+              id="delete-post"
+              class="hidden rounded-md border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 transition hover:bg-red-50 dark:border-red-900 dark:text-red-300 dark:hover:bg-red-950"
+              type="button"
+            >
+              삭제
+            </button>
+            <button
+              class="rounded-md bg-gray-950 px-4 py-2 text-sm font-semibold text-white transition hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 dark:bg-white dark:text-gray-950 dark:hover:bg-gray-200"
+              type="submit"
+            >
+              저장
+            </button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <script>
+    const state = {
+      posts: [],
+      selectedId: '',
+      selectedCategory: '',
+    };
+
+    const DEFAULT_CATEGORY = '회고록';
+
+    const listEl = document.getElementById('post-list');
+    const alertEl = document.getElementById('admin-alert');
+    const form = document.getElementById('post-form');
+    const idInput = document.getElementById('post-id');
+    const titleInput = document.getElementById('post-title');
+    const slugInput = document.getElementById('post-slug');
+    const categoryInput = document.getElementById('post-category');
+    const categoryFilter = document.getElementById('category-filter');
+    const descriptionInput = document.getElementById('post-description');
+    const contentInput = document.getElementById('post-content');
+    const metaEl = document.getElementById('post-meta');
+    const copyPersonalButton = document.getElementById('copy-personal-mdx');
+    const deleteButton = document.getElementById('delete-post');
+
+    function setAlert(message, type = 'info') {
+      if (!alertEl) return;
+      alertEl.textContent = message;
+      alertEl.className =
+        type === 'error'
+          ? 'rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950 dark:text-red-200'
+          : 'rounded-md border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200';
+    }
+
+    function clearAlert() {
+      alertEl?.classList.add('hidden');
+    }
+
+    function slugify(value) {
+      return value
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9\s-]/g, '')
+        .replace(/\s+/g, '-')
+        .replace(/-+/g, '-')
+        .replace(/^-|-$/g, '')
+        .slice(0, 120);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function normalizeCategory(value) {
+      const category = String(value ?? '')
+        .trim()
+        .replace(/\s+/g, ' ');
+      return category || DEFAULT_CATEGORY;
+    }
+
+    function yamlString(value) {
+      return JSON.stringify(String(value ?? ''));
+    }
+
+    function tagSlug(value) {
+      return String(value ?? '')
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, '-');
+    }
+
+    function buildPersonalMdx() {
+      const category = normalizeCategory(categoryInput?.value);
+      const tags = ['personal', tagSlug(category)].filter(Boolean);
+      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' });
+
+      return `---
+title: ${yamlString(titleInput?.value)}
+date: ${today}
+description: ${yamlString(descriptionInput?.value)}
+tags: ${JSON.stringify(tags)}
+draft: false
+---
+
+${contentInput?.value ?? ''}
+`;
+    }
+
+    async function requestJson(path, options = {}) {
+      const response = await fetch(path, {
+        ...options,
+        headers: {
+          'content-type': 'application/json',
+          ...(options.headers ?? {}),
+        },
+      });
+      const payload = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(payload.error ?? `Request failed with ${response.status}`);
+      }
+
+      return payload;
+    }
+
+    function renderList() {
+      if (!listEl) return;
+
+      const visiblePosts = state.selectedCategory
+        ? state.posts.filter((post) => normalizeCategory(post.category) === state.selectedCategory)
+        : state.posts;
+
+      if (visiblePosts.length === 0) {
+        listEl.innerHTML =
+          '<p class="px-4 py-5 text-sm text-gray-500 dark:text-gray-400">저장된 비공개 글이 없습니다.</p>';
+        return;
+      }
+
+      listEl.innerHTML = visiblePosts
+        .map((post) => {
+          const isSelected = String(post.id) === String(state.selectedId);
+          const updated = post.updatedAt ? new Date(post.updatedAt).toLocaleString('ko-KR') : '';
+          const category = normalizeCategory(post.category);
+          return `<button type="button" data-post-id="${post.id}" class="block w-full border-b border-gray-200 px-4 py-3 text-left transition last:border-b-0 hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-gray-900 ${
+            isSelected ? 'bg-emerald-50 dark:bg-emerald-950' : ''
+          }">
+            <span class="mb-1 inline-flex max-w-full rounded border border-emerald-200 bg-emerald-50 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">${escapeHtml(category)}</span>
+            <span class="block truncate text-sm font-semibold text-gray-900 dark:text-gray-100">${escapeHtml(post.title)}</span>
+            <span class="mt-1 block truncate text-xs text-gray-500 dark:text-gray-400">${escapeHtml(post.slug)}</span>
+            <span class="mt-1 block text-xs text-gray-400 dark:text-gray-500">${updated}</span>
+          </button>`;
+        })
+        .join('');
+    }
+
+    function renderCategoryFilter() {
+      if (!categoryFilter) return;
+
+      const categories = [
+        ...new Set(
+          state.posts
+            .map((post) => normalizeCategory(post.category))
+            .sort((a, b) => a.localeCompare(b))
+        ),
+      ];
+
+      categoryFilter.innerHTML = [
+        '<option value="">전체</option>',
+        ...categories.map(
+          (category) =>
+            `<option value="${escapeHtml(category)}"${category === state.selectedCategory ? ' selected' : ''}>${escapeHtml(category)}</option>`
+        ),
+      ].join('');
+    }
+
+    function resetForm() {
+      state.selectedId = '';
+      form?.reset();
+      if (idInput) idInput.value = '';
+      if (categoryInput) categoryInput.value = state.selectedCategory || DEFAULT_CATEGORY;
+      if (metaEl) metaEl.textContent = '새 비공개 글';
+      copyPersonalButton?.classList.add('hidden');
+      deleteButton?.classList.add('hidden');
+      renderList();
+    }
+
+    function fillForm(post) {
+      state.selectedId = String(post.id);
+      if (idInput) idInput.value = String(post.id);
+      if (titleInput) titleInput.value = post.title ?? '';
+      if (slugInput) slugInput.value = post.slug ?? '';
+      if (categoryInput) categoryInput.value = normalizeCategory(post.category);
+      if (descriptionInput) descriptionInput.value = post.description ?? '';
+      if (contentInput) contentInput.value = post.content ?? '';
+      if (metaEl) {
+        const updated = post.updatedAt ? new Date(post.updatedAt).toLocaleString('ko-KR') : '';
+        metaEl.textContent = updated ? `마지막 수정: ${updated}` : '저장된 비공개 글';
+      }
+      copyPersonalButton?.classList.remove('hidden');
+      deleteButton?.classList.remove('hidden');
+      renderList();
+    }
+
+    async function loadPosts() {
+      clearAlert();
+      if (listEl) {
+        listEl.innerHTML =
+          '<p class="px-4 py-5 text-sm text-gray-500 dark:text-gray-400">불러오는 중...</p>';
+      }
+
+      try {
+        const payload = await requestJson('/api/private/posts?limit=100');
+        state.posts = payload.posts ?? [];
+        renderCategoryFilter();
+        renderList();
+      } catch (error) {
+        setAlert(error.message, 'error');
+        if (listEl) {
+          listEl.innerHTML =
+            '<p class="px-4 py-5 text-sm text-red-600 dark:text-red-300">목록을 불러오지 못했습니다.</p>';
+        }
+      }
+    }
+
+    listEl?.addEventListener('click', async (event) => {
+      const button = event.target.closest('[data-post-id]');
+      if (!button) return;
+
+      try {
+        const payload = await requestJson(`/api/private/posts/${button.dataset.postId}`);
+        fillForm(payload.post);
+      } catch (error) {
+        setAlert(error.message, 'error');
+      }
+    });
+
+    titleInput?.addEventListener('input', () => {
+      if (!slugInput || slugInput.value || state.selectedId) return;
+      slugInput.value = slugify(titleInput.value);
+    });
+
+    document.getElementById('new-post')?.addEventListener('click', resetForm);
+    document.getElementById('refresh-posts')?.addEventListener('click', loadPosts);
+    categoryFilter?.addEventListener('change', async () => {
+      state.selectedCategory = categoryFilter.value;
+      resetForm();
+      await loadPosts();
+    });
+
+    copyPersonalButton?.addEventListener('click', async () => {
+      const mdx = buildPersonalMdx();
+
+      try {
+        await navigator.clipboard.writeText(mdx);
+        setAlert(`Personal 공개 이동용 MDX를 복사했습니다. 파일명 후보: ${slugInput?.value}.mdx`);
+      } catch {
+        setAlert('클립보드 복사에 실패했습니다.', 'error');
+      }
+    });
+
+    form?.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      clearAlert();
+
+      const id = idInput?.value;
+      const body = JSON.stringify({
+        title: titleInput?.value,
+        slug: slugInput?.value,
+        category: categoryInput?.value,
+        description: descriptionInput?.value,
+        content: contentInput?.value,
+      });
+
+      try {
+        const payload = await requestJson(id ? `/api/private/posts/${id}` : '/api/private/posts', {
+          method: id ? 'PUT' : 'POST',
+          body,
+        });
+        setAlert('저장했습니다.');
+        await loadPosts();
+        fillForm(payload.post);
+      } catch (error) {
+        setAlert(error.message, 'error');
+      }
+    });
+
+    deleteButton?.addEventListener('click', async () => {
+      const id = idInput?.value;
+      if (!id) return;
+      if (!confirm('이 비공개 글을 삭제할까요?')) return;
+
+      try {
+        await requestJson(`/api/private/posts/${id}`, { method: 'DELETE' });
+        setAlert('삭제했습니다.');
+        resetForm();
+        await loadPosts();
+      } catch (error) {
+        setAlert(error.message, 'error');
+      }
+    });
+
+    loadPosts();
+  </script>
+</BaseLayout>

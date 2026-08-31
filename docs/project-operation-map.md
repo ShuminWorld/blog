@@ -10,16 +10,17 @@
 - 배포는 GitHub Actions와 Cloudflare Workers/Assets 경로를 기준으로 합니다.
 - 공개 도메인은 `https://shumin.co.kr`입니다.
 - 가비아는 등록기관으로만 유지하고, 권한 DNS는 Cloudflare 무료 DNS로 이전합니다.
+- 비공개 글은 Cloudflare D1에만 저장하고 Cloudflare Access로 보호되는 관리자와 Worker API에서만 다룹니다.
 
 ## 로컬 실행
 
-| 목적 | 명령 | 메모 |
-|------|------|------|
-| 개발 서버 | `npm run dev` | 기본 주소는 `http://localhost:4321` |
-| 정적 빌드 | `npm run build` | Astro build 후 Pagefind 인덱스를 `dist/pagefind`에 생성 |
-| 빌드 결과 미리보기 | `npm run preview` | 검색 UI까지 확인하려면 build 이후 실행 |
-| lint | `npm run lint` | 현재 `scripts/issue-to-blog`의 console warning은 기존 상태 |
-| issue-to-blog 테스트 | `npm run test` | `scripts/issue-to-blog/**/*.test.mjs` 실행 |
+| 목적                 | 명령              | 메모                                                       |
+| -------------------- | ----------------- | ---------------------------------------------------------- |
+| 개발 서버            | `npm run dev`     | 기본 주소는 `http://localhost:4321`                        |
+| 정적 빌드            | `npm run build`   | Astro build 후 Pagefind 인덱스를 `dist/pagefind`에 생성    |
+| 빌드 결과 미리보기   | `npm run preview` | 검색 UI까지 확인하려면 build 이후 실행                     |
+| lint                 | `npm run lint`    | 현재 `scripts/issue-to-blog`의 console warning은 기존 상태 |
+| issue-to-blog 테스트 | `npm run test`    | `scripts/issue-to-blog/**/*.test.mjs` 실행                 |
 
 Codex App에서 이 저장소를 다룰 때 프로젝트 실제 위치는 WSL 기준 `/home/shumin/workspace/blog`입니다. Windows에서 보이는 UNC 경로는 `\\wsl.localhost\Ubuntu-26.04\home\shumin\workspace\blog`입니다. Node/Astro/Git 작업은 가능하면 WSL 내부 경로에서 실행합니다.
 
@@ -27,39 +28,41 @@ Codex App에서 이 저장소를 다룰 때 프로젝트 실제 위치는 WSL �
 
 포스트 스키마는 `src/content.config.ts`가 기준입니다.
 
-| 필드 | 상태 | 설명 |
-|------|------|------|
-| `title` | 필수 | 포스트 제목 |
-| `date` | 필수 | 날짜, `z.coerce.date()`로 파싱 |
-| `description` | 필수 | SEO와 카드 설명 |
-| `tags` | 필수 기본값 있음 | 배열, 기본값 `[]` |
-| `category` | 선택 | `AI`, `Computer Architecture`, `Programming`, `Digital Logic`, `NAS`, `Series`, `Paper Review` |
-| `subcategory` | 선택 | Playground 하위 분류에 사용 |
-| `draft` | 선택 기본값 있음 | `true`면 공개 목록과 정적 경로에서 제외 |
-| `cover` | 선택 | OG 이미지 후보 |
+| 필드          | 상태             | 설명                                                                                           |
+| ------------- | ---------------- | ---------------------------------------------------------------------------------------------- |
+| `title`       | 필수             | 포스트 제목                                                                                    |
+| `date`        | 필수             | 날짜, `z.coerce.date()`로 파싱                                                                 |
+| `description` | 필수             | SEO와 카드 설명                                                                                |
+| `tags`        | 필수 기본값 있음 | 배열, 기본값 `[]`                                                                              |
+| `category`    | 선택             | `AI`, `Computer Architecture`, `Programming`, `Digital Logic`, `NAS`, `Series`, `Paper Review` |
+| `subcategory` | 선택             | Playground 하위 분류에 사용                                                                    |
+| `draft`       | 선택 기본값 있음 | `true`면 공개 목록과 정적 경로에서 제외                                                        |
+| `cover`       | 선택             | OG 이미지 후보                                                                                 |
 
 ## 페이지 동작
 
-| 경로 | 구현 파일 | 동작 |
-|------|-----------|------|
-| `/` | `src/pages/index.astro` | 공개 포스트를 최신순으로 표시 |
-| `/posts/[slug]` | `src/pages/posts/[slug].astro` | MDX 렌더링, 읽기 시간, 태그, 목차, 이전/다음 글, 댓글, 조회수 표시 |
-| `/playground` | `src/pages/playground.astro` | category/subcategory 기반 클라이언트 필터 UI |
-| `/search` | `src/pages/search.astro` | build 후 생성되는 Pagefind UI를 동적 import |
-| `/tags`와 `/tags/[tag]` | `src/pages/tags/` | 태그 목록과 태그별 포스트 목록 |
-| `/personal` | `src/pages/personal.astro` | `personal` 태그가 있는 공개 포스트 목록 |
-| `/rss.xml` | `src/pages/rss.xml.ts` | RSS 피드 생성 |
+| 경로                    | 구현 파일                      | 동작                                                                                   |
+| ----------------------- | ------------------------------ | -------------------------------------------------------------------------------------- |
+| `/`                     | `src/pages/index.astro`        | 공개 포스트를 최신순으로 표시                                                          |
+| `/posts/[slug]`         | `src/pages/posts/[slug].astro` | MDX 렌더링, 읽기 시간, 태그, 목차, 이전/다음 글, 댓글, 조회수 표시                     |
+| `/playground`           | `src/pages/playground.astro`   | category/subcategory 기반 클라이언트 필터 UI                                           |
+| `/search`               | `src/pages/search.astro`       | build 후 생성되는 Pagefind UI를 동적 import                                            |
+| `/tags`와 `/tags/[tag]` | `src/pages/tags/`              | 태그 목록과 태그별 포스트 목록                                                         |
+| `/personal`             | `src/pages/personal.astro`     | `personal` 태그가 있는 공개 포스트 목록                                                |
+| `/admin`                | `src/pages/admin.astro`        | Cloudflare Access 보호 대상 카테고리별 비공개 글 관리자. Personal 이동용 MDX 복사 지원 |
+| `/rss.xml`              | `src/pages/rss.xml.ts`         | RSS 피드 생성                                                                          |
 
 ## 공통 UI
 
-| 영역 | 구현 파일 | 메모 |
-|------|-----------|------|
-| HTML/SEO/dark mode | `src/layouts/BaseLayout.astro` | canonical, OG/Twitter meta, dark mode 초기화 |
-| 헤더/검색 모달 | `src/components/Header.astro` | navigation, search modal, theme toggle |
-| 포스트 카드 | `src/components/PostCard.astro` | 홈 목록 카드 |
-| 댓글 | `src/components/Comments.astro` | Giscus 사용 |
-| 조회수 | `src/components/ViewCounter.astro`, `src/worker.js` | `/api/views`와 Cloudflare KV를 사용 |
-| 다이어그램 | `src/components/*Diagram.astro`, `Mermaid.astro`, `PlantUML.astro` | polished diagram은 전용 Astro 컴포넌트 우선 |
+| 영역               | 구현 파일                                                          | 메모                                                  |
+| ------------------ | ------------------------------------------------------------------ | ----------------------------------------------------- |
+| HTML/SEO/dark mode | `src/layouts/BaseLayout.astro`                                     | canonical, OG/Twitter meta, dark mode 초기화          |
+| 헤더/검색 모달     | `src/components/Header.astro`                                      | navigation, search modal, theme toggle                |
+| 포스트 카드        | `src/components/PostCard.astro`                                    | 홈 목록 카드                                          |
+| 댓글               | `src/components/Comments.astro`                                    | Giscus 사용                                           |
+| 조회수             | `src/components/ViewCounter.astro`, `src/worker.js`                | `/api/views`와 Cloudflare KV를 사용                   |
+| 비공개 관리자      | `src/pages/admin.astro`, `src/worker.js`                           | `/api/private/*`, D1, Cloudflare Access JWT 검증 사용 |
+| 다이어그램         | `src/components/*Diagram.astro`, `Mermaid.astro`, `PlantUML.astro` | polished diagram은 전용 Astro 컴포넌트 우선           |
 
 ## 조회수 동작
 
@@ -72,14 +75,28 @@ Codex App에서 이 저장소를 다룰 때 프로젝트 실제 위치는 WSL �
 
 배포 전에 `wrangler.toml`의 주석 처리된 `[[kv_namespaces]]` 블록에 실제 namespace ID를 넣습니다.
 
+## 비공개 글 관리자 동작
+
+- `/admin`은 정적 Astro 페이지이지만 `noindex` 메타를 포함하고 sitemap filter에서 제외됩니다.
+- 비공개 글은 `PRIVATE_POSTS_DB` D1 binding의 `private_posts` 테이블에 저장되며 `category`로 분류합니다.
+- 기본 카테고리는 `회고록`이고 초기 preset은 `회고록`, `부동산`입니다.
+- 공개 `Personal` 페이지로 옮길 때는 관리자에서 `Personal MDX 복사`를 사용해 `personal` 태그가 포함된 MDX를 만들고 `src/content/posts/`에 추가합니다.
+- `/api/private/*`는 `Cf-Access-Jwt-Assertion` JWT의 RS256 서명, issuer, audience, exp/nbf,
+  `email` claim을 검증합니다.
+- `ADMIN_EMAIL`과 JWT 로그인 이메일이 일치해야 요청을 처리합니다.
+- `PRIVATE_POSTS_DB`, `CF_ACCESS_ISSUER`, `CF_ACCESS_AUD`, `ADMIN_EMAIL` 중 하나라도 없으면
+  API는 401로 fail-closed 됩니다.
+- 설정 절차와 migration 적용은 `docs/cloudflare-private-admin.md`를 기준으로 합니다.
+- D1 글은 Astro content collection이 아니므로 공개 포스트 경로, Pagefind, sitemap, RSS에 포함되지 않습니다.
+
 ## 배포 동작
 
-| 경로 | 기준 파일 | 동작 |
-|------|-----------|------|
-| main 배포 | `.github/workflows/deploy.yml` | `npm ci`, `npm run build`, `wrangler deploy` |
-| PR preview | `.github/workflows/preview.yml`, `preview-reusable.yml` | PR별 Cloudflare preview 생성 |
-| Worker 설정 | `wrangler.toml` | `dist`를 assets로 서빙하고 `/api/*`는 Worker 우선 실행, `shumin.co.kr` custom domain route 포함 |
-| 도메인 설정 | `astro.config.mjs`, `public/robots.txt` | canonical, sitemap, RSS 기준 URL을 `https://shumin.co.kr`로 생성 |
+| 경로        | 기준 파일                                               | 동작                                                                                            |
+| ----------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| main 배포   | `.github/workflows/deploy.yml`                          | `npm ci`, `npm run build`, `wrangler deploy`                                                    |
+| PR preview  | `.github/workflows/preview.yml`, `preview-reusable.yml` | PR별 Cloudflare preview 생성                                                                    |
+| Worker 설정 | `wrangler.toml`                                         | `dist`를 assets로 서빙하고 `/api/*`는 Worker 우선 실행, `shumin.co.kr` custom domain route 포함 |
+| 도메인 설정 | `astro.config.mjs`, `public/robots.txt`                 | canonical, sitemap, RSS 기준 URL을 `https://shumin.co.kr`로 생성                                |
 
 ## Issue-to-Blog 자동화
 
@@ -98,10 +115,10 @@ Codex App에서 이 저장소를 다룰 때 프로젝트 실제 위치는 WSL �
 
 ## 변경 시 갱신해야 할 문서
 
-| 변경 유형 | 같이 갱신할 문서 |
-|-----------|------------------|
-| 라우트/콘텐츠 모델 변경 | `docs/project-operation-map.md`, `spec.md` |
-| 배포/도메인/Cloudflare 설정 변경 | `docs/project-operation-map.md`, `README.md`, `prompt_plan.md` |
-| agent 또는 skill 추가/수정 | `docs/agent-skill-operating-model.md`, `.codex/README.md`, `.codex/agents/README.md` |
-| 기능 완료/삭제 | `README.md`, `spec.md`, `prompt_plan.md` |
-| 사용자 요청 단위의 의미 있는 변경 | `docs/change-records/` 아래 새 Markdown 기록 |
+| 변경 유형                         | 같이 갱신할 문서                                                                     |
+| --------------------------------- | ------------------------------------------------------------------------------------ |
+| 라우트/콘텐츠 모델 변경           | `docs/project-operation-map.md`, `spec.md`                                           |
+| 배포/도메인/Cloudflare 설정 변경  | `docs/project-operation-map.md`, `README.md`, `prompt_plan.md`                       |
+| agent 또는 skill 추가/수정        | `docs/agent-skill-operating-model.md`, `.codex/README.md`, `.codex/agents/README.md` |
+| 기능 완료/삭제                    | `README.md`, `spec.md`, `prompt_plan.md`                                             |
+| 사용자 요청 단위의 의미 있는 변경 | `docs/change-records/` 아래 새 Markdown 기록                                         |

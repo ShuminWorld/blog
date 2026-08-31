@@ -9,14 +9,16 @@ interface Props {
   ogImage?: string;
   wide?: boolean;
   fullWidth?: boolean;
+  noindex?: boolean;
 }
 
 const {
   title,
-  description = "Shumin World — 개발 경험과 배움을 기록하는 블로그",
+  description = 'Shumin World — 개발 경험과 배움을 기록하는 블로그',
   ogImage,
   wide = false,
   fullWidth = false,
+  noindex = false,
 } = Astro.props;
 
 const siteUrl = Astro.site ?? 'https://your-domain.com';
@@ -44,6 +46,7 @@ const pageTitle = title === 'Home' ? 'Shumin World' : `${title} | Shumin World`;
     <!-- SEO -->
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    {noindex && <meta name="robots" content="noindex, nofollow, noarchive" />}
     <link rel="canonical" href={canonicalUrl} />
 
     <!-- Open Graph -->
@@ -86,10 +89,16 @@ const pageTitle = title === 'Home' ? 'Shumin World' : `${title} | Shumin World`;
     <!-- TODO: Replace YOUR_BEACON_TOKEN with token from Cloudflare dashboard -->
     <!-- <script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "YOUR_BEACON_TOKEN"}'></script> -->
   </head>
-  <body class="min-h-screen bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 font-sans antialiased transition-colors duration-200">
+  <body
+    class="min-h-screen bg-white dark:bg-gray-950 text-gray-900 dark:text-gray-100 font-sans antialiased transition-colors duration-200"
+  >
     <div class="flex flex-col min-h-screen">
       <Header />
-      <main class={fullWidth ? 'flex-1 w-full' : `flex-1 w-full ${wide ? 'max-w-5xl' : 'max-w-3xl'} mx-auto px-4 sm:px-6 py-10`}>
+      <main
+        class={fullWidth
+          ? 'flex-1 w-full'
+          : `flex-1 w-full ${wide ? 'max-w-5xl' : 'max-w-3xl'} mx-auto px-4 sm:px-6 py-10`}
+      >
         <slot />
       </main>
       <Footer />
