@@ -17,6 +17,7 @@
 - `migrations/0002_example_private_posts.sql`: 재실행 시 중복되지 않는 `회고록`, `부동산` 관리자 예제 글 추가.
 - `wrangler.toml`: 운영 `PRIVATE_POSTS_DB` binding과 Access issuer, audience, 허용 이메일 환경 변수를 연결.
 - `.github/workflows/deploy.yml`: main 배포 전에 운영 D1 migration을 자동 적용하도록 구성.
+- `package.json`, `package-lock.json`: GitHub Actions가 호환되지 않는 Wrangler 3을 임시 설치하지 않도록 Wrangler 4를 고정.
 - `astro.config.mjs`: `/admin`을 sitemap에서 제외.
 - `src/layouts/BaseLayout.astro`: 관리자 페이지용 `noindex` 메타 옵션 추가.
 - `scripts/worker/private-posts.test.mjs`: fail-closed, Access JWT 검증, mutation 차단 테스트 추가.
@@ -42,6 +43,7 @@
 - 통과: `npm run lint`
 - 통과: `npm run build`
 - 통과: `npx wrangler deploy --dry-run` (`PRIVATE_POSTS_DB`와 Access 환경 변수 binding 확인)
+- 배포 재검증: 첫 실행에서 Action의 기본 Wrangler 3.90.0 호환 오류를 확인하고 Wrangler 4 고정 후 재실행.
 - 참고: `npx prettier --write ...`는 `wrangler.toml`에 TOML parser가 없어 종료 코드 2를 반환했지만, 나머지 지정 파일은 포맷 완료.
 
 ## 함께 갱신한 장기 문서
