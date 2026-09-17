@@ -27,7 +27,7 @@
 | 포스트 상세         | MDX 렌더링, Shiki 코드 하이라이트, 읽기 시간, 이전/다음 글                       | `src/pages/posts/[slug].astro`                                                       |
 | 조회수              | 포스트 헤더에 세션당 1회 증가하는 조회수 표시                                    | `src/components/ViewCounter.astro`, `src/worker.js`                                  |
 | 방문자 통계         | 전체 페이지 방문을 세션/일 단위로 기록하고 Footer에 오늘 방문자와 총 방문자 표시 | `src/layouts/BaseLayout.astro`, `src/components/Footer.astro`, `src/worker.js`       |
-| 비공개 글 보관함    | `/admin`에서 D1 비공개 글을 `회고록`, `부동산` 등 카테고리별로 열람              | `src/pages/admin.astro`, `src/worker.js`, `migrations/`                              |
+| 비공개 글 보관함    | `/admin`에서 D1 비공개 글을 카테고리별로 작성하고 열람                           | `src/pages/admin.astro`, `src/worker.js`, `migrations/`                              |
 | 목차                | H2/H3 기반 목차와 현재 섹션 강조                                                 | `src/pages/posts/[slug].astro`                                                       |
 | 검색                | Pagefind 검색 페이지와 헤더 검색 모달, `Cmd/Ctrl+K` 단축키                       | `src/pages/search.astro`, `src/components/Header.astro`                              |
 | 태그                | 전체 태그 목록과 태그별 포스트 목록                                              | `src/pages/tags/`                                                                    |
@@ -226,7 +226,8 @@ npx wrangler kv namespace create BLOG_VIEWS
 비공개 글 보관함은 Cloudflare Access로 보호되는 `/admin`과 `/api/private/*`를 사용합니다.
 글은 Cloudflare D1 `PRIVATE_POSTS_DB`에만 저장되며 Astro 정적 콘텐츠, Pagefind, sitemap, RSS에
 포함되지 않습니다. 설정 절차는 `docs/cloudflare-private-admin.md`를 기준으로 합니다.
-웹 화면과 API는 목록 및 본문 조회만 지원하며 작성, 수정, 삭제 기능은 제공하지 않습니다.
+웹 화면에서는 카테고리, 제목, 설명, slug, Markdown 본문을 입력하고 실시간 미리보기 후 새 글을
+저장할 수 있습니다. 기존 글의 수정과 삭제는 아직 제공하지 않습니다.
 
 방문자 통계는 `src/layouts/BaseLayout.astro`에서 페이지 방문 시 하루 1회 기록하고,
 `src/components/Footer.astro`에서 `오늘 n · 전체 n` 형식으로 표시합니다. 기준 날짜는

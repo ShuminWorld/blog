@@ -51,13 +51,23 @@ import BaseLayout from '@layouts/BaseLayout.astro';
         >
         </div>
 
-        <div class="mt-6 grid min-w-0 gap-6 xl:grid-cols-[320px_minmax(0,1fr)]">
-          <aside class="min-w-0 space-y-3">
+        <div
+          id="admin-content-grid"
+          class="mt-6 grid min-w-0 gap-6 xl:grid-cols-[320px_minmax(0,1fr)]"
+        >
+          <aside id="admin-post-list-panel" class="min-w-0 space-y-3">
             <div class="flex items-center justify-between gap-3">
               <div>
                 <h2 class="text-sm font-semibold text-gray-700 dark:text-gray-200">글 목록</h2>
                 <p id="post-count" class="mt-0.5 text-xs text-gray-400 dark:text-gray-500"></p>
               </div>
+              <button
+                id="new-post"
+                class="ml-auto rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white transition hover:bg-emerald-700 focus:ring-2 focus:ring-emerald-500 focus:ring-offset-2 focus:outline-none dark:focus:ring-offset-gray-950"
+                type="button"
+              >
+                새 글
+              </button>
               <button
                 id="refresh-posts"
                 class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-900"
@@ -76,6 +86,117 @@ import BaseLayout from '@layouts/BaseLayout.astro';
             id="post-detail"
             class="min-h-[520px] min-w-0 rounded-xl border border-gray-200 bg-white p-5 dark:border-gray-800 dark:bg-gray-950 sm:p-8"
           >
+            <form id="post-editor" class="hidden" novalidate>
+              <div class="flex flex-wrap items-start justify-between gap-4 border-b border-gray-200 pb-5 dark:border-gray-800">
+                <div>
+                  <p class="text-sm font-medium text-emerald-700 dark:text-emerald-300">
+                    Markdown Editor
+                  </p>
+                  <h2 class="mt-1 text-2xl font-bold text-gray-950 dark:text-white">새 비공개 글</h2>
+                  <p class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+                    Markdown 원문은 Cloudflare D1에 비공개로 저장됩니다.
+                  </p>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button
+                    id="cancel-editor"
+                    type="button"
+                    class="rounded-md border border-gray-300 px-3 py-2 text-sm font-medium text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-900"
+                  >
+                    취소
+                  </button>
+                  <button
+                    id="save-post"
+                    type="submit"
+                    class="rounded-md bg-emerald-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    저장
+                  </button>
+                </div>
+              </div>
+
+              <div class="mt-6 grid gap-5 sm:grid-cols-2">
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-200">
+                  제목
+                  <input
+                    id="editor-title"
+                    name="title"
+                    type="text"
+                    maxlength="200"
+                    required
+                    class="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:ring-emerald-900"
+                  />
+                </label>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-200">
+                  카테고리
+                  <input
+                    id="editor-category"
+                    name="category"
+                    type="text"
+                    list="editor-category-options"
+                    maxlength="80"
+                    value="회고록"
+                    required
+                    class="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:ring-emerald-900"
+                  />
+                  <datalist id="editor-category-options"></datalist>
+                </label>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 sm:col-span-2">
+                  설명
+                  <input
+                    id="editor-description"
+                    name="description"
+                    type="text"
+                    maxlength="500"
+                    class="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-gray-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:ring-emerald-900"
+                    placeholder="목록에 표시할 짧은 설명"
+                  />
+                </label>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-200 sm:col-span-2">
+                  Slug
+                  <input
+                    id="editor-slug"
+                    name="slug"
+                    type="text"
+                    maxlength="160"
+                    required
+                    class="mt-2 w-full rounded-md border border-gray-300 bg-white px-3 py-2 font-mono text-sm text-gray-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:ring-emerald-900"
+                    placeholder="제목에서 자동 생성되며 직접 수정할 수 있습니다"
+                  />
+                </label>
+              </div>
+
+              <div class="mt-6 grid min-w-0 gap-5 xl:grid-cols-2">
+                <label class="block min-w-0 text-sm font-medium text-gray-700 dark:text-gray-200">
+                  Markdown 본문
+                  <textarea
+                    id="editor-content"
+                    name="content"
+                    rows="24"
+                    maxlength="200000"
+                    required
+                    spellcheck="true"
+                    class="mt-2 min-h-[560px] w-full resize-y rounded-md border border-gray-300 bg-white px-4 py-3 font-mono text-sm leading-6 text-gray-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100 dark:focus:ring-emerald-900"
+                    placeholder="# 제목&#10;&#10;Markdown으로 본문을 작성하세요."
+                  ></textarea>
+                </label>
+                <section class="min-w-0" aria-labelledby="editor-preview-heading">
+                  <h3
+                    id="editor-preview-heading"
+                    class="text-sm font-medium text-gray-700 dark:text-gray-200"
+                  >
+                    미리보기
+                  </h3>
+                  <div
+                    id="editor-preview"
+                    class="prose prose-gray mt-2 min-h-[560px] max-w-none overflow-x-auto rounded-md border border-gray-200 bg-gray-50 px-5 py-4 break-words prose-headings:scroll-mt-20 prose-a:text-emerald-700 prose-pre:overflow-x-auto prose-img:rounded-lg dark:border-gray-800 dark:bg-gray-900 dark:prose-invert dark:prose-a:text-emerald-300"
+                  >
+                    <p class="text-gray-400">본문을 입력하면 여기에 미리보기가 표시됩니다.</p>
+                  </div>
+                </section>
+              </div>
+            </form>
+
             <div id="post-empty" class="flex min-h-[440px] items-center justify-center text-center">
               <div>
                 <p class="text-sm font-medium text-gray-700 dark:text-gray-200">
@@ -131,6 +252,8 @@ import BaseLayout from '@layouts/BaseLayout.astro';
       selectedId: '',
       selectedCategory: '',
       previewMode: isPrivateAdminPreviewHostname(window.location.hostname),
+      editorDirty: false,
+      slugManuallyEdited: false,
     };
 
     const DEFAULT_CATEGORY = '회고록';
@@ -146,6 +269,17 @@ import BaseLayout from '@layouts/BaseLayout.astro';
     const descriptionEl = document.getElementById('post-description');
     const metaEl = document.getElementById('post-meta');
     const contentEl = document.getElementById('post-content');
+    const editorEl = document.getElementById('post-editor');
+    const editorTitleEl = document.getElementById('editor-title');
+    const editorCategoryEl = document.getElementById('editor-category');
+    const editorDescriptionEl = document.getElementById('editor-description');
+    const editorSlugEl = document.getElementById('editor-slug');
+    const editorContentEl = document.getElementById('editor-content');
+    const editorPreviewEl = document.getElementById('editor-preview');
+    const editorCategoryOptionsEl = document.getElementById('editor-category-options');
+    const savePostEl = document.getElementById('save-post');
+    const adminContentGridEl = document.getElementById('admin-content-grid');
+    const postListPanelEl = document.getElementById('admin-post-list-panel');
 
     function setAlert(message, type = 'info') {
       if (!alertEl) return;
@@ -182,8 +316,11 @@ import BaseLayout from '@layouts/BaseLayout.astro';
       return 'bg-violet-500';
     }
 
-    async function requestJson(path) {
-      const response = await fetch(path, { headers: { accept: 'application/json' } });
+    async function requestJson(path, options = {}) {
+      const response = await fetch(path, {
+        ...options,
+        headers: { accept: 'application/json', ...(options.headers ?? {}) },
+      });
       const payload = await response.json().catch(() => ({}));
 
       if (!response.ok) {
@@ -191,6 +328,119 @@ import BaseLayout from '@layouts/BaseLayout.astro';
       }
 
       return payload;
+    }
+
+    function slugify(value) {
+      return String(value ?? '')
+        .normalize('NFKC')
+        .toLowerCase()
+        .trim()
+        .replace(/[^\p{L}\p{N}]+/gu, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 160)
+        .replace(/-+$/g, '');
+    }
+
+    function renderEditorCategoryOptions() {
+      if (!editorCategoryOptionsEl) return;
+      const categories = new Set([
+        DEFAULT_CATEGORY,
+        '부동산',
+        ...state.posts.map((post) => normalizeCategory(post.category)),
+      ]);
+      editorCategoryOptionsEl.innerHTML = [...categories]
+        .sort((a, b) => a.localeCompare(b, 'ko'))
+        .map((category) => `<option value="${escapeHtml(category)}"></option>`)
+        .join('');
+    }
+
+    function renderEditorPreview() {
+      if (!editorPreviewEl) return;
+      const markdown = editorContentEl?.value ?? '';
+      editorPreviewEl.innerHTML = markdown.trim()
+        ? renderPrivateMarkdown(markdown)
+        : '<p class="text-gray-400">본문을 입력하면 여기에 미리보기가 표시됩니다.</p>';
+    }
+
+    function isEditorOpen() {
+      return Boolean(editorEl && !editorEl.classList.contains('hidden'));
+    }
+
+    function setEditorLayout(active) {
+      postListPanelEl?.classList.toggle('hidden', active);
+      adminContentGridEl?.classList.toggle('grid-cols-1', active);
+      adminContentGridEl?.classList.toggle('xl:grid-cols-[320px_minmax(0,1fr)]', !active);
+    }
+
+    function showEditor() {
+      clearAlert();
+      if (state.previewMode) {
+        setAlert('Cloudflare Pages 프리뷰에서는 새 글을 저장할 수 없습니다.', 'error');
+        return;
+      }
+
+      editorEl?.reset();
+      if (editorCategoryEl) editorCategoryEl.value = state.selectedCategory || DEFAULT_CATEGORY;
+      state.editorDirty = false;
+      state.slugManuallyEdited = false;
+      renderEditorCategoryOptions();
+      renderEditorPreview();
+      emptyEl?.classList.add('hidden');
+      readerEl?.classList.add('hidden');
+      editorEl?.classList.remove('hidden');
+      setEditorLayout(true);
+      editorTitleEl?.focus();
+    }
+
+    async function closeEditor() {
+      if (state.editorDirty && !window.confirm('저장하지 않은 내용을 버릴까요?')) return;
+      state.editorDirty = false;
+      editorEl?.classList.add('hidden');
+      setEditorLayout(false);
+      if (state.selectedId) {
+        await selectPost(state.selectedId);
+      } else {
+        clearReader();
+      }
+    }
+
+    async function submitEditor() {
+      if (!editorEl?.reportValidity()) return;
+      if (state.previewMode) {
+        setAlert('Cloudflare Pages 프리뷰에서는 새 글을 저장할 수 없습니다.', 'error');
+        return;
+      }
+
+      savePostEl?.setAttribute('disabled', '');
+      if (savePostEl) savePostEl.textContent = '저장 중...';
+      clearAlert();
+
+      try {
+        const payload = await requestJson('/api/private/posts', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            title: editorTitleEl?.value ?? '',
+            category: editorCategoryEl?.value ?? '',
+            description: editorDescriptionEl?.value ?? '',
+            slug: editorSlugEl?.value ?? '',
+            content: editorContentEl?.value ?? '',
+          }),
+        });
+
+        state.editorDirty = false;
+        editorEl.classList.add('hidden');
+        setEditorLayout(false);
+        state.selectedCategory = normalizeCategory(payload.post.category);
+        await loadPosts();
+        await selectPost(payload.post.id);
+        setAlert('새 비공개 글을 저장했습니다.');
+      } catch (error) {
+        setAlert(error.message, 'error');
+      } finally {
+        savePostEl?.removeAttribute('disabled');
+        if (savePostEl) savePostEl.textContent = '저장';
+      }
     }
 
     function visiblePosts() {
@@ -304,6 +554,8 @@ import BaseLayout from '@layouts/BaseLayout.astro';
 
     function clearReader() {
       state.selectedId = '';
+      editorEl?.classList.add('hidden');
+      setEditorLayout(false);
       emptyEl?.classList.remove('hidden');
       readerEl?.classList.add('hidden');
       renderList();
@@ -311,6 +563,8 @@ import BaseLayout from '@layouts/BaseLayout.astro';
 
     function showPost(post) {
       state.selectedId = String(post.id);
+      editorEl?.classList.add('hidden');
+      setEditorLayout(false);
       if (categoryEl) categoryEl.textContent = normalizeCategory(post.category);
       if (titleEl) titleEl.textContent = post.title ?? '';
       if (descriptionEl) descriptionEl.textContent = post.description ?? '';
@@ -340,6 +594,10 @@ import BaseLayout from '@layouts/BaseLayout.astro';
     }
 
     async function activateCategory(category) {
+      if (isEditorOpen() && state.editorDirty && !window.confirm('저장하지 않은 내용을 버릴까요?')) {
+        return;
+      }
+      state.editorDirty = false;
       state.selectedCategory = category;
       state.selectedId = '';
       updateCategorySelection();
@@ -393,7 +651,36 @@ import BaseLayout from '@layouts/BaseLayout.astro';
 
     sidebarEl?.addEventListener('click', handleCategoryClick);
     mobileCategoriesEl?.addEventListener('click', handleCategoryClick);
+    document.getElementById('new-post')?.addEventListener('click', showEditor);
+    document.getElementById('cancel-editor')?.addEventListener('click', closeEditor);
     document.getElementById('refresh-posts')?.addEventListener('click', loadPosts);
+    editorEl?.addEventListener('submit', (event) => {
+      event.preventDefault();
+      submitEditor();
+    });
+    editorEl?.addEventListener('input', () => {
+      state.editorDirty = true;
+    });
+    editorTitleEl?.addEventListener('input', () => {
+      if (!state.slugManuallyEdited && editorSlugEl) {
+        editorSlugEl.value = slugify(editorTitleEl.value);
+      }
+    });
+    editorSlugEl?.addEventListener('input', () => {
+      state.slugManuallyEdited = true;
+    });
+    editorContentEl?.addEventListener('input', renderEditorPreview);
+    document.addEventListener('keydown', (event) => {
+      if (isEditorOpen() && (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        submitEditor();
+      }
+    });
+    window.addEventListener('beforeunload', (event) => {
+      if (!state.editorDirty) return;
+      event.preventDefault();
+      event.returnValue = '';
+    });
 
     loadPosts();
   </script>

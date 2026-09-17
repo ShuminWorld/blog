@@ -98,6 +98,47 @@ function createListDbMock() {
   };
 }
 
+function createWriteDbMock() {
+  const calls = [];
+  let inserted = null;
+
+  return {
+    calls,
+    prepare(sql) {
+      calls.push(sql);
+      return {
+        bind(...values) {
+          if (sql.includes('INSERT INTO private_posts')) {
+            return {
+              async run() {
+                const [slug, title, category, description, content, authorEmail] = values;
+                inserted = {
+                  id: 7,
+                  slug,
+                  title,
+                  category,
+                  description,
+                  content,
+                  created_at: '2026-09-17T00:00:00.000Z',
+                  updated_at: '2026-09-17T00:00:00.000Z',
+                  author_email: authorEmail,
+                };
+                return { meta: { last_row_id: inserted.id } };
+              },
+            };
+          }
+
+          return {
+            async first() {
+              return inserted && values[0] === inserted.id ? inserted : null;
+            },
+          };
+        },
+      };
+    },
+  };
+}
+
 test('requiredPrivateEnv fails closed when private admin settings are missing', () => {
   assert.equal(requiredPrivateEnv({}), null);
   assert.equal(
@@ -161,7 +202,7 @@ test('private API verifies Access JWT issuer, audience, signature, and admin ema
   assert.equal(db.calls.length, 1);
 });
 
-test('private API rejects authenticated write methods without accessing D1', async () => {
+test('private API rejects unsupported authenticated mutation methods without accessing D1', async () => {
   const issuer = 'https://team.cloudflareaccess.com';
   const audience = 'access-audience-tag';
   const adminEmail = 'admin@example.com';
@@ -171,7 +212,6 @@ test('private API rejects authenticated write methods without accessing D1', asy
   globalThis.fetch = async () => Response.json({ keys: [jwk] });
 
   for (const [path, method] of [
-    ['/api/private/posts', 'POST'],
     ['/api/private/posts/1', 'PUT'],
     ['/api/private/posts/1', 'DELETE'],
   ]) {
@@ -192,6 +232,85 @@ test('private API rejects authenticated write methods without accessing D1', asy
     assert.equal(response.headers.get('allow'), 'GET');
   }
 
+  assert.equal(db.calls.length, 0);
+});
+
+test('private API creates a Markdown post with the verified admin identity', async () => {
+  const issuer = 'https://team.cloudflareaccess.com';
+  const audience = 'access-audience-tag';
+  const adminEmail = 'admin@example.com';
+  const { jwt, jwk } = await createAccessJwt({ issuer, audience, email: adminEmail });
+  const db = createWriteDbMock();
+
+  globalThis.fetch = async () => Response.json({ keys: [jwk] });
+
+  const response = await handlePrivatePosts(
+    new Request('https://example.com/api/private/posts', {
+      method: 'POST',
+      headers: {
+        'Cf-Access-Jwt-Assertion': jwt,
+        'content-type': 'application/json',
+        origin: 'https://example.com',
+      },
+      body: JSON.stringify({
+        slug: '새로운-회고',
+        title: '새로운 회고',
+        category: '회고록',
+        description: 'Markdown 작성 테스트',
+        content: '# 오늘의 기록\n\n본문입니다.',
+        authorEmail: 'forged@example.com',
+      }),
+    }),
+    {
+      PRIVATE_POSTS_DB: db,
+      CF_ACCESS_ISSUER: issuer,
+      CF_ACCESS_AUD: audience,
+      ADMIN_EMAIL: adminEmail,
+    }
+  );
+  const payload = await response.json();
+
+  assert.equal(response.status, 201);
+  assert.equal(response.headers.get('location'), '/api/private/posts/7');
+  assert.equal(payload.post.slug, '새로운-회고');
+  assert.equal(payload.post.content, '# 오늘의 기록\n\n본문입니다.');
+  assert.equal(payload.post.authorEmail, adminEmail);
+  assert.equal(db.calls.length, 2);
+});
+
+test('private API rejects cross-origin post creation before D1 access', async () => {
+  const issuer = 'https://team.cloudflareaccess.com';
+  const audience = 'access-audience-tag';
+  const adminEmail = 'admin@example.com';
+  const { jwt, jwk } = await createAccessJwt({ issuer, audience, email: adminEmail });
+  const db = createWriteDbMock();
+
+  globalThis.fetch = async () => Response.json({ keys: [jwk] });
+
+  const response = await handlePrivatePosts(
+    new Request('https://example.com/api/private/posts', {
+      method: 'POST',
+      headers: {
+        'Cf-Access-Jwt-Assertion': jwt,
+        'content-type': 'application/json',
+        origin: 'https://attacker.example',
+      },
+      body: JSON.stringify({
+        slug: 'blocked-post',
+        title: 'Blocked',
+        category: 'Memo',
+        content: '# Blocked',
+      }),
+    }),
+    {
+      PRIVATE_POSTS_DB: db,
+      CF_ACCESS_ISSUER: issuer,
+      CF_ACCESS_AUD: audience,
+      ADMIN_EMAIL: adminEmail,
+    }
+  );
+
+  assert.equal(response.status, 403);
   assert.equal(db.calls.length, 0);
 });
 

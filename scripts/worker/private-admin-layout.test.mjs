@@ -20,3 +20,24 @@ test('category activation updates selection without replacing navigation or clea
   assert.doesNotMatch(activation, /renderCategoryNavigation\(\)/);
   assert.ok(activation.indexOf('await selectPost') < activation.indexOf('clearReader()'));
 });
+
+test('private admin provides a Markdown create form with a shared preview renderer', () => {
+  assert.match(adminSource, /id="new-post"/);
+  assert.match(adminSource, /id="post-editor"/);
+  assert.match(adminSource, /id="editor-category"/);
+  assert.match(adminSource, /id="editor-title"/);
+  assert.match(adminSource, /id="editor-description"/);
+  assert.match(adminSource, /id="editor-slug"/);
+  assert.match(adminSource, /id="editor-content"/);
+  assert.match(adminSource, /id="editor-preview"/);
+  assert.match(adminSource, /editorPreviewEl\.innerHTML = markdown\.trim\(\)/);
+  assert.match(adminSource, /renderPrivateMarkdown\(markdown\)/);
+});
+
+test('private admin posts JSON and expands the editor to the full content width', () => {
+  assert.match(adminSource, /requestJson\('\/api\/private\/posts', \{/);
+  assert.match(adminSource, /method: 'POST'/);
+  assert.match(adminSource, /'content-type': 'application\/json'/);
+  assert.match(adminSource, /postListPanelEl\?\.classList\.toggle\('hidden', active\)/);
+  assert.match(adminSource, /adminContentGridEl\?\.classList\.toggle\('grid-cols-1', active\)/);
+});

@@ -5,6 +5,10 @@ const JSON_HEADERS = {
 
 const ACCESS_JWT_HEADER = 'Cf-Access-Jwt-Assertion';
 const MAX_PRIVATE_CATEGORY_LENGTH = 80;
+const MAX_PRIVATE_SLUG_LENGTH = 160;
+const MAX_PRIVATE_TITLE_LENGTH = 200;
+const MAX_PRIVATE_DESCRIPTION_LENGTH = 500;
+const MAX_PRIVATE_CONTENT_LENGTH = 200_000;
 const PRIVATE_POST_SELECT =
   'id, slug, title, category, description, content, created_at, updated_at, author_email';
 const PRIVATE_POST_LIST_SELECT =
@@ -197,6 +201,42 @@ function normalizePrivateCategory(value) {
   return category;
 }
 
+function normalizePrivateText(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function validatePrivatePostInput(value) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return { error: 'Invalid request body' };
+  }
+
+  const slug = normalizePrivateText(value.slug).toLowerCase();
+  const title = normalizePrivateText(value.title);
+  const category = normalizePrivateCategory(value.category);
+  const description = normalizePrivateText(value.description);
+  const content = normalizePrivateText(value.content);
+
+  if (
+    !slug ||
+    slug.length > MAX_PRIVATE_SLUG_LENGTH ||
+    !/^[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*$/u.test(slug)
+  ) {
+    return { error: 'Slug must contain only letters, numbers, and single hyphens' };
+  }
+  if (!title || title.length > MAX_PRIVATE_TITLE_LENGTH) {
+    return { error: `Title must be between 1 and ${MAX_PRIVATE_TITLE_LENGTH} characters` };
+  }
+  if (category === null) return { error: 'Invalid category' };
+  if (description.length > MAX_PRIVATE_DESCRIPTION_LENGTH) {
+    return { error: `Description must be at most ${MAX_PRIVATE_DESCRIPTION_LENGTH} characters` };
+  }
+  if (!content || content.length > MAX_PRIVATE_CONTENT_LENGTH) {
+    return { error: `Content must be between 1 and ${MAX_PRIVATE_CONTENT_LENGTH} characters` };
+  }
+
+  return { post: { slug, title, category, description, content } };
+}
+
 function privatePostPublicShape(row) {
   return {
     id: row.id,
@@ -268,17 +308,67 @@ async function readPrivatePost(env, id) {
     .first();
 }
 
+async function createPrivatePost(request, env, authorEmail) {
+  const requestUrl = new URL(request.url);
+  const origin = request.headers.get('origin');
+  if (origin !== requestUrl.origin) return json({ error: 'Invalid origin' }, { status: 403 });
+
+  const contentType = request.headers.get('content-type') ?? '';
+  if (!contentType.toLowerCase().startsWith('application/json')) {
+    return json({ error: 'Content-Type must be application/json' }, { status: 415 });
+  }
+
+  let payload;
+  try {
+    payload = await request.json();
+  } catch {
+    return json({ error: 'Invalid JSON body' }, { status: 400 });
+  }
+
+  const validated = validatePrivatePostInput(payload);
+  if (!validated.post) return json({ error: validated.error }, { status: 400 });
+  const post = validated.post;
+
+  let result;
+  try {
+    result = await env.PRIVATE_POSTS_DB.prepare(
+      `INSERT INTO private_posts (slug, title, category, description, content, author_email)
+       VALUES (?, ?, ?, ?, ?, ?)`
+    )
+      .bind(post.slug, post.title, post.category, post.description, post.content, authorEmail)
+      .run();
+  } catch (error) {
+    if (String(error?.message ?? error).includes('UNIQUE constraint failed')) {
+      return json({ error: 'Slug already exists' }, { status: 409 });
+    }
+    throw error;
+  }
+
+  const id = result.meta?.last_row_id;
+  const created = id ? await readPrivatePost(env, id) : null;
+  if (!created) return json({ error: 'Unable to read the created post' }, { status: 500 });
+
+  return json(
+    { post: privatePostPublicShape(created) },
+    { status: 201, headers: { location: `/api/private/posts/${created.id}` } }
+  );
+}
+
 function parsePrivatePostId(pathname) {
   const match = pathname.match(/^\/api\/private\/posts\/(\d+)$/);
   return match ? Number.parseInt(match[1], 10) : null;
 }
 
 async function handlePrivatePosts(request, env) {
-  if (!(await verifyAccessJwt(request, env))) return unauthorized();
+  const identity = await verifyAccessJwt(request, env);
+  if (!identity) return unauthorized();
 
   const requestUrl = new URL(request.url);
 
   if (requestUrl.pathname === '/api/private/posts') {
+    if (request.method === 'POST') {
+      return createPrivatePost(request, env, identity.email);
+    }
     return listPrivatePosts(request, env);
   }
 
