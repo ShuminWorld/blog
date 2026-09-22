@@ -49,3 +49,11 @@ test('inline code hides typography backtick pseudo-elements', async () => {
   assert.match(css, /code\):not\(:where\(pre code\)\)::after/);
   assert.match(css, /content:\s*none;/);
 });
+
+test('article table cells stay left aligned regardless of Markdown alignment markers', async () => {
+  const css = await readFile('src/styles/global.css', 'utf8');
+  const tableCellRule = css.match(/\.prose table th,\s*\.prose table td\s*\{[\s\S]*?\}/);
+
+  assert.ok(tableCellRule, 'Expected a scoped article table cell rule');
+  assert.match(tableCellRule[0], /text-align:\s*left\s*!important;/);
+});

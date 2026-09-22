@@ -33,6 +33,7 @@ Figure, block diagram, inline code 표기 기준을 정의합니다.
 
 - Markdown/MDX table은 글의 독자, 주제, 주변 본문에 맞춰 한국어 또는 영어로 작성할 수 있습니다.
 - 하나의 표 안에서는 header와 설명형 cell의 언어를 가능한 한 일관되게 유지합니다.
+- 렌더링된 article table의 header와 cell은 Markdown 정렬 표기와 관계없이 모두 왼쪽 정렬합니다.
 - Figure와 block diagram에서 독자가 읽는 title, label, caption, annotation은 영어로 작성합니다.
 - 표에서 영어 문장이나 label을 선택한 경우와 모든 시각 자료의 영어 문장 또는 label은 대문자로 시작합니다.
 - 모델명, 코드 식별자, 수식, 단위, 숫자는 원래 표기를 유지할 수 있습니다.

@@ -1,0 +1,84 @@
+{
+  "title": "ICP: Exploiting Instruction Correlation for Prefetching Irregular Memory Accesses",
+  "authors": [
+    "Mengming Li",
+    "Chenlu Miao",
+    "Buqing Xu",
+    "Qijun Zhang",
+    "Xiangfeng Sun",
+    "Ceyu Xu",
+    "Yuan Xie",
+    "Wenkai Li",
+    "Shang Liu",
+    "Zhiyao Xie"
+  ],
+  "sourceUrl": "https://arxiv.org/pdf/2605.15645v1",
+  "license": "CC BY-NC-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+  "evidenceUrl": "https://arxiv.org/abs/2605.15645",
+  "noncommercialUseConfirmedByUser": "2026-09-22",
+  "tool": "Poppler pdftoppm 26.01.0 via scripts/paper-assets/extract-figure.mjs",
+  "modifications": "Rendered at 300 DPI and cropped from the page; original figure and caption retained, no figure content edits. Extracted assets remain under CC BY-NC-SA 4.0.",
+  "visuals": [
+    {
+      "kind": "core-figure",
+      "placement": "Main Idea",
+      "title": "ICP Overview",
+      "figureNumber": "3",
+      "alt": "ICP correlation learning and prefetching overview",
+      "caption": "Figure 3. ICP overview.",
+      "file": "figure-3-overview.png",
+      "imageUrl": "https://shumin.co.kr/images/posts/icp/figure-3-overview.png",
+      "sourceUrl": "https://arxiv.org/pdf/2605.15645v1",
+      "page": 4,
+      "dpi": 300,
+      "crop": { "x": 1290, "y": 200, "width": 1080, "height": 810 },
+      "reuse": {
+        "status": "allowed",
+        "license": "CC BY-NC-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+        "evidenceUrl": "https://arxiv.org/abs/2605.15645"
+      }
+    },
+    {
+      "kind": "evaluation",
+      "placement": "Experimental Results",
+      "title": "IPC Speedup",
+      "figureNumber": "8",
+      "alt": "SPEC and GAP IPC speedup",
+      "caption": "Figure 8. IPC speedup; the text and graph aggregate values differ in v1.",
+      "file": "figure-8-performance.png",
+      "imageUrl": "https://shumin.co.kr/images/posts/icp/figure-8-performance.png",
+      "sourceUrl": "https://arxiv.org/pdf/2605.15645v1",
+      "page": 10,
+      "dpi": 300,
+      "crop": { "x": 190, "y": 200, "width": 2180, "height": 715 },
+      "reuse": {
+        "status": "allowed",
+        "license": "CC BY-NC-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+        "evidenceUrl": "https://arxiv.org/abs/2605.15645"
+      }
+    },
+    {
+      "kind": "evaluation",
+      "placement": "Experimental Results",
+      "title": "DRAM Traffic",
+      "figureNumber": "9",
+      "alt": "DRAM traffic normalized to baseline",
+      "caption": "Figure 9. DRAM traffic; see prose for percentage-point clarification.",
+      "file": "figure-9-dram-traffic.png",
+      "imageUrl": "https://shumin.co.kr/images/posts/icp/figure-9-dram-traffic.png",
+      "sourceUrl": "https://arxiv.org/pdf/2605.15645v1",
+      "page": 10,
+      "dpi": 300,
+      "crop": { "x": 190, "y": 923, "width": 1080, "height": 485 },
+      "reuse": {
+        "status": "allowed",
+        "license": "CC BY-NC-SA 4.0",
+        "licenseUrl": "https://creativecommons.org/licenses/by-nc-sa/4.0/",
+        "evidenceUrl": "https://arxiv.org/abs/2605.15645"
+      }
+    }
+  ]
+}

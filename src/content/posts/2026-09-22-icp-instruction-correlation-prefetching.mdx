@@ -1,0 +1,277 @@
+---
+title: 'ICP: Exploiting Instruction Correlation for Prefetching Irregular Memory Accesses 리뷰'
+date: 2026-09-22
+description: 'ISCA 2026 논문 ICP의 명령어 의존관계 기반 prefetching을 예제로 설명하고, 하드웨어 구조와 SPEC·GAP 평가, 2.1KB 저장 비용 및 수치 해석의 주의점을 정리합니다.'
+tags: ['paper-review', 'computer-architecture', 'prefetching', 'cache', 'memory-system', 'gem5']
+category: 'Computer Architecture'
+draft: false
+---
+
+## Publication
+
+- 논문: **ICP: Exploiting Instruction Correlation for Prefetching Irregular Memory Accesses**
+- 저자: Mengming Li, Chenlu Miao, Buqing Xu, Qijun Zhang, Xiangfeng Sun, Ceyu Xu, Yuan Xie, Wenkai Li, Shang Liu, Zhiyao Xie
+- 학회: **53rd ACM/IEEE International Symposium on Computer Architecture (ISCA 2026)**, 2026년 6월 27일–7월 1일, 미국 Raleigh
+- 출판 상태: IEEE proceedings 수록, pp. 2046–2060. HKUST Research Portal은 2026년 8월 4일을 출판일로 등록한다.
+- Proceedings DOI: [10.1109/ISCA66397.2026.00146](https://doi.org/10.1109/ISCA66397.2026.00146)
+- 리뷰 대상 버전: **arXiv v1, 2026년 5월 15일 공개**. 이 날짜는 학회 개최일이나 proceedings 출판일과 구분한다.
+- arXiv DOI: [10.48550/arXiv.2605.15645](https://doi.org/10.48550/arXiv.2605.15645)
+- 공개 본문: [HTML v1](https://arxiv.org/html/2605.15645v1), [PDF v1](https://arxiv.org/pdf/2605.15645v1)
+- 원고 라이선스: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) — [arXiv 등록 정보](https://arxiv.org/abs/2605.15645)
+
+이 글은 공개 v1 전체를 바탕으로 작성한 리뷰다. CPU의 data prefetcher와 cache hierarchy를 다루므로 `Computer Architecture`로 분류했다. 비영리로 운영하는 이 블로그에서는 원문의 Figures 3·8·9를 출처와 CC BY-NC-SA 4.0 라이선스를 표시해 인용한다. 아래 예제와 설명은 논문의 아이디어를 풀어 쓴 것이다. 성능 수치는 저자의 시뮬레이션 결과이며 직접 재현한 결과가 아니다.
+
+## Background
+
+### 불규칙한 주소도 계산 과정은 반복될 수 있다
+
+CPU는 필요한 데이터를 cache에 미리 가져오면 긴 memory latency를 숨길 수 있다. 연속 주소나 일정한 간격으로 진행하는 접근은 stream·stride prefetcher로 비교적 잘 예측된다. 반면 linked list, graph traversal, 간접 배열 접근은 다음 주소가 **이전 load가 읽은 값**에 의존한다.
+
+다음은 이해를 위한 간접 접근 예제다. 원문의 코드를 옮긴 것은 아니다.
+
+```c
+for (int i = 0; i < n; ++i) {
+    int index = indices[i];
+    sum += values[index];
+}
+```
+
+`indices[i]`의 주소는 순차적으로 증가하지만, `values[index]`는 index 값에 따라 여기저기로 이동한다. 실행할 때마다 입력이 달라지면 방문하는 주소 자체가 다시 나타나지 않을 수도 있다. 그래도 첫 load의 결과가 두 번째 load의 주소 계산에 사용된다는 관계는 반복된다.
+
+여기서 PC(Program Counter)는 **명령어가 있는 주소**이고, memory address는 **그 명령어가 접근하는 데이터 주소**다. 동일한 load 명령어 하나가 실행 중 수백만 개의 서로 다른 데이터 주소를 만들 수 있다. ICP는 이 두 종류의 주소를 구분하는 데서 출발한다.
+
+### 기존 Prefetcher는 무엇을 기억하는가
+
+| 방식                 | 학습하거나 활용하는 정보                     | 강점                                 | 대표적인 제약                                         |
+| -------------------- | -------------------------------------------- | ------------------------------------ | ----------------------------------------------------- |
+| Temporal prefetching | 과거 데이터 주소와 그다음 주소의 관계        | 주소 순서가 반복되는 불규칙 접근     | 주소 재등장이 필요하고 metadata가 큼                  |
+| Indirect prefetching | 안쪽 load 결과와 바깥쪽 배열 접근의 관계     | 중첩 배열과 간접 접근                | 비교 대상 설계는 stride load에서 출발하는 관계에 제약 |
+| Runahead             | 미래 명령어를 앞서 실행해 얻은 주소          | 여러 miss를 미리 노출                | Core 내부 실행·상태 관리 지원이 복잡함                |
+| ICP                  | Load 사이의 명령어 의존관계와 주소 계산 경로 | 주소가 재등장하지 않아도 관계 재사용 | 학습 가능한 경로와 operand 예측에 의존                |
+
+Temporal prefetcher는 예를 들어 데이터 주소 A 다음에 B가 나타났다는 기록을 남기고 A가 다시 나타날 때 B를 가져온다. ICP는 특정 load 명령어가 반환한 값에 어떤 연산을 하면 다음 load 주소가 되는지를 기록한다. **주소 이력을 압축하는 것이 아니라, 기억하는 대상 자체를 바꾸는 접근**이다. [원문 §II, Figure 2](https://arxiv.org/html/2605.15645v1#S2.F2)
+
+## Motivation
+
+### 주소 단위의 기록은 너무 많고, 다시 쓰이지 않을 수 있다
+
+논문의 비교 대상인 Triage·Triangel 계열은 temporal metadata를 LLC에 함께 저장한다. 논문에서 설명하는 구성은 최대 1MB를 사용하며, LLC 용량 일부를 일반 데이터 대신 metadata에 배정해야 한다. 이는 모든 temporal prefetcher가 항상 1MB를 사용한다는 뜻이 아니라, 이 논문이 비교하는 설계와 설정의 비용이다.
+
+더 근본적인 문제는 주소가 반복되지 않는 경우다. 테이블을 크게 만들어도 재등장하지 않는 주소의 기록은 도움이 되지 않는다. 반면 같은 instruction pair가 계속 실행되면 ICP는 적은 수의 관계로 많은 동적 접근을 설명할 수 있다.
+
+### Stride Load만 출발점으로 삼으면 놓치는 관계가 있다
+
+`values[indices[i]]`처럼 안쪽 load가 규칙적인 경우에는 indirect prefetching이 잘 맞는다. 하지만 조건부 접근이나 pointer chain에서는 선행 load 자체가 불규칙할 수 있다. ICP는 선행 load가 반드시 stride여야 한다는 조건을 두지 않고, **기존 prefetcher가 해결하지 못한 miss를 만드는 후행 load**를 먼저 찾는다.
+
+그렇다고 모든 프로그램의 의존관계를 추적하지는 않는다. Miss가 많은 PC와 기본 prefetcher가 잘 처리하는 PC를 제한된 테이블로 선별하고, 짧은 경로만 학습한다. 범위를 제한해야 작은 하드웨어로 구현할 수 있기 때문이다.
+
+## Main Idea
+
+> 선행 load가 읽어 온 값으로 후행 load의 주소를 계산하는 방법을 학습하고, 다음번 cache 응답이 도착하면 그 계산만 먼저 수행한다.
+
+ICP는 두 단계로 나뉜다. **학습 단계**는 commit된 명령어에서 의존관계를 찾아 저장한다. **사용 단계**는 돌아온 cache line의 값과 저장한 관계를 이용해 후행 주소를 계산한다. 두 단계는 분리되어 있어 prefetch할 때마다 의존관계를 처음부터 찾을 필요가 없다.
+
+<ImageCaption
+  src="/images/posts/icp/figure-3-overview.png"
+  alt="ICP overview showing PC correlation detection, the correlation table, and cache-response-driven prefetching"
+  caption="Figure 3. ICP overview. Solid arrows show learning; dashed arrows show prefetching. Open the image for full resolution."
+  expandable
+/>
+
+_Source: Figure 3 from [ICP: Exploiting Instruction Correlation for Prefetching Irregular Memory Accesses](https://arxiv.org/pdf/2605.15645v1), Mengming Li et al., arXiv v1. [License evidence](https://arxiv.org/abs/2605.15645): [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Rendered at 300 DPI and cropped to retain the original figure and caption; figure content unchanged. This extracted asset is distributed under the same license._
+
+그림은 **실선으로 표시한 학습 경로**와 **점선으로 표시한 prefetch 경로**를 나누어 읽으면 이해하기 쉽다.
+
+1. **검은색 ①–③:** L1·L2에서 관찰한 PC와 hit·miss 정보로 후보를 고른다. Detector는 commit 정보를 이용해 후보 사이의 의존관계를 찾고, 중앙의 초록색 Correlation Table에 기록한다.
+2. **파란색 ①–③:** Cache line 응답이 도착하면 해당 PC가 테이블에 있는지 확인한다. Data Extractor가 line에서 값을 꺼내고, Calculator와 Source Predictor가 후행 load의 주소를 계산한다.
+3. **파란색 ④:** 계산한 주소로 prefetch를 보낸다. 일반 경로는 현재 cache level로, demand 응답에서 시작하는 cross-level 경로는 LLC로 향한다.
+
+중앙 테이블은 학습 결과를 실제 prefetch에 연결하는 접점이다. 위쪽은 “어떤 계산 관계를 기억할까”, 아래쪽은 “지금 도착한 데이터로 무엇을 미리 가져올까”를 담당한다.
+
+### 1. PC Selector와 Classifier: 도움이 필요한 Load를 고른다
+
+Sample Table은 demand miss와 prefetch hit를 PC별로 센다. 일정 epoch마다 다음 두 집합을 고른다.
+
+- **후행 후보 `PC_suc`:** 기존 prefetcher가 있는데도 demand miss가 많이 남는 명령어.
+- **Prefetch-Friendly 선행 후보 `PC_pre`:** 기본 prefetcher가 데이터를 비교적 잘 가져오는 명령어.
+
+불규칙한 후행 load도 더 뒤의 load에는 선행 load가 될 수 있다. 예를 들어 pointer를 여러 번 따라갈 때 중간 load는 소비자이면서 생산자다. 그래서 ICP는 후행 후보 집합을 Non-Friendly 선행 후보로도 재사용한다.
+
+Friendly 판정에는 `PF_Hits / (PF_Hits + Demand_Misses)`라는 coverage 지표를 사용하며, 실험에서는 0.1의 threshold를 적용한다. 이는 모든 cache hit를 분모로 넣는 일반적인 hit rate와 다르다. L1과 L2에서는 보이는 접근 양상이 다르므로 Sample·Candidate Table을 구분한다. [원문 §IV-A](https://arxiv.org/html/2605.15645v1#S4.SS1)
+
+### 2. PC Correlation Detector: Commit된 명령어로 경로를 배운다
+
+선행 후보가 commit하면 의존관계 학습을 시작한다. Node Table은 명령어와 부모 node를 기록하고, Produce Map은 source register의 값이 어느 node에서 만들어졌는지 연결한다. 이후 commit되는 명령어가 그 값을 사용하면 dependency tree에 붙인다.
+
+예를 들어 앞의 C 코드에서는 `indices[i]`를 읽는 load에서 시작해 index 크기 변환, element 크기에 맞춘 shift, 배열 base를 더하는 연산을 거쳐 `values[index]` load에 도달할 수 있다. ICP는 그 경로를 후속 실행에서도 사용할 수 있도록 기록한다.
+
+학습은 무한히 계속되지 않는다. §IV-B의 설명은 **최대 128개의 committed instruction을 관찰하거나 Node Table이 16개 node로 차면 종료**하도록 한다. 발견된 후행 후보에서 부모를 따라 올라가 필요한 경로를 추출한다. 이 수치는 뒤의 저장 비용 표와 일부 일치하지 않으므로 구현 시 재확인이 필요하다.
+
+### 3. Correlation Table: 주소 대신 계산 관계를 보관한다
+
+Correlation Table에는 선행 PC, 후속 명령어 정보, cache level, Friendly 여부, 외부 operand 예측 필요 여부 등을 기록한다. PC 하나에 최대 두 successor를 저장하고, 더 많은 후보가 발견되면 관찰 빈도가 낮은 항목을 교체한다.
+
+전체 명령어를 범용 CPU처럼 실행하는 구조는 아니다. Lightweight Calculator가 지원하는 연산은 덧셈·뺄셈·shift와 AND·OR·XOR다. 지원하지 않는 연산이 들어 있는 dependency path는 제외한다. 이 제한은 비용을 줄이는 동시에 ICP가 모든 불규칙 접근을 처리하는 범용 해법은 아님을 보여 준다. [원문 §IV-C–D](https://arxiv.org/html/2605.15645v1#S4.SS3)
+
+### 4. Data Extractor: Cache Line에서 어떤 값을 꺼낼지 정한다
+
+학습한 선행 PC의 cache response가 도착하면 Data Extractor가 사용할 값을 찾는다. Demand request에는 실제 byte offset이 있으므로 해당 위치를 읽으면 된다. 하지만 일반적인 prefetch request는 line 단위여서 CPU가 그중 어떤 word를 사용할지 확정되지 않는다.
+
+ICP는 과거 demand 접근의 line offset 빈도를 기록하고, 확률이 threshold를 넘는 offset의 값을 후보로 꺼낸다. 실험 threshold는 0.1이다. 한 line 안의 모든 값을 무조건 다음 주소로 해석하는 것보다 불필요한 prefetch를 줄이려는 장치다.
+
+Friendly 선행 PC에서는 prefetch 응답과 demand 응답을 모두 사용한다. Non-Friendly PC에서는 부정확한 prefetch가 다음 단계까지 증폭되는 것을 피하려고 demand 응답만 사용한다.
+
+### 5. Calculator와 Source Predictor: 필요한 계산만 앞서 수행한다
+
+Calculator는 추출한 값으로 dependency path를 실행한다. 후속 명령어가 일반 연산이면 계산을 이어가고, load이면 대상 주소를 계산해 prefetch를 요청한다. 프로그램의 register 값을 갱신하는 실행이 아니라, cache에 데이터를 미리 가져오기 위한 추측이다.
+
+주소 계산에 필요한 모든 값이 선행 load에서 나오지는 않는다. 예제의 `values` base address처럼 경로 바깥의 register 값도 필요하다. Source Predictor는 commit 정보를 관찰해 이전 값과 새 값이 같을 때 confidence bit를 설정하고, 안정적이라고 판단한 값만 제공한다.
+
+Demand 응답으로 시작하는 경우에도 이득이 가능하다. 선행 load의 결과가 돌아왔어도 core가 다른 명령어와 resource contention 때문에 후행 load를 바로 실행하지 못할 수 있기 때문이다. ICP는 그사이 계산을 앞당긴다. 논문은 이 경로의 prefetch를 LLC로 전달하고, prefetch 응답에서 시작한 경우에는 현재 cache level에 요청하도록 설명한다.
+
+### CPU 통합은 가볍지만, 수정이 전혀 없는 것은 아니다
+
+ICP는 runahead처럼 별도 실행 thread와 복구 상태를 만들지 않는다. 다만 cache response와 PC를 연결하기 위한 **MSHR 확장**, commit 정보를 비동기로 전달하는 **FIFO**, 필요한 경우 **ROB source-register 정보 확장**은 필요하다.
+
+따라서 논문의 “main pipeline 변경 없이”라는 표현은 decode·execute 동작을 runahead 방식으로 바꾸지 않는다는 뜻으로 읽는 것이 정확하다. 기존 CPU에 어떤 연결도 추가하지 않는다는 의미는 아니다. [원문 §IV-E, Table III–IV](https://arxiv.org/html/2605.15645v1#S4.SS5)
+
+## Experimental Results
+
+### 실험 환경과 비교 기준
+
+평가는 **gem5 full-system simulation**으로 수행했다. 설정은 Triangel의 기존 구현을 따르고 나머지 parameter는 Arm Cortex-X2에 가깝게 구성했다. 실제 Cortex-X2 silicon에서 측정한 결과는 아니다.
+
+| 항목            | 구성                                                                   |
+| --------------- | ---------------------------------------------------------------------- |
+| Core            | Fetch·decode 5-wide, issue·commit 10-wide, 288-entry ROB               |
+| L1I / L1D       | 각각 64KB, 4-way, 64B line, hit latency 2 cycles                       |
+| L2              | 512KB, 8-way, hit latency 9 cycles                                     |
+| L3              | Core당 2MB, 16-way, hit latency 20 cycles                              |
+| Memory          | LPDDR5-5500 구성                                                       |
+| 기본 Prefetcher | L1의 stream·stride·spatial prefetcher를 Alecto로 조정                  |
+| Workload        | 불규칙 접근을 갖는 SPEC CPU 및 GAP benchmark                           |
+| 측정            | SimPoint checkpoint별 200M instruction warm-up 후 20M instruction 평가 |
+
+Workload별 결과는 checkpoint 가중 평균으로 집계한다. ICP·indirect prefetcher는 L1에, Triangel은 원래 설계대로 L2에 배치한다. Baseline에도 기본 prefetcher가 있으므로 아래 25.51%는 **prefetch가 전혀 없는 CPU 대비 수치가 아니다**. [원문 §V-A](https://arxiv.org/html/2605.15645v1#S5.SS1)
+
+### 성능: 단독 설계로 Hybrid에 가까운 결과
+
+<ImageCaption
+  src="/images/posts/icp/figure-8-performance.png"
+  alt="IPC speedup across SPEC and GAP workloads for temporal, indirect, runahead, hybrid, and ICP configurations"
+  caption="Figure 8. Workload-level IPC speedup. The Overall panel uses a separate vertical scale. Open the image for full resolution."
+  expandable
+/>
+
+_Source: Figure 8 from [ICP: Exploiting Instruction Correlation for Prefetching Irregular Memory Accesses](https://arxiv.org/pdf/2605.15645v1), Mengming Li et al., arXiv v1. [License evidence](https://arxiv.org/abs/2605.15645): [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Rendered at 300 DPI and cropped to retain the original figure and caption; figure content unchanged. This extracted asset is distributed under the same license._
+
+왼쪽은 SPEC, 가운데는 GAP의 workload별 결과이고 보라색 막대가 ICP다. SPEC의 `mcf`처럼 Triangel의 이득이 큰 경우와, GAP처럼 indirect 방식이 강한 경우를 나누어 보면 ICP가 서로 다른 패턴을 함께 처리하려는 이유가 드러난다. ICP가 모든 workload에서 가장 높지는 않으며, 오른쪽 Overall은 별도 y축 범위를 사용하므로 패널 사이의 막대 높이를 그대로 비교하면 안 된다.
+
+**원문 내부의 불일치도 있다.** Figure 8의 Overall ICP 막대는 눈금상 약 1.49배에 위치하지만 §V-B는 baseline 대비 25.51% 향상을 명시한다. 그래프를 본문 수치에 맞춰 고치거나 둘이 일치한다고 가정하지 않고, 원본을 보존했다. 아래 표는 **그래프에서 역산한 값이 아니라 §V-B의 텍스트 보고값**이다. 정확한 집계 차이는 저자 확인이 필요하다.
+
+| 비교 기준                       | ICP의 보고된 성능 향상 |
+| ------------------------------- | ---------------------: |
+| 기본 Prefetcher만 있는 Baseline |                 25.51% |
+| Triangel                        |                 13.99% |
+| Tyche                           |                 10.86% |
+| DMP                             |                  5.97% |
+| Vector Runahead (VR)            |                 15.03% |
+| Decoupled Vector Runahead (DVR) |                  3.74% |
+
+각 행은 **분모가 서로 다르므로 더할 수 없다**. Abstract의 14.0%와 6.0%는 각각 Triangel·DMP 대비 결과를 반올림한 값이다.
+
+DMP+Triangel 조합은 baseline 대비 25.61%로 ICP의 25.51%와 거의 같다. 따라서 ICP가 모든 비교 설계보다 성능 자체로 우월하다는 결론은 과하다. 핵심은 **비슷한 성능을 훨씬 작은 metadata와 단순한 통합 구조로 얻었다**는 점이다.
+
+SPEC에는 복잡한 pointer 관계가 있고 GAP에는 주소 반복은 약하지만 간접 접근 관계가 안정적인 경우가 많다. Temporal 방식과 indirect 방식이 각각 놓치는 부분을 instruction correlation 하나의 틀로 더 넓게 다룬다는 것이 결과의 해석이다. 모든 SPEC 프로그램이나 모든 graph input에 동일한 향상을 보장하지는 않는다.
+
+### DRAM Traffic: Baseline보다는 늘어난다
+
+빠르게 실행된다고 memory traffic이 반드시 줄어드는 것은 아니다.
+
+<ImageCaption
+  src="/images/posts/icp/figure-9-dram-traffic.png"
+  alt="Normalized DRAM traffic for SPEC, GAP, and their geometric mean, with a baseline reference at one"
+  caption="Figure 9. DRAM traffic normalized to the baseline. Lower bars indicate less traffic. See the text for percentage-point clarification."
+  expandable
+/>
+
+_Source: Figure 9 from [ICP: Exploiting Instruction Correlation for Prefetching Irregular Memory Accesses](https://arxiv.org/pdf/2605.15645v1), Mengming Li et al., arXiv v1. [License evidence](https://arxiv.org/abs/2605.15645): [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Rendered at 300 DPI and cropped to retain the original figure and caption; figure content unchanged. This extracted asset is distributed under the same license._
+
+빨간 점선 1.0이 baseline이고, 이 그래프에서는 낮은 막대가 더 적은 traffic을 뜻한다. 보라색 ICP는 SPEC·GAP 모두 DMP+Triangel보다 낮지만 baseline보다는 높다. 즉 Figure 8의 성능 이득에는 추가 memory request라는 비용이 있으며, hybrid와 비교할 때 그 비용을 줄였다는 의미다. §V-B의 baseline 대비 traffic 증가는 다음과 같다.
+
+| 설계         | Baseline 대비 DRAM Traffic 증가 |
+| ------------ | ------------------------------: |
+| Triangel     |                           9.04% |
+| ICP          |                          13.98% |
+| DMP          |                          16.21% |
+| DMP+Triangel |                          20.82% |
+
+ICP는 hybrid보다 traffic이 적지만 baseline이나 Triangel보다 적지는 않다. 또한 원문은 hybrid와의 차이를 6.84%로 표현하지만, 위 숫자의 차이는 **baseline 정규화 값에서 6.84 percentage points**다. Hybrid 자체를 분모로 하면 `(1.2082 - 1.1398) / 1.2082`로 **약 5.66% 감소**에 해당한다. 이 둘을 같은 비율로 읽으면 안 된다.
+
+### Storage: 2.1KB는 전체 면적이 아니라 저장 상태 비용이다
+
+Table IV의 storage 열을 정리하면 다음과 같다.
+
+| 구조                     |             저장 비용 |
+| ------------------------ | --------------------: |
+| PC Selector / Classifier |                   95B |
+| PC Correlation Detector  |                  536B |
+| Correlation Table        |                  448B |
+| Data Extractor           |                  150B |
+| Source Predictor         |                   74B |
+| Lightweight Calculator   |                   24B |
+| MSHR Extension           |                  160B |
+| Commit FIFO Buffer       |                  128B |
+| ROB Extension            |                  576B |
+| **합계**                 | **2,191B, 약 2.1KiB** |
+
+마지막 ROB 비용은 source register tag를 원래 보관하지 않는 구현까지 고려한 보수적 추가분이다. 논문이 주장하는 “세 자릿수 규모 이상의 감소”는 주로 **instruction-correlation metadata와 temporal address metadata의 비교**다. ICP 전체 2.1KB와 Triangel의 최대 metadata 1MB만 비교해도 정확히 1,000배라고 할 수는 없다.
+
+또한 SRAM bit 수만으로 실제 silicon 면적을 확정할 수 없다. 저자는 주변 회로와 non-SRAM logic을 고려한 전체 예산을 약 40k–53k NAND2 gate-equivalent로 추산하고, 이를 3.3–4.3KB의 SRAM storage-equivalent로 환산한다. 이는 합성·배치배선으로 측정한 면적과는 구분해야 한다. [원문 §V-I](https://arxiv.org/html/2605.15645v1#S5.SS9)
+
+### Ablation: 왜 세부 장치가 필요한가
+
+- **Data Extractor 제거:** Prefetched line의 모든 offset을 후보로 쓰면 SPEC에서 불필요한 요청과 cache pollution이 커진다. Line 전체를 읽었다고 모든 값이 유효한 주소 계산 입력은 아니다.
+- **Source Predictor 제거:** GAP에서 안정적인 배열 base처럼 경로 바깥 operand를 제공하지 못해 효과가 줄어든다.
+- **Demand Trigger 제거 또는 단독 사용:** SPEC에서 prefetch-trigger 단독의 baseline 대비 이득은 약 9.02%, demand-trigger 단독은 약 4.92%다. 두 수치를 합쳐 전체 이득으로 해석하면 안 된다.
+
+70%가 넘는 학습 경로는 길이가 세 명령어 이하였고, 관측된 최대 길이는 13개였다. Correlation Table은 8개에서 32개 entry로 늘릴 때 개선되지만 128개까지 늘려도 추가 이득은 작았다. 작은 테이블과 단순한 계산기로 충분했다는 주장은 이러한 workload 관찰에 근거한다. [원문 §V-F–G](https://arxiv.org/html/2605.15645v1#S5.SS6)
+
+### Energy: 더 빠른 대신 더 소비하는 비교도 있다
+
+22nm CACTI 모델과 DRAM access 비용을 LLC의 25배로 놓는 가정에서, ICP의 memory-hierarchy energy는 Triangel보다 2.4%, Tyche보다 3.7%, DMP보다 1.8%, VR보다 7.3% 높았다. 반대로 DVR보다는 6.0%, DMP+Triangel보다는 4.9% 낮았다.
+
+ICP 내부 table 및 계산기 동작의 추정 energy는 memory-hierarchy energy의 0.24%였다. 이는 특정 per-operation energy 가정을 적용한 모델 결과이며, 전체 CPU 전력이나 실측 battery 수명 개선을 뜻하지 않는다. [원문 §V-J](https://arxiv.org/html/2605.15645v1#S5.SS10)
+
+## 논문을 읽을 때 주의할 점
+
+첫째, **v1의 저장 비용 설명에는 불일치가 있다**. Abstract와 §V-I는 약 2.1KB를 제시하지만 §V-B에는 1.6KB가 남아 있다. Table IV의 storage 열 합계는 2,191B인 반면 본문은 17,200bit로 적는다. Data Extractor의 entry 계산식도 storage 열의 150B와 그대로 맞지 않는다. 따라서 이 리뷰는 구조별 storage 열과 약 2.1KB라는 결론을 사용하되, bit-exact 구현 사양으로 보지 않는다.
+
+둘째, §IV-B의 16-node 학습 설명과 Table IV의 detector entry 구성도 바로 대응하지 않는다. 재현하려면 어떤 실험 설정과 하드웨어 크기가 최종 기준인지 코드나 저자의 설명으로 확인해야 한다. 불일치를 임의로 수정해 하나의 확정된 사양처럼 제시하지 않는 편이 안전하다.
+
+셋째, **불규칙 접근을 모두 해결하지는 않는다**. 긴 dependency path, 지원하지 않는 연산, 안정적으로 예측되지 않는 외부 operand, 학습되지 않은 새 실행 phase는 여전히 제약이다. 평가에서 “전체 관계를 10% 이내 시간에 학습”했다는 설명은 그 실행에서 최종적으로 발견한 관계를 기준으로 한 관측이지, 모든 가능한 입력에 대한 보장은 아니다.
+
+넷째, 압축된 PC의 충돌, 추가 commit 전달·MSHR 상태의 실제 timing, shared-cache contention 등은 제품 적용 시 별도 검토가 필요하다. 이 글에서 확인한 주된 근거는 시뮬레이션과 비용 추정이며, 실제 chip에서 동일한 결과를 검증한 것은 아니다.
+
+## Summary
+
+ICP의 핵심은 **데이터 주소가 반복되지 않아도 그 주소를 만들어 내는 명령어 관계는 반복될 수 있다**는 관찰이다. Commit 정보로 짧은 의존 경로를 학습하고, cache 응답의 값을 이용해 그 경로만 먼저 계산한다.
+
+이 방식은 temporal prefetcher의 큰 주소 metadata와 indirect prefetcher의 stride 출발점 제약 사이에서 실용적인 절충을 제안한다. 평가에서는 기본 prefetcher가 있는 baseline 대비 25.51% 성능 향상으로 DMP+Triangel의 25.61%에 근접했고, 저장 상태 비용은 약 2.1KB였다.
+
+다만 “항상 가장 빠르고 전력도 적다”는 주장은 아니다. Baseline보다 traffic은 증가하고 일부 비교 설계보다 energy도 높다. 원고 내부의 비용 표기 불일치 역시 남아 있다. 이 논문의 가장 설득력 있는 메시지는 **더 많은 주소를 기억하기보다, 주소를 만드는 작은 계산 규칙을 재사용하자**는 설계 방향이다.
+
+## Reference
+
+- [ICP: arXiv abstract and version history](https://arxiv.org/abs/2605.15645) — 공식 제목, 저자, 공개일, ISCA 2026 표기 및 라이선스
+- [ICP: Full Text, v1](https://arxiv.org/html/2605.15645v1) — 구조, 실험 방법, 결과와 비용 분석의 주된 출처
+- [ICP: PDF, v1](https://arxiv.org/pdf/2605.15645v1) — 원문 PDF
+- [ICP: arXiv DOI](https://doi.org/10.48550/arXiv.2605.15645) — arXiv 식별자이며 학회 proceedings DOI와 구분
+- [ICP: HKUST Research Portal](https://researchportal.hkust.edu.hk/en/publications/icp-exploiting-instruction-correlation-for-prefetching-irregular-/) — 출판 상태, 출판일, 페이지 및 IEEE DOI
+- [ICP: IEEE Proceedings DOI](https://doi.org/10.1109/ISCA66397.2026.00146) — 공식 proceedings 식별자
+- [ISCA 2026 Official Site](https://www.iscaconf.org/isca2026/index.php) — 학회 개최일과 장소
+- [Figure 2: Instruction-Level Correlations](https://arxiv.org/html/2605.15645v1#S2.F2) — 주소 관계와 명령어 관계의 비교
+- [Figure 3: ICP Overview](https://arxiv.org/html/2605.15645v1#S3.F3) — 핵심 구조와 흐름
+- [Figure 8: IPC Speedup](https://arxiv.org/html/2605.15645v1#S5.F8) — 성능 평가
+- [Figure 9: DRAM Traffic](https://arxiv.org/html/2605.15645v1#S5.F9) — traffic 비교
+- [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) — 원문 재사용 조건
