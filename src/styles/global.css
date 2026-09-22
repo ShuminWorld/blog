@@ -43,6 +43,12 @@
   border: none !important;
 }
 
+/* Tailwind Typography adds decorative backticks around inline code by default. */
+.prose :where(code):not(:where(pre code))::before,
+.prose :where(code):not(:where(pre code))::after {
+  content: none;
+}
+
 /* Article tables: preserve table layout while wrapping dense cells */
 .prose table {
   width: 100%;

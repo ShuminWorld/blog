@@ -173,6 +173,7 @@ User -> Blog : Read
 | `docs/wordpress-migration-status.md`          | WordPress 글 이전 현황 대시보드                                 |
 | `docs/project-operation-map.md`               | 현재 라우트, 콘텐츠, 자동화, 배포, 조회수 동작 지도             |
 | `docs/agent-skill-operating-model.md`         | 독립 agents와 skills 운용 원칙, 요청 라우팅, Markdown 기억 체계 |
+| `docs/content-style-guide.md`                 | 문장, heading, 표, Figure, inline code의 콘텐츠 표기 기준       |
 | `docs/change-records/`                        | 사용자 요청 단위의 의미 있는 변경 기록                          |
 | `docs/nas-ssh-setup.md`                       | NAS SSH 접속 설정 참고                                          |
 | `.codex/skills/wordpress-migration/SKILL.md`  | WordPress 단일 글 이전 Codex 작업 흐름                          |
@@ -258,6 +259,9 @@ start from Mermaid. PlantUML is for diagrams that are reviewed or exported separ
 
 Diagram rules:
 
+- Follow `docs/content-style-guide.md` for capitalization, table language choices, and inline-code rendering.
+- Choose Korean or English for tables according to context and keep each table internally consistent.
+- Write all human-readable figure/block-diagram content in English and begin English labels with uppercase letters.
 - Use Pretendard-based typography for diagram text.
 - Keep labels short and slightly smaller than prose so the diagram is readable at a glance.
 - Center diagrams in the article body; avoid horizontal scrollbars on desktop.

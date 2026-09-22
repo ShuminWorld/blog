@@ -22,6 +22,16 @@ Use this skill inside the GitHub Issue-to-blog automation after a label-specific
 - Every fenced code block must declare a syntax language on the opening fence, for example bash, sh, js, ts, python, json, diff, or log.
 - Use the actual source language for source code; use console only for terminal sessions and log only for plain logs/output.
 
+## Language and typography rules
+
+- Follow `docs/content-style-guide.md` for every generated or revised post.
+- Capitalize the first English word at the start of a sentence, list item, heading, figure label, or diagram label.
+- Preserve official casing for proper names, brands, commands, packages, and code identifiers such as `sudoremove`, `eBPF`, `npm`, and `camelCase`.
+- Choose Korean or English for table headers and cells according to the article's audience, topic, and surrounding prose; keep each table internally consistent.
+- Write every human-readable figure/block-diagram title, label, caption, or annotation in English.
+- Keep normal prose Korean-first; the English-only rule is limited to figure/block-diagram content.
+- Author inline code with Markdown backticks, but rely on the site stylesheet to hide decorative backtick glyphs in the rendered page.
+
 ## Diagram style rules
 - Default to curated Astro diagram components with scoped CSS for blog diagrams. Do not start from Mermaid for polished posts.
 - Use Mermaid only as a fallback for tiny, temporary flow/block sketches that do not require exact alignment, responsive card design, or visual QA.

@@ -43,6 +43,10 @@ Match these existing conventions unless the user asks otherwise:
 - Reference style: keep a final `Reference` section and follow the numbering or bullet style used by nearby posts.
 - Code blocks: every fenced code block must declare a language such as `console`, `bash`, `js`, `ts`, `python`, `json`, or `log`.
 - MDX components: use only components already allowed by the project, and only when the existing article style calls for them.
+- Content style: follow `docs/content-style-guide.md`. Capitalize English sentence and heading starts while preserving official proper-name and code-identifier casing.
+- Tables: choose Korean or English according to the audience, topic, and surrounding prose, and keep each table internally consistent.
+- Visuals: write all human-readable figure/block-diagram text in English, with English labels beginning in uppercase.
+- Inline code: keep Markdown backticks in source; the rendered site hides the decorative glyphs and retains only the inline-code color treatment.
 
 If the video is an IT/news explainer, the `2026-05-29-llm-mixture-of-experts-explained.mdx` style is a useful reference. If it is a tutorial or command/how-to video, older Programming/Linux posts are useful references. Treat these as examples to learn the local voice, not templates to copy.
 
