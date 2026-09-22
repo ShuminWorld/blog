@@ -3,23 +3,41 @@ interface Props {
   src: string;
   alt: string;
   caption?: string;
+  expandable?: boolean;
 }
 
-const { src, alt, caption } = Astro.props;
+const { src, alt, caption, expandable = false } = Astro.props;
 ---
 
 <figure class="not-prose my-8">
-  <img
-    src={src}
-    alt={alt}
-    class="w-full rounded-lg border border-gray-100 shadow-sm"
-    loading="lazy"
-  />
+  {
+    expandable ? (
+      <a
+        href={src}
+        target="_blank"
+        rel="noreferrer"
+        class="block"
+        aria-label={`${alt} - Open full-size image`}
+      >
+        <img
+          src={src}
+          alt={alt}
+          class="w-full rounded-lg border border-gray-100 shadow-sm"
+          loading="lazy"
+        />
+      </a>
+    ) : (
+      <img
+        src={src}
+        alt={alt}
+        class="w-full rounded-lg border border-gray-100 shadow-sm"
+        loading="lazy"
+      />
+    )
+  }
   {
     caption && (
-      <figcaption class="mt-2 text-center text-sm text-gray-400 leading-snug">
-        {caption}
-      </figcaption>
+      <figcaption class="mt-2 text-center text-sm text-gray-400 leading-snug">{caption}</figcaption>
     )
   }
 </figure>

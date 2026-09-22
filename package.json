@@ -14,6 +14,7 @@
     "issue-to-blog": "node scripts/issue-to-blog/run-local.mjs",
     "issue-to-blog:fetch": "node scripts/issue-to-blog/fetch-issue.mjs",
     "issue-to-blog:local-pr": "node scripts/issue-to-blog/local-pr.mjs",
+    "extract-paper-figure": "node scripts/paper-assets/extract-figure.mjs",
     "lint": "eslint .",
     "format": "prettier --write ."
   },

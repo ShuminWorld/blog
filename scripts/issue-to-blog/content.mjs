@@ -190,7 +190,8 @@ export function assertVisualAssets(article, kind) {
 }
 
 export function buildMarkdownPost({ article, kind, issue, date = todayIsoDate() }) {
-  const title = article.title || issue.issueTitle;
+  const sourceTitle = article.title || issue.issueTitle;
+  const title = kind === 'paper review' ? formatPaperReviewTitle(sourceTitle) : sourceTitle;
   const description =
     article.description || `Generated ${kind} draft for issue #${issue.issueNumber}.`;
   const tags =
@@ -236,6 +237,11 @@ export function buildMarkdownPost({ article, kind, issue, date = todayIsoDate() 
     .join('\n\n');
 
   return `${frontmatter}${body}\n`;
+}
+
+export function formatPaperReviewTitle(title) {
+  const normalized = String(title ?? '').trim();
+  return normalized.endsWith(' 리뷰') ? normalized : `${normalized} 리뷰`;
 }
 
 export function writeValidatedPost({ repoRoot, issue, article, kind, extension = '.md' }) {

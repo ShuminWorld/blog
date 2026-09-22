@@ -16,6 +16,7 @@ Use for GitHub Issues labeled `paper review`.
 - Do not access login-only, subscription-only, or paid content.
 - The analysis must use at least one public full-text primary source. An abstract page alone is insufficient.
 - Verify the venue, publication date, publication status, DOI when available, and public paper URL.
+- Return the paper's official title verbatim in `title`. The writer formats the published heading as `<original paper title> 리뷰`.
 - Prefer official paper pages, public accepted manuscripts, arXiv, publisher pages, project pages, code repositories, and author pages.
 - Choose the most useful category from `AI`, `Computer Architecture`, `Programming`, `Digital Logic`, `NAS`, `Series`, and `Paper Review`. Prefer a subject category when the paper clearly fits one; use `Paper Review` as the general fallback.
 - Identify a core figure and an evaluation graph only when each materially improves the explanation.
@@ -29,7 +30,7 @@ Return JSON only:
 
 ```json
 {
-  "title": "string",
+  "title": "official paper title without a review suffix",
   "slug": "string",
   "description": "string",
   "tags": ["paper-review"],

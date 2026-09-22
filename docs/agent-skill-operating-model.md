@@ -44,6 +44,11 @@ evaluation graph는 재사용 라이선스 또는 명시적 허가 근거가 확
 표시하며, 그 외에는 `link-only`, `recreate`, `omit`로 넘깁니다. Writer는 이 권리 상태를
 검증한 뒤 출처와 라이선스를 Figure 인접 위치 및 Reference에 함께 렌더링합니다.
 
+권리 검증을 통과한 PDF Figure는 Poppler 기반 `npm run extract-paper-figure` helper로
+추출합니다. Helper는 페이지, DPI, crop 좌표를 명시적으로 받아 같은 이미지를 재현할 수 있게
+하며, 출력 경로를 `tmp/` 또는 `public/images/posts/`로 제한합니다. 구체적인 순서는
+`.codex/skills/blog-post-writer/references/pdf-figure-extraction.md`를 따릅니다.
+
 ## 독립 Agent 설계 원칙
 
 새 agent를 만들 때는 다음 항목을 반드시 정의합니다.

@@ -1,5 +1,5 @@
 ---
-title: 'Bumper: Commit Hint로 Unified L2 Cache 오염을 줄이는 방법'
+title: 'Bumper: Hinting Instruction Usefulness for Robust Unified Caches 리뷰'
 date: 2026-09-22
 description: 'ISCA 2026 논문 Bumper를 바탕으로 mobile CPU의 wrong-path instruction이 L2 cache를 오염시키는 이유와 commit-aware cache management의 동작, 비용, 평가 결과를 상세히 정리합니다.'
 tags:
@@ -26,7 +26,7 @@ draft: false
 - 공개 본문: [저자 공개 PDF](https://gvavou5.github.io/Documents/Bumper_ISCA26.pdf), [University of Edinburgh accepted manuscript](https://www.research.ed.ac.uk/en/publications/bumper-hinting-instruction-usefulness-for-robust-unified-caches/)
 - 라이선스: University of Edinburgh에 등록된 accepted manuscript는 **CC BY**
 
-이 글은 공개 accepted manuscript 전체를 읽고 작성했다. 원 논문의 Figure를 이미지로 복사하지 않고, 핵심 구조와 평균 평가 결과를 별도의 Astro 컴포넌트로 다시 구성했다.
+이 글은 공개 accepted manuscript 전체를 읽고 작성했다. CC BY로 공개된 원고의 Figure 1은 출처와 라이선스를 표시해 그대로 인용하고, Bumper의 핵심 구조와 평균 평가 결과는 별도의 Astro 컴포넌트로 다시 구성했다.
 
 ## Background
 
@@ -35,6 +35,15 @@ draft: false
 Out-of-order CPU가 빠르게 실행되려면 backend의 execution unit만 넓어서는 부족하다. 매 cycle마다 충분한 instruction을 decode하고 공급해야 한다. 그래서 현대 CPU front-end는 Branch Prediction Unit(BPU)이 미래의 control-flow를 예측하고, Instruction Fetch Unit(IFU)이 그 경로의 instruction을 미리 가져오도록 구성한다.
 
 두 장치 사이에는 Fetch Target Queue(FTQ)가 있다. BPU가 예측한 fetch block을 FTQ에 넣으면 IFU가 이를 따라 L1 instruction cache(L1I)를 조회한다. Fetch Directed Instruction Prefetching(FDIP)은 여유 bandwidth를 이용해 현재 fetch 지점보다 더 앞선 FTQ entry까지 prefetch한다. 예측이 맞으면 cache miss가 실제 실행을 막기 전에 instruction이 도착하므로 성능이 좋아진다.
+
+<ImageCaption
+  src="/images/posts/bumper/figure-1-fdip.png"
+  alt="Decoupled processor front-end and Fetch Directed Instruction Prefetching architecture"
+  caption="Figure 1. Decoupled front-end and Fetch Directed Instruction Prefetching in a contemporary microarchitecture. Open the image for full resolution."
+  expandable
+/>
+
+_Source: Figure 1 from [Bumper: Hinting Instruction Usefulness for Robust Unified Caches](https://gvavou5.github.io/Documents/Bumper_ISCA26.pdf) by Georgios Vavouliotis et al. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see the [license evidence](https://www.research.ed.ac.uk/en/publications/bumper-hinting-instruction-usefulness-for-robust-unified-caches/). Cropped from the manuscript page; the figure content is unchanged._
 
 문제는 branch prediction이나 Branch Target Buffer(BTB)가 틀렸을 때다. CPU는 틀린 경로의 instruction도 이미 fetch하거나 prefetch했을 수 있다. 나중에 misprediction을 발견하면 pipeline의 해당 instruction은 flush되지만, cache에 들어온 code line까지 자동으로 사라지는 것은 아니다. 잘못된 경로에서 가져온 line이 unified L2 cache(L2C)에 오래 남으면 실제로 필요한 code, data, page-table 관련 line의 공간을 빼앗는다.
 
@@ -71,6 +80,17 @@ Bumper의 원리는 간결하다.
 > 모든 code line을 일단 eviction되기 쉬운 상태로 넣고, 그 line의 instruction이 실제로 commit했을 때만 높은 priority로 올린다.
 
 Baseline L2C는 DRRIP replacement policy를 사용한다. Re-Reference Prediction Value(RRPV)는 0부터 3까지이며, 0은 다시 사용될 가능성이 높고 3은 eviction victim이 되기 쉬운 상태다. Bumper는 IFU miss로 들어온 code line을 항상 `RRPV=3`에 삽입한다. 이후 그 line에서 가져온 instruction이 retire하면 promotion hint를 보내 `RRPV=0`으로 바꾼다.
+
+<ImageCaption
+  src="/images/posts/bumper/figure-9-bumper-architecture.png"
+  alt="Bumper integrated into a processor microarchitecture with commit hint propagation highlighted in orange"
+  caption="Figure 9. Bumper integrated in a microarchitecture, with its components and operation highlighted in orange. Open the image for full resolution."
+  expandable
+/>
+
+_Source: Figure 9 from [Bumper: Hinting Instruction Usefulness for Robust Unified Caches](https://gvavou5.github.io/Documents/Bumper_ISCA26.pdf) by Georgios Vavouliotis et al. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see the [license evidence](https://www.research.ed.ac.uk/en/publications/bumper-hinting-instruction-usefulness-for-robust-unified-caches/). Cropped from the manuscript page; the figure content is unchanged._
+
+아래 다이어그램은 원문의 Figure 9에서 commit hint가 이동하는 핵심 경로만 다시 정리한 설명용 도식이다.
 
 <BumperArchitectureDiagram />
 
@@ -194,6 +214,7 @@ Bumper의 가장 중요한 통찰은 **cache hit가 아니라 commit을 usefulne
 
 - [Bumper accepted manuscript PDF](https://gvavou5.github.io/Documents/Bumper_ISCA26.pdf) - 공개 full text
 - [University of Edinburgh Research Explorer: Bumper](https://www.research.ed.ac.uk/en/publications/bumper-hinting-instruction-usefulness-for-robust-unified-caches/) - 출간 정보 및 CC BY accepted manuscript
+- [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) - CC BY 라이선스 조건
 - [IEEE Xplore: Bumper](https://ieeexplore.ieee.org/abstract/document/11617789) - 공식 publisher record
 - [DOI: 10.1109/ISCA66397.2026.00145](https://doi.org/10.1109/ISCA66397.2026.00145)
 - [ISCA 2026 official site](https://iscaconf.org/isca2026/) - 학회 일정과 개최지

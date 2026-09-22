@@ -21,6 +21,7 @@ Use this skill inside the GitHub Issue-to-blog automation after a label-specific
 - For visuals marked `link-only`, `recreate`, or `omit`, do not embed the original image. Prefer a dedicated Astro diagram component when recreating an idea.
 - Cite all referenced URLs in a `Reference` section.
 - Place a source and license attribution directly below every reused visual, and also list the source in `Reference`.
+- When an allowed visual must be extracted from a public PDF, read [PDF Figure Extraction with Poppler](references/pdf-figure-extraction.md) and use the repository helper instead of rewriting extraction code.
 - Set generated posts to `draft: false`; the generated PR and its preview are the review gate before publication on `main`.
 - Every fenced code block must declare a syntax language on the opening fence, for example bash, sh, js, ts, python, json, diff, or log.
 - Use the actual source language for source code; use console only for terminal sessions and log only for plain logs/output.
@@ -51,9 +52,12 @@ Use this skill inside the GitHub Issue-to-blog automation after a label-specific
 
 ## Frontmatter
 
+- Format every Paper Review post title as `<original paper title> 리뷰`.
+- Preserve the paper's official title exactly before the Korean `리뷰` suffix; do not replace it with a descriptive headline.
+
 ```yaml
 ---
-title: 'Generated title'
+title: 'Original Paper Title 리뷰'
 date: 2026-05-28
 description: 'Short summary'
 tags: ['paper-review']

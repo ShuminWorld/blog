@@ -11,6 +11,7 @@ import {
   assertSourceThresholds,
   assertVisualAssets,
   buildMarkdownPost,
+  formatPaperReviewTitle,
   writeValidatedPost,
 } from './content.mjs';
 import { formatGithubOutput, writeResultOutputs } from './github-output.mjs';
@@ -139,6 +140,14 @@ test('paper template includes publication, category, and visual review fields', 
   assert.ok(template.publication.venue);
   assert.ok(Array.isArray(template.visuals));
   assert.equal(template.references[0].access, 'full-text');
+});
+
+test('paper review titles preserve the official title and append the review suffix once', () => {
+  assert.equal(
+    formatPaperReviewTitle('Bumper: Hinting Instruction Usefulness for Robust Unified Caches'),
+    'Bumper: Hinting Instruction Usefulness for Robust Unified Caches 리뷰'
+  );
+  assert.equal(formatPaperReviewTitle('Already Formatted 리뷰'), 'Already Formatted 리뷰');
 });
 
 test('local runner falls back to issue form topic when title is only a prefix', () => {
@@ -327,6 +336,7 @@ test('licensed core figures and evaluation graphs render with adjacent attributi
 
   assert.doesNotThrow(() => assertVisualAssets(article, 'paper review'));
   const markdown = buildMarkdownPost({ article, kind: 'paper review', issue, date: '2026-09-22' });
+  assert.match(markdown, /title: "\[Draft\] Attention Is All You Need 리뷰"/);
   assert.match(markdown, /category: "Computer Architecture"/);
   assert.match(markdown, /## Publication/);
   assert.match(markdown, /### Evaluation: Performance Comparison/);
