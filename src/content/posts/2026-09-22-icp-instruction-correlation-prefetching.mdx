@@ -19,7 +19,7 @@ draft: false
 - 공개 본문: [HTML v1](https://arxiv.org/html/2605.15645v1), [PDF v1](https://arxiv.org/pdf/2605.15645v1)
 - 원고 라이선스: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/) — [arXiv 등록 정보](https://arxiv.org/abs/2605.15645)
 
-이 글은 공개 v1 전체를 바탕으로 작성한 리뷰다. CPU의 data prefetcher와 cache hierarchy를 다루므로 `Computer Architecture`로 분류했다. 원본 그림은 비영리 재사용 조건이 있어 우선 원문 링크로 연결하며, 아래 예제와 설명은 논문의 아이디어를 풀어 쓴 것이다. 성능 수치는 저자의 시뮬레이션 결과이며 직접 재현한 결과가 아니다.
+이 글은 공개 v1 전체를 바탕으로 작성한 리뷰다. CPU의 data prefetcher와 cache hierarchy를 다루므로 `Computer Architecture`로 분류했다. 비영리로 운영하는 이 블로그에서는 원문의 Figures 3·8·9를 출처와 CC BY-NC-SA 4.0 라이선스를 표시해 인용한다. 아래 예제와 설명은 논문의 아이디어를 풀어 쓴 것이다. 성능 수치는 저자의 시뮬레이션 결과이며 직접 재현한 결과가 아니다.
 
 ## Background
 
@@ -71,7 +71,22 @@ Temporal prefetcher는 예를 들어 데이터 주소 A 다음에 B가 나타났
 
 ICP는 두 단계로 나뉜다. **학습 단계**는 commit된 명령어에서 의존관계를 찾아 저장한다. **사용 단계**는 돌아온 cache line의 값과 저장한 관계를 이용해 후행 주소를 계산한다. 두 단계는 분리되어 있어 prefetch할 때마다 의존관계를 처음부터 찾을 필요가 없다.
 
-전체 구조는 [원문 Figure 3: ICP Overview](https://arxiv.org/html/2605.15645v1#S3.F3)에서 확인할 수 있다.
+<ImageCaption
+  src="/images/posts/icp/figure-3-overview.png"
+  alt="ICP overview showing PC correlation detection, the correlation table, and cache-response-driven prefetching"
+  caption="Figure 3. ICP overview. Solid arrows show learning; dashed arrows show prefetching. Open the image for full resolution."
+  expandable
+/>
+
+_Source: Figure 3 from [ICP: Exploiting Instruction Correlation for Prefetching Irregular Memory Accesses](https://arxiv.org/pdf/2605.15645v1), Mengming Li et al., arXiv v1. [License evidence](https://arxiv.org/abs/2605.15645): [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Rendered at 300 DPI and cropped to retain the original figure and caption; figure content unchanged. This extracted asset is distributed under the same license._
+
+그림은 **실선으로 표시한 학습 경로**와 **점선으로 표시한 prefetch 경로**를 나누어 읽으면 이해하기 쉽다.
+
+1. **검은색 ①–③:** L1·L2에서 관찰한 PC와 hit·miss 정보로 후보를 고른다. Detector는 commit 정보를 이용해 후보 사이의 의존관계를 찾고, 중앙의 초록색 Correlation Table에 기록한다.
+2. **파란색 ①–③:** Cache line 응답이 도착하면 해당 PC가 테이블에 있는지 확인한다. Data Extractor가 line에서 값을 꺼내고, Calculator와 Source Predictor가 후행 load의 주소를 계산한다.
+3. **파란색 ④:** 계산한 주소로 prefetch를 보낸다. 일반 경로는 현재 cache level로, demand 응답에서 시작하는 cross-level 경로는 LLC로 향한다.
+
+중앙 테이블은 학습 결과를 실제 prefetch에 연결하는 접점이다. 위쪽은 “어떤 계산 관계를 기억할까”, 아래쪽은 “지금 도착한 데이터로 무엇을 미리 가져올까”를 담당한다.
 
 ### 1. PC Selector와 Classifier: 도움이 필요한 Load를 고른다
 
@@ -141,7 +156,18 @@ Workload별 결과는 checkpoint 가중 평균으로 집계한다. ICP·indirect
 
 ### 성능: 단독 설계로 Hybrid에 가까운 결과
 
-[원문 Figure 8](https://arxiv.org/html/2605.15645v1#S5.F8)은 workload별 성능과 집계 결과를 보여 준다. §V-B의 대표 결과는 다음과 같다.
+<ImageCaption
+  src="/images/posts/icp/figure-8-performance.png"
+  alt="IPC speedup across SPEC and GAP workloads for temporal, indirect, runahead, hybrid, and ICP configurations"
+  caption="Figure 8. Workload-level IPC speedup. The Overall panel uses a separate vertical scale. Open the image for full resolution."
+  expandable
+/>
+
+_Source: Figure 8 from [ICP: Exploiting Instruction Correlation for Prefetching Irregular Memory Accesses](https://arxiv.org/pdf/2605.15645v1), Mengming Li et al., arXiv v1. [License evidence](https://arxiv.org/abs/2605.15645): [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Rendered at 300 DPI and cropped to retain the original figure and caption; figure content unchanged. This extracted asset is distributed under the same license._
+
+왼쪽은 SPEC, 가운데는 GAP의 workload별 결과이고 보라색 막대가 ICP다. SPEC의 `mcf`처럼 Triangel의 이득이 큰 경우와, GAP처럼 indirect 방식이 강한 경우를 나누어 보면 ICP가 서로 다른 패턴을 함께 처리하려는 이유가 드러난다. ICP가 모든 workload에서 가장 높지는 않으며, 오른쪽 Overall은 별도 y축 범위를 사용하므로 패널 사이의 막대 높이를 그대로 비교하면 안 된다.
+
+**원문 내부의 불일치도 있다.** Figure 8의 Overall ICP 막대는 눈금상 약 1.49배에 위치하지만 §V-B는 baseline 대비 25.51% 향상을 명시한다. 그래프를 본문 수치에 맞춰 고치거나 둘이 일치한다고 가정하지 않고, 원본을 보존했다. 아래 표는 **그래프에서 역산한 값이 아니라 §V-B의 텍스트 보고값**이다. 정확한 집계 차이는 저자 확인이 필요하다.
 
 | 비교 기준                       | ICP의 보고된 성능 향상 |
 | ------------------------------- | ---------------------: |
@@ -160,7 +186,18 @@ SPEC에는 복잡한 pointer 관계가 있고 GAP에는 주소 반복은 약하�
 
 ### DRAM Traffic: Baseline보다는 늘어난다
 
-빠르게 실행된다고 memory traffic이 반드시 줄어드는 것은 아니다. [원문 Figure 9와 §V-B](https://arxiv.org/html/2605.15645v1#S5.F9)의 baseline 대비 traffic 증가는 다음과 같다.
+빠르게 실행된다고 memory traffic이 반드시 줄어드는 것은 아니다.
+
+<ImageCaption
+  src="/images/posts/icp/figure-9-dram-traffic.png"
+  alt="Normalized DRAM traffic for SPEC, GAP, and their geometric mean, with a baseline reference at one"
+  caption="Figure 9. DRAM traffic normalized to the baseline. Lower bars indicate less traffic. See the text for percentage-point clarification."
+  expandable
+/>
+
+_Source: Figure 9 from [ICP: Exploiting Instruction Correlation for Prefetching Irregular Memory Accesses](https://arxiv.org/pdf/2605.15645v1), Mengming Li et al., arXiv v1. [License evidence](https://arxiv.org/abs/2605.15645): [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Rendered at 300 DPI and cropped to retain the original figure and caption; figure content unchanged. This extracted asset is distributed under the same license._
+
+빨간 점선 1.0이 baseline이고, 이 그래프에서는 낮은 막대가 더 적은 traffic을 뜻한다. 보라색 ICP는 SPEC·GAP 모두 DMP+Triangel보다 낮지만 baseline보다는 높다. 즉 Figure 8의 성능 이득에는 추가 memory request라는 비용이 있으며, hybrid와 비교할 때 그 비용을 줄였다는 의미다. §V-B의 baseline 대비 traffic 증가는 다음과 같다.
 
 | 설계         | Baseline 대비 DRAM Traffic 증가 |
 | ------------ | ------------------------------: |
