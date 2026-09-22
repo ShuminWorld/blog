@@ -42,7 +42,13 @@ try {
   });
 
   const branchName = `ai/blog-issue-${issue.issueNumber}-${slugify(written.slug)}`;
-  const prBodyPath = path.join(repoRoot, '.tmp', 'issue-to-blog', String(issue.issueNumber), 'pr-body.md');
+  const prBodyPath = path.join(
+    repoRoot,
+    '.tmp',
+    'issue-to-blog',
+    String(issue.issueNumber),
+    'pr-body.md'
+  );
   const prBody = [
     `Closes #${issue.issueNumber}`,
     '',
@@ -50,8 +56,22 @@ try {
     '',
     `- Source issue: ${issue.issueUrl ?? `#${issue.issueNumber}`}`,
     `- Label: \`${issue.label}\``,
-    `- Category: \`${issue.category}\``,
+    `- Category: \`${written.category}\``,
+    ...(written.publication
+      ? [
+          `- Venue: ${written.publication.venue}`,
+          `- Publication date: ${written.publication.publishedAt}`,
+          `- Reused visuals: ${written.visualCount}`,
+        ]
+      : []),
     `- Post: \`${written.postPath}\``,
+    '',
+    '## Review checklist',
+    '',
+    '- [ ] Confirm the paper metadata and selected category.',
+    '- [ ] Confirm technical claims against the cited public full text.',
+    '- [ ] Confirm every embedded visual has valid source and reuse attribution.',
+    '- [ ] Review the deploy preview before merging to `main`.',
     '',
     '<!-- issue-to-blog:source-issue=' + issue.issueNumber + ' -->',
   ].join('\n');
@@ -65,7 +85,7 @@ try {
     branch_name: branchName,
     temp_path: written.tempPath,
     post_path: written.postPath,
-    pr_title: `Add ${issue.category} draft: ${written.title}`,
+    pr_title: `Add ${written.category} draft: ${written.title}`,
     pr_body_path: path.relative(repoRoot, prBodyPath),
     comment_body: `Generated draft is ready for PR creation: \`${written.postPath}\`.`,
   });

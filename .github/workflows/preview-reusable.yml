@@ -55,7 +55,7 @@ jobs:
         if: steps.guard.outputs.available == 'true'
         uses: actions/checkout@v4
         with:
-          ref: ${{ inputs.head_ref }}
+          ref: ${{ inputs.head_sha }}
 
       - name: Setup Node.js
         if: steps.guard.outputs.available == 'true'

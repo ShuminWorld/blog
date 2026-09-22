@@ -8,6 +8,7 @@ description: Convert normalized Paper Review or AI news research JSON into safe 
 Use this skill inside the GitHub Issue-to-blog automation after a label-specific researcher has produced normalized JSON.
 
 ## Required behavior
+
 - Write safe Markdown by default.
 - Use MDX only when an allowlisted component is needed:
   - `Callout`
@@ -16,9 +17,11 @@ Use this skill inside the GitHub Issue-to-blog automation after a label-specific
   - `PlantUML`
   - Curated local diagram components explicitly registered in `src/pages/posts/[slug].astro`
 - Never include imports, exports, arbitrary JSX, scripts, event handlers, executable raw HTML, or unknown components.
-- Never copy original paper/news figures into the repository.
+- Include an original paper figure or evaluation graph only when the research JSON marks it `allowed` and supplies a verified reuse license or explicit permission, a source URL, and a license/evidence URL.
+- For visuals marked `link-only`, `recreate`, or `omit`, do not embed the original image. Prefer a dedicated Astro diagram component when recreating an idea.
 - Cite all referenced URLs in a `Reference` section.
-- Set generated drafts to `draft: true`.
+- Place a source and license attribution directly below every reused visual, and also list the source in `Reference`.
+- Set generated posts to `draft: false`; the generated PR and its preview are the review gate before publication on `main`.
 - Every fenced code block must declare a syntax language on the opening fence, for example bash, sh, js, ts, python, json, diff, or log.
 - Use the actual source language for source code; use console only for terminal sessions and log only for plain logs/output.
 
@@ -33,6 +36,7 @@ Use this skill inside the GitHub Issue-to-blog automation after a label-specific
 - Author inline code with Markdown backticks, but rely on the site stylesheet to hide decorative backtick glyphs in the rendered page.
 
 ## Diagram style rules
+
 - Default to curated Astro diagram components with scoped CSS for blog diagrams. Do not start from Mermaid for polished posts.
 - Use Mermaid only as a fallback for tiny, temporary flow/block sketches that do not require exact alignment, responsive card design, or visual QA.
 - Prefer curated Astro diagram components for rich architecture comparisons, timeline/history visuals, dense explanatory figures, or any visual that needs centered labels and responsive sizing.
@@ -49,22 +53,32 @@ Use this skill inside the GitHub Issue-to-blog automation after a label-specific
 
 ```yaml
 ---
-title: "Generated title"
+title: 'Generated title'
 date: 2026-05-28
-description: "Short summary"
-tags: ["paper-review"]
-category: "Paper Review"
+description: 'Short summary'
+tags: ['paper-review']
+category: 'Paper Review'
 draft: true
 ---
 ```
 
 Allowed generated categories:
-- `Paper Review`
+
 - `AI`
+- `Computer Architecture`
+- `Programming`
+- `Digital Logic`
+- `NAS`
+- `Series`
+- `Paper Review`
+
+For Paper Review requests, use the category selected by the researcher. Prefer a narrower subject category when justified, and use `Paper Review` as the fallback.
 
 ## Required sections
 
 ### Paper Review
+
+- Publication
 - Background
 - Motivation
 - Main Idea
@@ -73,6 +87,7 @@ Allowed generated categories:
 - Reference
 
 ### AI News
+
 - Background
 - Why It Matters
 - What Happened
@@ -81,7 +96,10 @@ Allowed generated categories:
 - Reference
 
 ## Validation gates
+
 - Source thresholds must pass before writing.
+- Paper Review JSON must include verified venue, publication date/status, public paper URL, category rationale, and public full-text access evidence.
+- Reused visuals must pass the rights/provenance gate before rendering.
 - Content is staged under `.tmp/issue-to-blog/<issue-number>/`.
 - Final path must stay under `src/content/posts/`.
 - Run content safety validation, `npm run test`, `npm run lint`, and `npm run build`.

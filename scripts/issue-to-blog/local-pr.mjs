@@ -62,7 +62,19 @@ async function main() {
 
   run('git', ['add', result.post_path]);
   if (hasCachedChanges()) {
-    run('git', ['commit', '-m', 'Generate blog draft from issue']);
+    run('git', [
+      'commit',
+      '-m',
+      'Enable reviewable publication from a paper request',
+      '-m',
+      'Constraint: Generated content must pass public-source and provenance gates before preview.',
+      '-m',
+      'Confidence: high',
+      '-m',
+      'Scope-risk: narrow',
+      '-m',
+      'Tested: npm run test; npm run lint; npm run build',
+    ]);
   } else {
     console.log('No generated content changes to commit.');
   }

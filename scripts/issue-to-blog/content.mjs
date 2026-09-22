@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { ALLOWED_MDX_COMPONENTS, REQUIRED_SECTIONS } from './constants.mjs';
+import { ALLOWED_CATEGORIES, ALLOWED_MDX_COMPONENTS, REQUIRED_SECTIONS } from './constants.mjs';
 import {
   assertSafeSlug,
   ensureInside,
@@ -95,15 +95,18 @@ export function assertSourceThresholds(kind, references = []) {
     ...reference,
     type: String(reference.type ?? '').toLowerCase(),
     url: String(reference.url ?? ''),
+    access: String(reference.access ?? '').toLowerCase(),
   }));
 
   if (kind === 'paper review') {
-    const hasPrimary = normalized.some((reference) =>
-      ['official', 'arxiv', 'publisher', 'project'].includes(reference.type)
+    const hasPublicFullText = normalized.some(
+      (reference) =>
+        ['official', 'arxiv', 'publisher', 'project'].includes(reference.type) &&
+        reference.access === 'full-text'
     );
-    if (!hasPrimary) {
+    if (!hasPublicFullText) {
       throw new Error(
-        'Paper review requires at least one official/arXiv/publisher/project source.'
+        'Paper review requires at least one public full-text official/arXiv/publisher/project source.'
       );
     }
   }
@@ -125,6 +128,67 @@ export function assertSourceThresholds(kind, references = []) {
   }
 }
 
+export function assertPaperMetadata(article, kind) {
+  if (kind !== 'paper review') return;
+
+  const publication = article.publication ?? {};
+  const missing = ['venue', 'publishedAt', 'paperUrl'].filter(
+    (field) => !String(publication[field] ?? '').trim()
+  );
+  if (missing.length > 0) {
+    throw new Error(`Paper review is missing publication metadata: ${missing.join(', ')}.`);
+  }
+
+  assertHttpUrl(publication.paperUrl, 'Publication paperUrl');
+  if (!String(article.categoryReason ?? '').trim()) {
+    throw new Error('Paper review requires a categoryReason explaining the selected category.');
+  }
+
+  const referenceUrls = new Set((article.references ?? []).map((reference) => reference.url));
+  if (!referenceUrls.has(publication.paperUrl)) {
+    throw new Error('Publication paperUrl must also appear in references.');
+  }
+}
+
+export function assertVisualAssets(article, kind) {
+  if (kind !== 'paper review') return;
+
+  const references = new Set((article.references ?? []).map((reference) => reference.url));
+  for (const visual of article.visuals ?? []) {
+    const status = visual.reuse?.status;
+    if (!['allowed', 'link-only', 'recreate', 'omit'].includes(status)) {
+      throw new Error(`Unsupported visual reuse status: ${status || '(missing)'}.`);
+    }
+    if (status !== 'allowed') continue;
+
+    if (!['core-figure', 'evaluation'].includes(visual.kind)) {
+      throw new Error(`Unsupported visual kind: ${visual.kind || '(missing)'}.`);
+    }
+    if (!['Main Idea', 'Experimental Results'].includes(visual.placement)) {
+      throw new Error(`Unsupported visual placement: ${visual.placement || '(missing)'}.`);
+    }
+
+    for (const field of ['title', 'alt', 'caption', 'imageUrl', 'sourceUrl']) {
+      if (!String(visual[field] ?? '').trim()) {
+        throw new Error(`Reusable visual is missing ${field}.`);
+      }
+    }
+    assertHttpUrl(visual.imageUrl, 'Visual imageUrl', { httpsOnly: true });
+    assertHttpUrl(visual.sourceUrl, 'Visual sourceUrl');
+
+    const license = visual.reuse?.license;
+    const evidenceUrl = visual.reuse?.licenseUrl || visual.reuse?.evidenceUrl;
+    if (!String(license ?? '').trim() || !String(evidenceUrl ?? '').trim()) {
+      throw new Error('Reusable visual requires a license and licenseUrl or evidenceUrl.');
+    }
+    assertHttpUrl(evidenceUrl, 'Visual reuse evidence URL');
+
+    if (!references.has(visual.sourceUrl)) {
+      throw new Error('Every reusable visual sourceUrl must also appear in references.');
+    }
+  }
+}
+
 export function buildMarkdownPost({ article, kind, issue, date = todayIsoDate() }) {
   const title = article.title || issue.issueTitle;
   const description =
@@ -133,7 +197,10 @@ export function buildMarkdownPost({ article, kind, issue, date = todayIsoDate() 
     Array.isArray(article.tags) && article.tags.length > 0
       ? article.tags
       : [kind.replace(/\s+/g, '-')];
-  const category = issue.category;
+  const category = kind === 'paper review' ? article.category || issue.category : issue.category;
+  if (!ALLOWED_CATEGORIES.includes(category)) {
+    throw new Error(`Unsupported generated category: ${category}.`);
+  }
 
   const frontmatter = [
     '---',
@@ -149,14 +216,22 @@ export function buildMarkdownPost({ article, kind, issue, date = todayIsoDate() 
 
   const body = (REQUIRED_SECTIONS[kind] ?? [])
     .map((section) => {
+      if (section === 'Publication') {
+        return renderPublication(article.publication);
+      }
       if (section === 'Reference') {
         const refs = (article.references ?? [])
-          .map((reference) => `- [${reference.title ?? reference.url}](${reference.url})`)
+          .map((reference) => renderReference(reference))
           .join('\n');
         return `## Reference\n\n${refs || '- Reference collection failed.'}`;
       }
 
-      return `## ${section}\n\n${getSectionContent(article.sections, section) ?? article.summary ?? 'Draft content pending review.'}`;
+      const prose =
+        getSectionContent(article.sections, section) ??
+        article.summary ??
+        'Draft content pending review.';
+      const visuals = renderVisuals(article.visuals, section);
+      return `## ${section}\n\n${prose}${visuals ? `\n\n${visuals}` : ''}`;
     })
     .join('\n\n');
 
@@ -180,10 +255,12 @@ export function writeValidatedPost({ repoRoot, issue, article, kind, extension =
   ensureParentInside(tempDir, tempPath);
   ensureParentInside(path.join(repoRoot, 'src', 'content', 'posts'), finalPath);
 
+  assertSourceThresholds(kind, article.references ?? []);
+  assertPaperMetadata(article, kind);
+  assertVisualAssets(article, kind);
   const content = buildMarkdownPost({ article, kind, issue });
   assertSafeGeneratedContent(content, extension);
   assertRequiredSections(kind, content);
-  assertSourceThresholds(kind, article.references ?? []);
 
   fs.mkdirSync(tempDir, { recursive: true });
   fs.writeFileSync(tempPath, content);
@@ -198,7 +275,63 @@ export function writeValidatedPost({ repoRoot, issue, article, kind, extension =
     tempPath: path.relative(repoRoot, resolvedTemp),
     postPath: path.relative(repoRoot, resolvedFinal),
     title: article.title || issue.issueTitle,
+    category: kind === 'paper review' ? article.category || issue.category : issue.category,
+    publication: article.publication,
+    visualCount: (article.visuals ?? []).filter((visual) => visual.reuse?.status === 'allowed')
+      .length,
   };
+}
+
+function renderPublication(publication = {}) {
+  const rows = [
+    ['Venue', publication.venue],
+    ['Publication date', publication.publishedAt],
+    ['Publication status', publication.status],
+    ['DOI', publication.doi],
+  ].filter(([, value]) => String(value ?? '').trim());
+  const details = rows.map(([label, value]) => `- ${label}: ${value}`).join('\n');
+  const paperLink = publication.paperUrl
+    ? `- Paper: [Official or public full-text source](${publication.paperUrl})`
+    : '';
+  return `## Publication\n\n${[details, paperLink].filter(Boolean).join('\n')}`;
+}
+
+function renderReference(reference) {
+  const details = [reference.type, reference.access, reference.license].filter(Boolean).join(', ');
+  return `- [${reference.title ?? reference.url}](${reference.url})${details ? ` — ${details}` : ''}`;
+}
+
+function renderVisuals(visuals = [], section) {
+  return visuals
+    .filter((visual) => visual.placement === section && visual.reuse?.status === 'allowed')
+    .map((visual) => {
+      const kind = visual.kind === 'evaluation' ? 'Evaluation' : 'Core Figure';
+      const evidenceUrl = visual.reuse.licenseUrl || visual.reuse.evidenceUrl;
+      const figureNumber = visual.figureNumber ? ` (${visual.figureNumber})` : '';
+      return [
+        `### ${kind}: ${visual.title}`,
+        '',
+        `![${visual.alt}](${visual.imageUrl})`,
+        '',
+        `*${visual.caption}${figureNumber} Source: [Original](${visual.sourceUrl}). License: [${visual.reuse.license}](${evidenceUrl}).*`,
+      ].join('\n');
+    })
+    .join('\n\n');
+}
+
+function assertHttpUrl(value, label, { httpsOnly = false } = {}) {
+  let parsed;
+  try {
+    parsed = new URL(value);
+  } catch {
+    throw new Error(`${label} must be a valid HTTP(S) URL.`);
+  }
+  const allowed = httpsOnly
+    ? parsed.protocol === 'https:'
+    : ['http:', 'https:'].includes(parsed.protocol);
+  if (!allowed) {
+    throw new Error(`${label} must use ${httpsOnly ? 'HTTPS' : 'HTTP(S)'}.`);
+  }
 }
 
 function escapeRegExp(value) {

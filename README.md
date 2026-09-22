@@ -297,8 +297,12 @@ User -> Blog : Read generated article
 
 Issues with existing labels can request generated blog drafts:
 
-- `paper review` -> category `Paper Review`
+- `paper review` -> the researcher selects the best supported subject category, with `Paper Review` as fallback
 - `it news` -> category `AI`
+
+A Paper Review request is URL-first. The workflow verifies the venue, publication date/status, and a
+public full-text source; an abstract-only or paywalled page is not sufficient for analysis. The
+generated PR includes a preview and review checklist, and is never merged automatically.
 
 The workflow is implemented with GitHub Actions:
 
@@ -355,15 +359,45 @@ Recommended fine-grained token permissions for fully automatic local PR creation
   "title": "string",
   "slug": "string",
   "description": "string",
-  "tags": ["it-news"],
+  "tags": ["paper-review"],
+  "category": "Computer Architecture",
+  "categoryReason": "The paper studies processor architecture.",
+  "publication": {
+    "venue": "Conference or journal",
+    "publishedAt": "YYYY-MM-DD, YYYY-MM, or YYYY",
+    "status": "published|accepted manuscript|preprint",
+    "doi": "optional DOI",
+    "paperUrl": "https://public-full-text-or-official-page"
+  },
   "sections": {
     "Background": "string",
-    "Why It Matters": "string",
-    "What Happened": "string",
-    "Impact": "string",
+    "Motivation": "string",
+    "Main Idea": "string",
+    "Experimental Results": "string",
     "Summary": "string"
   },
-  "references": [{ "title": "string", "url": "https://example.com", "type": "primary" }]
+  "visuals": [
+    {
+      "kind": "core-figure|evaluation",
+      "placement": "Main Idea|Experimental Results",
+      "title": "English visual title",
+      "imageUrl": "https://direct-image-url",
+      "sourceUrl": "https://source-page-or-paper",
+      "reuse": {
+        "status": "allowed|link-only|recreate|omit",
+        "license": "required when allowed",
+        "licenseUrl": "https://license-or-permission-evidence"
+      }
+    }
+  ],
+  "references": [
+    {
+      "title": "string",
+      "url": "https://public-paper-source",
+      "type": "official|arxiv|publisher|project",
+      "access": "full-text|abstract|metadata"
+    }
+  ]
 }
 ```
 
@@ -379,8 +413,10 @@ for tests and explicit dry runs only.
 Safety boundaries:
 
 - no paid API signup or new external service signup
-- no login/subscription-only source access
-- no copied paper/news figures committed to the repository
+- no login/subscription-only source access or paywall bypass
+- no paper review from an abstract page without a public full-text primary source
+- original paper figures/evaluation graphs are embedded only when a reuse license or explicit permission is verified; otherwise they are linked, recreated, or omitted
+- every reused visual has adjacent source/license attribution and a matching Reference entry
 - no automatic merge
 - generated content is staged under `.tmp/issue-to-blog/<issue-number>/`
 - final generated posts must stay under `src/content/posts/`

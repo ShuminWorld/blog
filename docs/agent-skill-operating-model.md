@@ -12,46 +12,51 @@
 
 ## 요청 라우팅
 
-| 요청 유형 | 기본 처리 | 사용할 문서/skill |
-|-----------|-----------|-------------------|
-| 일반 버그 수정/기능 추가 | 직접 구현 후 lint/build | `AGENTS.md`, `docs/project-operation-map.md` |
-| 현재 동작 설명/원인 조사 | read-only 분석 먼저 | `$analyze`, `docs/project-operation-map.md` |
-| 큰 설계/운영 방식 결정 | 계획 문서 또는 합의형 계획 | `prompt_plan.md`, 필요 시 `$plan`/`$ralplan` |
-| WordPress 단일 글 이전 | 3단계 migration workflow | `.codex/skills/wordpress-migration/SKILL.md` |
-| Issue 기반 Paper Review/AI news 초안 | label별 researcher + writer | `.codex/agents/*-researcher.md`, `.codex/skills/blog-post-writer/SKILL.md` |
-| 배포/도메인/Cloudflare 설정 | 운영 문서 갱신 후 구현 | `wrangler.toml`, `astro.config.mjs`, GitHub workflows |
-| 문서 정리/운영 기억 추가 | 관련 장기 문서와 change record 갱신 | `docs/change-records/README.md` |
+| 요청 유형                            | 기본 처리                           | 사용할 문서/skill                                                          |
+| ------------------------------------ | ----------------------------------- | -------------------------------------------------------------------------- |
+| 일반 버그 수정/기능 추가             | 직접 구현 후 lint/build             | `AGENTS.md`, `docs/project-operation-map.md`                               |
+| 현재 동작 설명/원인 조사             | read-only 분석 먼저                 | `$analyze`, `docs/project-operation-map.md`                                |
+| 큰 설계/운영 방식 결정               | 계획 문서 또는 합의형 계획          | `prompt_plan.md`, 필요 시 `$plan`/`$ralplan`                               |
+| WordPress 단일 글 이전               | 3단계 migration workflow            | `.codex/skills/wordpress-migration/SKILL.md`                               |
+| Issue 기반 Paper Review/AI news 초안 | label별 researcher + writer         | `.codex/agents/*-researcher.md`, `.codex/skills/blog-post-writer/SKILL.md` |
+| 배포/도메인/Cloudflare 설정          | 운영 문서 갱신 후 구현              | `wrangler.toml`, `astro.config.mjs`, GitHub workflows                      |
+| 문서 정리/운영 기억 추가             | 관련 장기 문서와 change record 갱신 | `docs/change-records/README.md`                                            |
 
 ## 현재 Agents
 
-| Agent | 파일 | 입력 | 출력 | 범위 |
-|-------|------|------|------|------|
-| `wp_reader` | `.codex/agents/wp-reader.toml` | WordPress post ID/slug/title | `/tmp/wp-migration/post.json`, 참조 이미지 | NAS WordPress 읽기 전용 |
-| `content_processor` | `.codex/agents/content-processor.toml` | `/tmp/wp-migration/post.json`, 이미지 | MDX 후보, public image 후보 | 변환만 수행 |
-| `migration_pr` | `.codex/agents/migration-pr.toml` | 변환된 MDX와 이미지 | repo 적용, build 검증, branch/PR | repo 반영 단계 |
-| `paper-review-researcher` | `.codex/agents/paper-review-researcher.md` | 논문 정보/URL | 정규화된 JSON | public/free source research |
-| `it-news-researcher` | `.codex/agents/it-news-researcher.md` | 뉴스 주제/URL | 정규화된 JSON | public/free source research |
+| Agent                     | 파일                                       | 입력                                  | 출력                                                         | 범위                        |
+| ------------------------- | ------------------------------------------ | ------------------------------------- | ------------------------------------------------------------ | --------------------------- |
+| `wp_reader`               | `.codex/agents/wp-reader.toml`             | WordPress post ID/slug/title          | `/tmp/wp-migration/post.json`, 참조 이미지                   | NAS WordPress 읽기 전용     |
+| `content_processor`       | `.codex/agents/content-processor.toml`     | `/tmp/wp-migration/post.json`, 이미지 | MDX 후보, public image 후보                                  | 변환만 수행                 |
+| `migration_pr`            | `.codex/agents/migration-pr.toml`          | 변환된 MDX와 이미지                   | repo 적용, build 검증, branch/PR                             | repo 반영 단계              |
+| `paper-review-researcher` | `.codex/agents/paper-review-researcher.md` | 공개 논문 URL과 선택 메모             | 출간 정보, category 판단, 권리 검증된 visual, reference JSON | public full-text research   |
+| `it-news-researcher`      | `.codex/agents/it-news-researcher.md`      | 뉴스 주제/URL                         | 정규화된 JSON                                                | public/free source research |
 
 ## 현재 Skills
 
-| Skill | 파일 | 역할 |
-|-------|------|------|
-| `wordpress-migration` | `.codex/skills/wordpress-migration/SKILL.md` | NAS WordPress 글을 Astro MDX로 이전하는 3단계 workflow |
-| `blog-post-writer` | `.codex/skills/blog-post-writer/SKILL.md` | researcher JSON을 안전한 Astro Markdown/MDX 초안으로 변환 |
+| Skill                 | 파일                                         | 역할                                                      |
+| --------------------- | -------------------------------------------- | --------------------------------------------------------- |
+| `wordpress-migration` | `.codex/skills/wordpress-migration/SKILL.md` | NAS WordPress 글을 Astro MDX로 이전하는 3단계 workflow    |
+| `blog-post-writer`    | `.codex/skills/blog-post-writer/SKILL.md`    | researcher JSON을 안전한 Astro Markdown/MDX 초안으로 변환 |
+
+Paper Review researcher는 abstract-only 자료로 본문 분석을 완료하지 않습니다. 원본 Figure와
+evaluation graph는 재사용 라이선스 또는 명시적 허가 근거가 확인된 경우에만 `allowed`로
+표시하며, 그 외에는 `link-only`, `recreate`, `omit`로 넘깁니다. Writer는 이 권리 상태를
+검증한 뒤 출처와 라이선스를 Figure 인접 위치 및 Reference에 함께 렌더링합니다.
 
 ## 독립 Agent 설계 원칙
 
 새 agent를 만들 때는 다음 항목을 반드시 정의합니다.
 
-| 항목 | 설명 |
-|------|------|
-| 이름 | machine-readable name과 사람이 읽을 nickname |
-| 담당 범위 | 수행할 일과 하지 않을 일 |
-| 입력 | 필요한 파일, URL, JSON, 사용자 파라미터 |
-| 출력 | 다음 단계가 소비할 정확한 산출물 |
-| 검증 | 완료를 증명하는 명령이나 체크리스트 |
-| 비밀/권한 경계 | 출력 금지 정보, push/PR/외부 접근 조건 |
-| 변경 기록 | 완료 후 남길 `docs/change-records/` 항목 |
+| 항목           | 설명                                         |
+| -------------- | -------------------------------------------- |
+| 이름           | machine-readable name과 사람이 읽을 nickname |
+| 담당 범위      | 수행할 일과 하지 않을 일                     |
+| 입력           | 필요한 파일, URL, JSON, 사용자 파라미터      |
+| 출력           | 다음 단계가 소비할 정확한 산출물             |
+| 검증           | 완료를 증명하는 명령이나 체크리스트          |
+| 비밀/권한 경계 | 출력 금지 정보, push/PR/외부 접근 조건       |
+| 변경 기록      | 완료 후 남길 `docs/change-records/` 항목     |
 
 ## Skill 설계 원칙
 
@@ -64,14 +69,14 @@
 
 ## Markdown 기억 체계
 
-| 문서 | 기억 종류 | 갱신 조건 |
-|------|-----------|-----------|
-| `README.md` | 사람을 위한 현재 기능과 실행법 | 공개 기능, 배포/운영 절차 변경 |
-| `spec.md` | 현재 구현 명세와 후보 기능 | 기능 상태가 바뀔 때 |
-| `prompt_plan.md` | 완료/남은 작업과 권장 순서 | roadmap 상태가 바뀔 때 |
-| `docs/project-operation-map.md` | 실제 코드 동작 지도 | 라우트, 자동화, 배포, agent 체계 변경 |
-| `docs/agent-skill-operating-model.md` | agents/skills 운용 원칙 | agent/skill 추가, 라우팅 변경 |
-| `docs/change-records/*.md` | 요청별 변경 기록 | 의미 있는 코드/문서/운영 변경이 끝날 때 |
+| 문서                                  | 기억 종류                      | 갱신 조건                               |
+| ------------------------------------- | ------------------------------ | --------------------------------------- |
+| `README.md`                           | 사람을 위한 현재 기능과 실행법 | 공개 기능, 배포/운영 절차 변경          |
+| `spec.md`                             | 현재 구현 명세와 후보 기능     | 기능 상태가 바뀔 때                     |
+| `prompt_plan.md`                      | 완료/남은 작업과 권장 순서     | roadmap 상태가 바뀔 때                  |
+| `docs/project-operation-map.md`       | 실제 코드 동작 지도            | 라우트, 자동화, 배포, agent 체계 변경   |
+| `docs/agent-skill-operating-model.md` | agents/skills 운용 원칙        | agent/skill 추가, 라우팅 변경           |
+| `docs/change-records/*.md`            | 요청별 변경 기록               | 의미 있는 코드/문서/운영 변경이 끝날 때 |
 
 ## 요청 완료 시 기록 규칙
 

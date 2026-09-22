@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-import { REQUIRED_SECTIONS } from './constants.mjs';
+import { ALLOWED_CATEGORIES, REQUIRED_SECTIONS } from './constants.mjs';
 import { normalizeIssueEvent } from './parser.mjs';
 import { slugify, writeJson } from './utils.mjs';
 
@@ -92,7 +92,7 @@ export function createArticleTemplate(issue) {
     issue.issueTitle.replace(/^\[[^\]]+\]\s*/, '').trim() || issue.fields.topic || issue.issueTitle;
   const sections = Object.fromEntries(
     (REQUIRED_SECTIONS[kind] ?? [])
-      .filter((section) => section !== 'Reference')
+      .filter((section) => !['Publication', 'Reference'].includes(section))
       .map((section) => [
         section,
         `TODO: Write ${section.toLowerCase()} from issue #${issue.issueNumber}.`,
@@ -106,12 +106,26 @@ export function createArticleTemplate(issue) {
     slug: slugify(title) || `issue-${issue.issueNumber}`,
     description: `TODO: Summarize the ${issue.category} draft requested in issue #${issue.issueNumber}.`,
     tags: [baseTag],
+    ...(kind === 'paper review'
+      ? {
+          category: 'Paper Review',
+          categoryReason: 'TODO: Explain why this category best matches the paper.',
+          publication: {
+            venue: 'TODO: Verify the conference or journal.',
+            publishedAt: 'TODO: Verify the publication date.',
+            status: 'TODO: Published, accepted manuscript, or preprint.',
+            paperUrl: issue.fields['url / doi / arxiv'] || 'https://example.com',
+          },
+          visuals: [],
+        }
+      : {}),
     sections,
     references: [
       {
         title: 'TODO: Primary or reputable source',
         url: 'https://example.com',
         type: kind === 'paper review' ? 'official' : 'primary',
+        ...(kind === 'paper review' ? { access: 'full-text' } : {}),
       },
     ],
   };
@@ -144,8 +158,15 @@ export function buildCodexArticlePrompt({ eventPath, articlePath }) {
     '- `sections` must be an object keyed by exact section heading, not an array.',
     '- For `it news`, sections must include Background, Why It Matters, What Happened, Impact, Summary.',
     '- For `paper review`, sections must include Background, Motivation, Main Idea, Experimental Results, Summary.',
+    `- For \`paper review\`, also include category, categoryReason, publication, and visuals. Category must be one of: ${ALLOWED_CATEGORIES.join(', ')}.`,
+    '- publication must include verified venue, publishedAt, status, and paperUrl; DOI is optional.',
+    '- Choose the most useful subject category from the paper content. Use Paper Review only when no narrower subject category fits.',
+    '- visuals may include core-figure or evaluation items placed in Main Idea or Experimental Results.',
+    '- Each visual must set reuse.status to allowed, link-only, recreate, or omit.',
+    '- Use allowed only when a reuse license or explicit permission is verified; then include imageUrl, sourceUrl, English title/alt/caption, license, and licenseUrl or evidenceUrl.',
     '- AI news reference type values must be one of: primary, official, reputable.',
     '- Paper Review reference type values must be one of: official, arxiv, publisher, project.',
+    '- Paper Review references must set access to full-text, abstract, or metadata, and at least one primary source must be public full-text.',
     '- references must contain HTTP(S) URLs and valid type values.',
     '- Remove every TODO placeholder and do not leave https://example.com.',
     '- Keep content safe for Markdown/MDX: no import/export, no script, no event handlers, no raw executable HTML.',
@@ -156,12 +177,14 @@ export function buildCodexArticlePrompt({ eventPath, articlePath }) {
     '- Use only public/free sources.',
     '- Prefer primary, official, or reputable sources.',
     '- If web access is unavailable, use the issue content and stable public knowledge, but still include reputable source URLs you are confident exist.',
-    '- Do not copy images or figures.',
+    '- Do not access or bypass paywalls, logins, or subscription-only content.',
+    '- Do not copy figures whose reuse rights are unclear. Use link-only, recreate, or omit instead.',
+    '- Add every publication and visual source URL to references.',
     '',
     'Style:',
     '- Write for Shumin’s World readers in Korean unless the issue clearly asks otherwise.',
     '- Be clear and educational; avoid hype.',
-    '- If a simple diagram would help, describe it in prose inside the relevant section; do not add MDX components here.',
+    '- Figure titles, captions, labels, and alt text must be English and start with a capitalized English word unless official casing requires otherwise.',
   ].join('\n');
 }
 

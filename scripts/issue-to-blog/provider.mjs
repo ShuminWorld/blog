@@ -1,6 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { DEFAULT_OPENAI_MODEL, LIVE_AI_GATES, REQUIRED_SECTIONS } from './constants.mjs';
+import {
+  ALLOWED_CATEGORIES,
+  DEFAULT_OPENAI_MODEL,
+  LIVE_AI_GATES,
+  REQUIRED_SECTIONS,
+} from './constants.mjs';
 
 export function liveAiEnabled(env = process.env) {
   return (
@@ -13,8 +18,11 @@ export function liveAiEnabled(env = process.env) {
 export function mockArticle(kind, issue) {
   const sections = Object.fromEntries(
     (REQUIRED_SECTIONS[kind] ?? [])
-      .filter((section) => section !== 'Reference')
-      .map((section) => [section, `Mock ${section.toLowerCase()} draft for issue #${issue.issueNumber}.`])
+      .filter((section) => !['Publication', 'Reference'].includes(section))
+      .map((section) => [
+        section,
+        `Mock ${section.toLowerCase()} draft for issue #${issue.issueNumber}.`,
+      ])
   );
 
   return {
@@ -22,12 +30,34 @@ export function mockArticle(kind, issue) {
     slug: issue.issueTitle,
     description: `Mock ${kind} article generated from issue #${issue.issueNumber}.`,
     tags: [kind.replace(/\s+/g, '-'), 'generated-draft'],
+    ...(kind === 'paper review'
+      ? {
+          category: 'Paper Review',
+          categoryReason: 'Mock fallback because the paper domain is not analyzed in dry-run mode.',
+          publication: {
+            venue: 'Mock venue',
+            publishedAt: '2026',
+            status: 'Published',
+            paperUrl: 'https://example.com/paper',
+          },
+          visuals: [],
+        }
+      : {}),
     sections,
     references:
       kind === 'paper review'
         ? [
-            { title: 'Mock official paper page', url: 'https://example.com/paper', type: 'official' },
-            { title: 'Mock supporting source', url: 'https://example.com/supporting', type: 'reputable' },
+            {
+              title: 'Mock official paper page',
+              url: 'https://example.com/paper',
+              type: 'official',
+              access: 'full-text',
+            },
+            {
+              title: 'Mock supporting source',
+              url: 'https://example.com/supporting',
+              type: 'reputable',
+            },
           ]
         : [{ title: 'Mock primary source', url: 'https://example.com/news', type: 'primary' }],
   };
@@ -43,14 +73,18 @@ export async function createArticle({ kind, issue, repoRoot, env = process.env, 
   }
 
   if (!liveAiEnabled(env)) {
-    const missing = ['APPROVED_AI_PROVIDER=openai', 'OPENAI_API_KEY', 'ALLOW_LIVE_AI_PROVIDER=true'].filter(
-      (gate) => {
-        const [key, expected] = gate.split('=');
-        return expected ? env[key] !== expected : !env[key];
-      }
-    );
+    const missing = [
+      'APPROVED_AI_PROVIDER=openai',
+      'OPENAI_API_KEY',
+      'ALLOW_LIVE_AI_PROVIDER=true',
+    ].filter((gate) => {
+      const [key, expected] = gate.split('=');
+      return expected ? env[key] !== expected : !env[key];
+    });
 
-    const error = new Error(`Live AI is not enabled for this repository. Missing: ${missing.join(', ')}`);
+    const error = new Error(
+      `Live AI is not enabled for this repository. Missing: ${missing.join(', ')}`
+    );
     error.code = 'missing-ai-credential';
     throw error;
   }
@@ -74,7 +108,7 @@ async function callOpenAI({ kind, issue, repoRoot, env }) {
         {
           role: 'system',
           content:
-            'You research public sources and return only valid JSON for an Astro blog draft. Do not include copied figures. Cite all references.',
+            'You research public sources and return only valid JSON for an Astro blog draft. Use public full text only. Include original figures only when an explicit reuse license or permission is verified, and cite every source.',
         },
         {
           role: 'user',
@@ -84,8 +118,9 @@ async function callOpenAI({ kind, issue, repoRoot, env }) {
               issue,
               prompt,
               requiredSections: REQUIRED_SECTIONS[kind],
+              allowedCategories: ALLOWED_CATEGORIES,
               outputSchema:
-                '{ "title": string, "slug": string, "description": string, "tags": string[], "sections": object, "references": [{ "title": string, "url": string, "type": "official|arxiv|publisher|project|primary|reputable" }] }',
+                '{ "title": string, "slug": string, "description": string, "tags": string[], "category": string, "categoryReason": string, "publication": { "venue": string, "publishedAt": string, "status": string, "doi"?: string, "paperUrl": string }, "sections": object, "visuals": [{ "kind": "core-figure|evaluation", "placement": "Main Idea|Experimental Results", "title": string, "figureNumber"?: string, "alt": string, "caption": string, "imageUrl": string, "sourceUrl": string, "reuse": { "status": "allowed|link-only|recreate|omit", "license"?: string, "licenseUrl"?: string, "evidenceUrl"?: string } }], "references": [{ "title": string, "url": string, "type": "official|arxiv|publisher|project|primary|reputable", "access": "full-text|abstract|metadata", "license"?: string }] }',
             },
             null,
             2

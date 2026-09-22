@@ -104,8 +104,12 @@ Codex App에서 이 저장소를 다룰 때 프로젝트 실제 위치는 WSL �
 - GitHub Issue label `paper review` 또는 `it news`가 트리거입니다.
 - 연구 결과는 `.codex/agents/paper-review-researcher.md` 또는 `.codex/agents/it-news-researcher.md`의 JSON 계약을 따릅니다.
 - 작성 단계는 `.codex/skills/blog-post-writer/SKILL.md`가 안전한 Markdown/MDX 초안을 생성하는 기준입니다.
+- Paper Review는 URL을 기준으로 공개 full text, 학회/저널, 출간일/상태를 확인하며, 논문 내용에 따라 허용된 category를 선택합니다.
+- 원본 core figure/evaluation graph는 라이선스 또는 명시적 허가 근거가 있는 경우에만 Preview에 원격 이미지로 포함하고, Figure 바로 아래와 Reference에 출처를 남깁니다.
+- 권리 근거가 불명확한 Figure는 `link-only`, `recreate`, `omit` 중 하나로 처리합니다.
 - 로컬 실행은 `npm run issue-to-blog -- --url <issue-url>` 또는 `npm run issue-to-blog -- --issue <number> --push`입니다.
 - 생성물은 먼저 `.tmp/issue-to-blog/<issue-number>/`에 생기고 검증 후 `src/content/posts/`로 복사됩니다.
+- 생성 PR의 Preview와 review checklist를 사람이 확인한 뒤 merge하며 자동 merge는 하지 않습니다.
 
 ## WordPress 이전 자동화
 

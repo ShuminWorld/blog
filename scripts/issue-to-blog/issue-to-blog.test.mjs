@@ -6,8 +6,10 @@ import test from 'node:test';
 import { spawnSync } from 'node:child_process';
 import { normalizeIssueEvent, selectTargetLabel } from './parser.mjs';
 import {
+  assertPaperMetadata,
   assertSafeGeneratedContent,
   assertSourceThresholds,
+  assertVisualAssets,
   buildMarkdownPost,
   writeValidatedPost,
 } from './content.mjs';
@@ -128,6 +130,17 @@ test('local runner creates an editable article template from an issue', () => {
   assert.equal(template.references[0].type, 'primary');
 });
 
+test('paper template includes publication, category, and visual review fields', () => {
+  const issue = normalizeIssueEvent(fixture('paper-single-label'));
+  const template = createArticleTemplate(issue);
+
+  assert.equal(template.category, 'Paper Review');
+  assert.match(template.categoryReason, /TODO/);
+  assert.ok(template.publication.venue);
+  assert.ok(Array.isArray(template.visuals));
+  assert.equal(template.references[0].access, 'full-text');
+});
+
 test('local runner falls back to issue form topic when title is only a prefix', () => {
   const issue = normalizeIssueEvent({
     issue: {
@@ -184,6 +197,8 @@ test('local runner builds a Codex prompt scoped to the article JSON file', () =>
   assert.match(prompt, /Do not edit any other file/);
   assert.match(prompt, /Remove every TODO placeholder/);
   assert.match(prompt, /sections` must be an object/);
+  assert.match(prompt, /public full-text/);
+  assert.match(prompt, /reuse license or explicit permission/);
 });
 
 test('local runner exposes the explicit prepare-pr flag name in guidance', () => {
@@ -245,7 +260,101 @@ test('insufficient-paper-sources is rejected', () => {
       assertSourceThresholds('paper review', [
         { title: 'Blog', url: 'https://example.com', type: 'reputable' },
       ]),
-    /official\/arXiv\/publisher\/project/
+    /public full-text official\/arXiv\/publisher\/project/
+  );
+});
+
+test('paper source threshold requires public full text instead of an abstract alone', () => {
+  assert.throws(
+    () =>
+      assertSourceThresholds('paper review', [
+        {
+          title: 'Publisher abstract',
+          url: 'https://example.com/abstract',
+          type: 'publisher',
+          access: 'abstract',
+        },
+      ]),
+    /public full-text/
+  );
+});
+
+test('paper metadata requires publication source to be referenced', () => {
+  const article = {
+    categoryReason: 'The paper primarily reviews a processor architecture.',
+    publication: {
+      venue: 'ISCA',
+      publishedAt: '2026-06',
+      paperUrl: 'https://example.com/paper',
+    },
+    references: [],
+  };
+
+  assert.throws(() => assertPaperMetadata(article, 'paper review'), /must also appear/);
+});
+
+test('licensed core figures and evaluation graphs render with adjacent attribution', () => {
+  const issue = normalizeIssueEvent(fixture('paper-single-label'));
+  const sourceUrl = 'https://example.com/paper';
+  const article = {
+    ...mockArticle('paper review', issue),
+    category: 'Computer Architecture',
+    categoryReason: 'The paper studies processor architecture.',
+    publication: {
+      venue: 'ISCA',
+      publishedAt: '2026-06',
+      status: 'Published',
+      paperUrl: sourceUrl,
+    },
+    visuals: [
+      {
+        kind: 'evaluation',
+        placement: 'Experimental Results',
+        title: 'Performance Comparison',
+        figureNumber: 'Figure 8',
+        alt: 'Performance comparison across systems',
+        caption: 'Performance improves across the evaluated workloads.',
+        imageUrl: 'https://example.com/figure-8.png',
+        sourceUrl,
+        reuse: {
+          status: 'allowed',
+          license: 'CC BY 4.0',
+          licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
+        },
+      },
+    ],
+  };
+
+  assert.doesNotThrow(() => assertVisualAssets(article, 'paper review'));
+  const markdown = buildMarkdownPost({ article, kind: 'paper review', issue, date: '2026-09-22' });
+  assert.match(markdown, /category: "Computer Architecture"/);
+  assert.match(markdown, /## Publication/);
+  assert.match(markdown, /### Evaluation: Performance Comparison/);
+  assert.match(markdown, /License: \[CC BY 4\.0\]/);
+});
+
+test('original visuals without license evidence are rejected', () => {
+  assert.throws(
+    () =>
+      assertVisualAssets(
+        {
+          references: [{ url: 'https://example.com/paper' }],
+          visuals: [
+            {
+              kind: 'core-figure',
+              placement: 'Main Idea',
+              title: 'Core Architecture',
+              alt: 'Core architecture',
+              caption: 'Core architecture overview.',
+              imageUrl: 'https://example.com/figure.png',
+              sourceUrl: 'https://example.com/paper',
+              reuse: { status: 'allowed', license: 'Unknown' },
+            },
+          ],
+        },
+        'paper review'
+      ),
+    /licenseUrl or evidenceUrl/
   );
 });
 
