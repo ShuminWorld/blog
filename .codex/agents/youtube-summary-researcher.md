@@ -33,7 +33,7 @@ Return JSON only:
     "slug": "string",
     "description": "string",
     "tags": ["youtube", "summary"],
-    "category": "AI|Computer Architecture|Programming|Digital Logic|NAS|Series|Paper Review|null"
+    "category": "AI|Computer Architecture|Programming|NAS|Series|Paper Review|null"
   },
   "sections": {
     "Intro": "string",

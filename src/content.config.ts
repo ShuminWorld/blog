@@ -13,7 +13,6 @@ const posts = defineCollection({
         'AI',
         'Computer Architecture',
         'Programming',
-        'Digital Logic',
         'NAS',
         'Series',
         'Paper Review',

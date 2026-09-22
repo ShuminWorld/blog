@@ -71,7 +71,6 @@ Allowed generated categories:
 - `AI`
 - `Computer Architecture`
 - `Programming`
-- `Digital Logic`
 - `NAS`
 - `Series`
 - `Paper Review`

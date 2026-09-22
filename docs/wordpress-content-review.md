@@ -48,9 +48,9 @@ cover: "/images/posts/example/cover.png"
 - `AI`
 - `Computer Architecture`
 - `Programming`
-- `Digital Logic`
 - `NAS`
 - `Series`
+- `Paper Review`
 
 주의: 현재 화면의 주요 분류와 라우팅은 `category`보다 `tags`에 더 의존한다. 특히 `personal.astro`는 `personal` 태그만 필터링한다. 따라서 WordPress의 category를 그대로 `category`에 넣을지, 공개 탐색용 `tags`로 변환할지는 리뷰 단계에서 결정해야 한다.
 
@@ -68,7 +68,6 @@ cover: "/images/posts/example/cover.png"
 | `AI` | AI, LLM, 머신러닝, 자동화 실험 | 모델 사용기, 프롬프트, AI 도구, 자동화 글 | 도구/모델 정보가 너무 오래되지 않았는지 확인 | `ai`, `llm`, `prompt-engineering`, `automation` |
 | `Computer Architecture` | 컴퓨터 구조, CPU, 메모리, 저수준 시스템 | CPU 구조, 캐시, 파이프라인, 임베디드/저수준 정리 | 그림/수식/코드가 깨지지 않는지 확인 | `computer-architecture`, `cpu`, `memory`, `system` |
 | `Programming` | 일반 프로그래밍, 언어, 프레임워크, 개발 경험 | Python/C/C++/JavaScript, 문제 해결, 개발 환경 글 | 현재도 재현 가능한지, 버전 정보 보강 필요 여부 확인 | `programming`, `python`, `cpp`, `javascript`, `debugging` |
-| `Digital Logic` | 디지털 논리, HDL, FPGA, 회로 설계 | Verilog/VHDL, 논리회로, FPGA 실습 글 | 회로도/파형 이미지 보존 여부 확인 | `digital-logic`, `verilog`, `fpga`, `hdl` |
 | `NAS` | Synology NAS, 홈서버, 인프라 운영 | NAS 설정, Docker, 네트워크, 백업, WordPress 운영 글 | 내부 IP, 계정, 경로, 보안 정보 제거 필수 | `nas`, `synology`, `docker`, `network`, `homelab` |
 | `Series` | 여러 편으로 이어지는 연재 글 | 튜토리얼 시리즈, 학습 노트 묶음 | 순서/이전·다음 글 연결이 필요한지 확인 | `series`, `tutorial`, `notes` |
 

@@ -134,7 +134,6 @@ cover: '/images/posts/example/cover.png'
 - `AI`
 - `Computer Architecture`
 - `Programming`
-- `Digital Logic`
 - `NAS`
 - `Series`
 - `Paper Review`

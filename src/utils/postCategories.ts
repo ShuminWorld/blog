@@ -2,7 +2,6 @@ export const postCategories = [
   { id: 'AI', label: 'AI', color: 'blue' },
   { id: 'Computer Architecture', label: 'Computer Architecture', color: 'purple' },
   { id: 'Programming', label: 'Programming', color: 'green' },
-  { id: 'Digital Logic', label: 'Digital Logic', color: 'orange' },
   { id: 'Series', label: 'Series', color: 'rose' },
 ] as const;
 
@@ -20,10 +19,6 @@ export const categoryColorMap = {
   green: {
     badge: 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300',
     dot: 'bg-green-500',
-  },
-  orange: {
-    badge: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
-    dot: 'bg-orange-500',
   },
   rose: {
     badge: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',

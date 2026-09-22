@@ -108,7 +108,7 @@ Rules:
 - Keep 2 to 10 tags.
 - Only set `category` if it matches one of the enum values in
   `src/content.config.ts`: `AI`, `Computer Architecture`, `Programming`,
-  `Digital Logic`, `NAS`, or `Series`.
+  `NAS`, `Series`, or `Paper Review`.
 
 ## File Name
 

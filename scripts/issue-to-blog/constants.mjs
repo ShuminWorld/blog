@@ -9,7 +9,6 @@ export const ALLOWED_CATEGORIES = [
   'AI',
   'Computer Architecture',
   'Programming',
-  'Digital Logic',
   'NAS',
   'Series',
   'Paper Review',

@@ -18,7 +18,7 @@ Use for GitHub Issues labeled `paper review`.
 - Verify the venue, publication date, publication status, DOI when available, and public paper URL.
 - Return the paper's official title verbatim in `title`. The writer formats the published heading as `<original paper title> 리뷰`.
 - Prefer official paper pages, public accepted manuscripts, arXiv, publisher pages, project pages, code repositories, and author pages.
-- Choose the most useful category from `AI`, `Computer Architecture`, `Programming`, `Digital Logic`, `NAS`, `Series`, and `Paper Review`. Prefer a subject category when the paper clearly fits one; use `Paper Review` as the general fallback.
+- Choose the most useful category from `AI`, `Computer Architecture`, `Programming`, `NAS`, `Series`, and `Paper Review`. Prefer a subject category when the paper clearly fits one; use `Paper Review` as the general fallback.
 - Identify a core figure and an evaluation graph only when each materially improves the explanation.
 - Mark an original visual as `allowed` only after verifying a reusable license such as CC BY/CC0/public domain or explicit permission. Record the license and the URL proving it.
 - If reuse rights are unclear, use `link-only`, `recreate`, or `omit`. Never bypass a paywall or copy a visual merely because it is visible in a paper.
@@ -34,7 +34,7 @@ Return JSON only:
   "slug": "string",
   "description": "string",
   "tags": ["paper-review"],
-  "category": "AI|Computer Architecture|Programming|Digital Logic|NAS|Series|Paper Review",
+  "category": "AI|Computer Architecture|Programming|NAS|Series|Paper Review",
   "categoryReason": "string",
   "publication": {
     "venue": "string",
