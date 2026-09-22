@@ -1,0 +1,337 @@
+<figure class="bumper-figure not-prose" aria-labelledby="bumper-flow-title">
+  <div class="diagram-shell">
+    <header>
+      <p class="eyebrow">Commit-Aware Cache Management</p>
+      <h3 id="bumper-flow-title">Bumper Commit-Hint Flow</h3>
+      <p>New code starts vulnerable. Only a retired instruction can promote its L2 cache line.</p>
+    </header>
+
+    <div class="stage-grid" aria-label="Bumper commit hint processing stages">
+      <section class="stage speculation">
+        <span class="step">1</span>
+        <p class="stage-label">Speculative Front-End</p>
+        <h4>Fetch Or Prefetch</h4>
+        <p>
+          FDIP follows the predicted control-flow path, including paths later found to be wrong.
+        </p>
+      </section>
+
+      <span class="arrow" aria-hidden="true">→</span>
+
+      <section class="stage vulnerable">
+        <span class="step">2</span>
+        <p class="stage-label">Unified L2 Cache</p>
+        <h4>Insert At RRPV 3</h4>
+        <p>Every incoming code line starts at the lowest replacement priority.</p>
+      </section>
+
+      <span class="arrow" aria-hidden="true">→</span>
+
+      <section class="stage tracking">
+        <span class="step">3</span>
+        <p class="stage-label">L1I And ROB</p>
+        <h4>Carry One Hint Bit</h4>
+        <p>The first instruction from a vulnerable line carries the hint toward retirement.</p>
+      </section>
+    </div>
+
+    <div class="decision-row">
+      <div class="decision-node">
+        <span><b>Commit?</b></span>
+      </div>
+
+      <section class="outcome wrong-path">
+        <p class="outcome-label">No Commit</p>
+        <h4>Stay Vulnerable</h4>
+        <p>The line remains at RRPV 3 and becomes an early eviction candidate.</p>
+      </section>
+
+      <section class="outcome useful-path">
+        <p class="outcome-label">Instruction Retires</p>
+        <h4>Send One Promotion Hint</h4>
+        <p>HL1Q and HL2Q reuse idle lookup bandwidth to translate and deliver the hint.</p>
+      </section>
+    </div>
+
+    <div class="cache-result">
+      <section>
+        <span class="result-dot useless"></span>
+        <div>
+          <p>Useless Code</p>
+          <strong>RRPV 3 → Fast Eviction</strong>
+        </div>
+      </section>
+      <section>
+        <span class="result-dot useful"></span>
+        <div>
+          <p>Useful Code</p>
+          <strong>RRPV 0 → Longer Lifetime</strong>
+        </div>
+      </section>
+      <section>
+        <span class="result-dot overhead"></span>
+        <div>
+          <p>Added State</p>
+          <strong>422 Bytes Total</strong>
+        </div>
+      </section>
+    </div>
+  </div>
+  <figcaption>
+    Recreated from the Bumper design described in Figure 9 and Tables I-II of the accepted
+    manuscript. This is an explanatory redraw, not a copy of the original figure.
+  </figcaption>
+</figure>
+
+<style>
+  .bumper-figure {
+    margin: 2.5rem 0;
+    color: #e2e8f0;
+    font-family: 'Pretendard Variable', Pretendard, Inter, ui-sans-serif, system-ui, sans-serif;
+  }
+
+  .diagram-shell {
+    overflow: hidden;
+    border: 1px solid rgba(94, 234, 212, 0.22);
+    border-radius: 1.75rem;
+    background:
+      radial-gradient(circle at 12% 0%, rgba(14, 165, 233, 0.18), transparent 27rem),
+      radial-gradient(circle at 92% 100%, rgba(16, 185, 129, 0.18), transparent 25rem), #071521;
+    padding: clamp(1.2rem, 3vw, 2rem);
+    box-shadow: 0 24px 70px rgba(2, 8, 23, 0.28);
+  }
+
+  header {
+    max-width: 46rem;
+    margin: 0 auto 1.5rem;
+    text-align: center;
+  }
+
+  .eyebrow,
+  .stage-label,
+  .outcome-label {
+    margin: 0;
+    color: #5eead4;
+    font-size: 0.68rem;
+    font-weight: 800;
+    letter-spacing: 0.13em;
+    text-transform: uppercase;
+  }
+
+  header h3 {
+    margin: 0.45rem 0 0;
+    color: #f8fafc;
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    line-height: 1.15;
+    letter-spacing: -0.035em;
+  }
+
+  header p:last-child {
+    margin: 0.75rem auto 0;
+    color: #94a3b8;
+    font-size: 0.88rem;
+    line-height: 1.6;
+  }
+
+  .stage-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.7rem;
+  }
+
+  .stage,
+  .outcome,
+  .cache-result section {
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    background: rgba(15, 23, 42, 0.82);
+  }
+
+  .stage {
+    position: relative;
+    min-height: 11.5rem;
+    border-radius: 1.2rem;
+    padding: 1.1rem;
+  }
+
+  .stage h4,
+  .outcome h4 {
+    margin: 0.45rem 0 0;
+    color: #f8fafc;
+    font-size: 1rem;
+  }
+
+  .stage p:last-child,
+  .outcome p:last-child {
+    margin: 0.7rem 0 0;
+    color: #a8b5c7;
+    font-size: 0.78rem;
+    line-height: 1.55;
+  }
+
+  .step {
+    position: absolute;
+    top: 0.8rem;
+    right: 0.8rem;
+    display: grid;
+    width: 1.7rem;
+    height: 1.7rem;
+    place-items: center;
+    border-radius: 999px;
+    background: rgba(94, 234, 212, 0.13);
+    color: #99f6e4;
+    font-size: 0.75rem;
+    font-weight: 900;
+  }
+
+  .speculation {
+    border-top: 4px solid #38bdf8;
+  }
+
+  .vulnerable {
+    border-top: 4px solid #fb7185;
+  }
+
+  .tracking {
+    border-top: 4px solid #fbbf24;
+  }
+
+  .arrow {
+    color: #5eead4;
+    font-size: 1.5rem;
+    font-weight: 900;
+  }
+
+  .decision-row {
+    display: grid;
+    grid-template-columns: 8rem repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 0.8rem;
+    margin-top: 1rem;
+  }
+
+  .decision-node {
+    display: grid;
+    place-items: center;
+  }
+
+  .decision-node span {
+    display: grid;
+    width: 6rem;
+    height: 6rem;
+    place-items: center;
+    transform: rotate(45deg);
+    border: 1px solid rgba(94, 234, 212, 0.55);
+    border-radius: 1rem;
+    background: #0f2c37;
+    color: #ccfbf1;
+    font-size: 0.82rem;
+    font-weight: 900;
+  }
+
+  .decision-node b {
+    display: block;
+    transform: rotate(-45deg);
+    font-weight: 900;
+  }
+
+  .outcome {
+    border-radius: 1.15rem;
+    padding: 1rem;
+  }
+
+  .wrong-path {
+    border-left: 4px solid #fb7185;
+  }
+
+  .useful-path {
+    border-left: 4px solid #34d399;
+  }
+
+  .cache-result {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.8rem;
+    margin-top: 1rem;
+  }
+
+  .cache-result section {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    border-radius: 1rem;
+    padding: 0.9rem;
+  }
+
+  .cache-result p,
+  .cache-result strong {
+    display: block;
+    margin: 0;
+  }
+
+  .cache-result p {
+    color: #94a3b8;
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .cache-result strong {
+    margin-top: 0.2rem;
+    color: #f8fafc;
+    font-size: 0.82rem;
+  }
+
+  .result-dot {
+    width: 0.8rem;
+    height: 2.7rem;
+    flex: 0 0 auto;
+    border-radius: 999px;
+  }
+
+  .result-dot.useless {
+    background: #fb7185;
+  }
+
+  .result-dot.useful {
+    background: #34d399;
+  }
+
+  .result-dot.overhead {
+    background: #38bdf8;
+  }
+
+  figcaption {
+    margin: 0.85rem auto 0;
+    max-width: 54rem;
+    color: #64748b;
+    text-align: center;
+    font-size: 0.74rem;
+    line-height: 1.5;
+  }
+
+  :global(.dark) figcaption {
+    color: #94a3b8;
+  }
+
+  @media (max-width: 780px) {
+    .stage-grid,
+    .decision-row,
+    .cache-result {
+      grid-template-columns: 1fr;
+    }
+
+    .stage {
+      min-height: auto;
+    }
+
+    .arrow {
+      transform: rotate(90deg);
+      text-align: center;
+    }
+
+    .decision-node {
+      min-height: 7rem;
+    }
+  }
+</style>

@@ -31,6 +31,17 @@ test('Kimi K3 English sentence and heading starts follow capitalization rules', 
   assert.deepEqual(lowerCaseHeadingStarts, []);
 });
 
+test('Bumper diagrams use English human-readable text', async () => {
+  const componentPaths = [
+    'src/components/BumperArchitectureDiagram.astro',
+    'src/components/BumperEvaluationDiagram.astro',
+  ];
+  const sources = await Promise.all(componentPaths.map((filePath) => readFile(filePath, 'utf8')));
+  const markup = sources.map((source) => source.split('<style>')[0]).join('\n');
+
+  assert.doesNotMatch(markup, /[가-힣]/);
+});
+
 test('inline code hides typography backtick pseudo-elements', async () => {
   const css = await readFile('src/styles/global.css', 'utf8');
 
