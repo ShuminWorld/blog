@@ -40,6 +40,12 @@ Figure, block diagram, inline code 표기 기준을 정의합니다.
 - 본문 설명은 계속 Korean-first 원칙을 따릅니다. 영어 전용 규칙은 Figure와 block diagram의
   human-readable content에 적용합니다.
 
+## Paper Figure Display Size
+
+- 논문 그림은 내부 주요 라벨이 데스크톱 본문 글자(기본 16px)와 비슷하게 보이도록 표시 폭을 정합니다. 본문 전체 폭으로 일괄 확대하지 않습니다.
+- `ImageCaption`의 `maxWidth`로 그림별 최대 폭을 지정하고 가운데 정렬합니다. 모바일에서는 가용 폭에 맞게 축소합니다.
+- 원본 해상도는 유지하고 `expandable`을 사용해 작은 라벨을 확대해서 읽을 수 있게 합니다. 구체적인 폭 산정과 검수 방법은 `.codex/skills/blog-post-writer/SKILL.md`의 Paper figure display size를 따릅니다.
+
 ## Inline Code
 
 - Markdown source에서는 inline code를 backtick으로 감쌉니다. 예: `` `npm run build` ``.

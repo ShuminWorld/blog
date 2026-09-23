@@ -48,7 +48,7 @@ Omit the four crop arguments to render a complete page. Use `--dry-run` to revie
 
 6. Inspect the final PNG at original resolution. Require the full Figure and its original caption,
    with no adjacent paper text, clipping, or unreadable labels.
-7. Add the image with `ImageCaption` and `expandable` for full-resolution viewing.
+7. Add the image with `ImageCaption`, a per-figure `maxWidth` chosen to keep main labels near body-text size, and `expandable` for full-resolution viewing. Follow the Paper figure display size guidance in SKILL.md; export DPI does not determine display width.
 8. Place the paper title, authors, source URL, reuse license, license evidence, and any crop or other
    modification directly below the image.
 9. Remove the downloaded PDF and intermediate page renders after validation. Keep only the final

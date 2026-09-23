@@ -4,12 +4,13 @@ interface Props {
   alt: string;
   caption?: string;
   expandable?: boolean;
+  maxWidth?: string;
 }
 
-const { src, alt, caption, expandable = false } = Astro.props;
+const { src, alt, caption, expandable = false, maxWidth } = Astro.props;
 ---
 
-<figure class="not-prose my-8">
+<figure class="not-prose mx-auto my-8 w-full" style={maxWidth ? { maxWidth } : undefined}>
   {
     expandable ? (
       <a
