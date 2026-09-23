@@ -48,3 +48,12 @@
 - 기존 ImageCaption과 확대 링크를 사용하기 위해 .md를 .mdx로 변경했다. slug와 URL은 유지된다. 각 그림에 저자·논문·원본·라이선스·crop 설명을 붙였다.
 - Figure 1의 디렉터리와 데이터 way 차이, Figure 2의 메모리/DCA 경로 및 kernel bypass와 DCA의 차이를 설명했다.
 - 콘텐츠 안전성 검사, lint, build 통과. 최종 순서 수정 후 56개 test·build 통과. 생성 HTML의 이미지·원본 확대 링크·출처와 배포 이미지 파일을 확인했다.
+
+## 본문 글자 크기에 맞춘 그림 표시
+
+- 사용자 요청: 이미지 내부 텍스트를 본문과 비슷한 크기로 표시하고 blog-post-writer 스킬에도 같은 기준을 반영.
+- ImageCaption에 선택적인 maxWidth prop을 추가했다. 값이 없으면 기존 전체 폭 동작을 유지하며, 지정 시 가운데 정렬과 모바일 축소를 지원한다.
+- A4 Figure 1·2에 maxWidth="34rem"을 적용했다. 원본 PNG와 확대 링크는 유지한다.
+- blog-post-writer/SKILL.md와 PDF 추출 참고 문서에 라벨 크기에 따른 폭 계산·반응형·확대·시각 검수 지침을 추가했다.
+- 장기 문서 docs/content-style-guide.md에도 같은 표시 원칙과 스킬 참조를 추가했다.
+- 검증: lint와 build 통과. 실제 Edge 브라우저에서 데스크톱 1440px 뷰포트의 그림 폭 544px, 본문 글꼴 16px 확인. 모바일 390px에서는 그림 폭 342px, 좌우 좌표 24–366px로 넘침 없음. 두 그림과 모바일 스크린샷 시각 검수 완료.

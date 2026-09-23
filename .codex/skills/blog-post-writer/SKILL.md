@@ -50,6 +50,14 @@ Use this skill inside the GitHub Issue-to-blog automation after a label-specific
 - Do not number unrelated cards or visual regions. Use 01/02 style numbering only when the visual communicates a real sequence or workflow step.
 - Style comparison tables so they are visually distinct from the page background, including header color, borders, zebra rows, and dark mode colors.
 
+## Paper figure display size
+
+- Size embedded paper figures so their main labels appear close to the surrounding body text on desktop (normally about 16px), rather than stretching every figure to the article width.
+- Use `ImageCaption` with a per-image `maxWidth`, for example `maxWidth="34rem"`. Choose the value from the figure's label size, not its export DPI or a universal fixed width. Keep high-resolution source files for zooming.
+- Estimate display width as `source width × target text size / source label size`, then check readability next to body text. Different figures may need different widths.
+- Center the figure, let it shrink to the available width on mobile, and retain `expandable` for dense labels and original captions. Do not enlarge all labels merely to make the smallest footnote body-sized.
+- Verify desktop and narrow-screen presentation when browser rendering is available; report any visual verification gap.
+
 ## Frontmatter
 
 - Format every Paper Review post title as `<original paper title> 리뷰`.
