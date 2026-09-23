@@ -18,7 +18,7 @@ draft: false
 - 공개 본문: [arXiv 저자 원고 v1](https://arxiv.org/html/2506.11329v1), 2025년 6월 12일 공개
 - 공개 구현: [ISCA-2025-A4 실험 아티팩트](https://github.com/ece-fast-lab/ISCA-2025-A4)
 
-이 글은 정식 출판 논문과 연결된 공개 저자 원고 v1 전체를 읽고 작성했다. 아래 기술 설명과 실험 수치는 해당 원고를 기준으로 한다.
+이 글은 정식 출판 논문과 연결된 공개 저자 원고 v1 전체를 읽고 작성했다. 아래 기술 설명과 실험 수치는 해당 원고를 기준으로 한다. Figure 1·2는 CC BY 4.0으로 공개된 원고에서 원래 캡션과 함께 추출했으며, 각 이미지 아래에 출처와 라이선스를 표시했다.
 
 A4는 **I/O 데이터의 이동 경로와 캐시 내부 구조를 고려해 서버의 LLC 간섭을 줄이는 런타임 관리 기법**이다. CPU가 읽은 패킷이 예상하지 못한 캐시 영역으로 이동하는 현상과, SSD가 네트워크용 캐시 공간을 소모하면서도 큰 이득을 얻지 못하는 상황을 분석한다. 캐시와 DCA의 배경부터 두 가지 발견, 관리 정책, 평가 결과 순서로 살펴본다.
 
@@ -46,13 +46,56 @@ Set-associative cache의 각 set에는 여러 캐시 라인을 보관할 수 있
 
 여기서 **non-inclusive LLC가 private cache와 데이터를 절대로 중복 보관하지 않는다는 뜻은 아니다.** 중복 보관을 의무화하지 않는다는 뜻이다. 분석 대상 CPU에서는 디렉터리 구조 때문에 두 캐시에 동시에 존재하는 라인의 LLC 사본이 특정 inclusive way에 놓인다. 이 제약이 첫 번째 발견의 출발점이다. [원문 §2.1, Figure 1](https://arxiv.org/html/2506.11329v1#S2.SS1)
 
+<ImageCaption
+  src="/images/posts/a4/figure-1-directory.png"
+  alt="Figure 1. Intel Skylake LLC data array and overlapping traditional and extended directories"
+  caption="Figure 1. LLC data array and directory structure. Open the image for full resolution."
+  expandable
+/>
+
+_Source: Figure 1 from [A4: Microarchitecture-Aware LLC Management for Datacenter Servers with Emerging I/O Devices](https://arxiv.org/pdf/2506.11329v1) by Haneul Park et al. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see the [license evidence](https://arxiv.org/abs/2506.11329). Cropped from page 3 with the original caption; figure content is unchanged._
+
+Figure 1의 왼쪽은 실제 데이터를 저장하는 11-way LLC이고, 오른쪽은 라인의 위치와 coherence 상태를 추적하는 디렉터리다. 오른쪽의 traditional directory 11개 way와 extended directory 12개 way는 초록색 2개 way를 공유하므로, 합계는 23개가 아니라 **21개**다. 이 디렉터리의 두 공유 way가 왼쪽의 두 inclusive way와 연결된다.
+
+초록색 부분은 LLC와 MLC에 동시에 존재하는 라인을 표현할 수 있는 위치라는 뜻이다. **디렉터리의 way 수와 데이터를 저장하는 LLC의 way 수는 서로 다르다.** 또한 이 초록색 inclusive way와 DMA 쓰기의 최초 할당 영역인 DCA way를 혼동하면 안 된다. 뒤에서 설명할 C1은 데이터가 DCA way에서 inclusive way로 이동하면서 발생한다.
+
+### DMA 경로: DCA를 사용하면 무엇이 달라지는가
+
+<ImageCaption
+  src="/images/posts/a4/figure-2-dma-paths.png"
+  alt="Figure 2. Network DMA paths through memory without DCA and through LLC with DCA"
+  caption="Figure 2. Buffered I/O without DCA and kernel-bypass I/O with DCA. Open the image for full resolution."
+  expandable
+/>
+
+_Source: Figure 2 from [A4: Microarchitecture-Aware LLC Management for Datacenter Servers with Emerging I/O Devices](https://arxiv.org/pdf/2506.11329v1) by Haneul Park et al. Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/); see the [license evidence](https://arxiv.org/abs/2506.11329). Cropped from page 3 with the original caption; figure content is unchanged._
+
+Figure 2는 다음 순서로 읽으면 된다. 회색 상자 안의 `K`와 `U`는 각각 kernel buffer와 user buffer를 나타낸다.
+
+- **파란 경로:** DCA를 사용하지 않는 buffered I/O 예시다. NIC가 데이터를 메모리의 kernel buffer에 쓰고, CPU가 이를 읽은 뒤 user buffer로 복사한다.
+- **빨간 경로:** DCA와 kernel-bypass I/O를 사용하는 예시다. NIC가 데이터를 LLC에 넣고 CPU가 이를 private cache로 가져와 소비한다. 메모리에 먼저 썼다가 다시 읽는 경로를 줄일 수 있다.
+- **빨간 ③·④:** DCA를 사용해도 라인이 메모리로 밀려나거나, CPU가 소비한 뒤 private cache에서 LLC로 내려오는 동작은 남는다. 각각 뒤에서 다룰 DMA leak과 DMA bloat를 이해하는 데 중요하다.
+
+이 그림은 DCA뿐 아니라 buffered I/O와 kernel-bypass I/O의 차이도 함께 비교한다. 따라서 kernel buffer 복사 제거까지 DCA 자체의 효과라고 해석하면 안 된다. DCA는 하드웨어의 캐시 접근 기능이고, kernel bypass는 소프트웨어 I/O 경로의 선택이다.
+
 ## Motivation
+
+### 실험 도구: DPDK-T·DPDK-NT·X-Mem
+
+논문은 I/O가 캐시를 방해하는 원인을 분리하기 위해 작은 실험용 프로그램, 즉 **마이크로벤치마크**를 사용한다. 아래 이름들은 A4의 내부 구성요소가 아니라, 간섭을 발생시키거나 관찰하기 위한 실험 도구다.
+
+- **DPDK(Data Plane Development Kit):** 사용자 공간에서 고속 패킷 처리를 구현하는 데 사용하는 라이브러리와 드라이버 모음이다. 논문은 DPDK 기반의 두 수신 프로그램을 비교한다.
+- **DPDK-T:** `T`는 **Touch**를 뜻한다. 받은 패킷의 데이터를 CPU가 읽은 뒤 버린다. 이 접근으로 패킷 데이터가 코어의 private cache에 들어오므로, CPU가 실제로 데이터를 소비할 때의 이동과 간섭을 관찰할 수 있다.
+- **DPDK-NT:** `NT`는 **Not Touch**를 뜻한다. 받은 패킷의 데이터를 읽지 않고 버린다. NIC의 DMA 수신은 일어나지만, CPU가 payload를 소비해서 생기는 효과는 분리할 수 있다. 수신 관리에 필요한 descriptor 등의 접근까지 전혀 없다는 뜻은 아니다.
+- **X-Mem:** 메모리 접근 성능을 측정하는 합성 벤치마크다. 이 논문에서는 캐시에 민감한 non-I/O 작업으로 사용하고, DPDK와 함께 실행할 때 IPC와 LLC miss rate 등이 어떻게 변하는지 관찰한다. 즉 패킷을 받는 프로그램이 아니라, 다른 작업의 I/O 때문에 자신의 메모리 접근이 얼마나 방해받는지를 보여 주는 역할이다.
+
+C1 실험의 X-Mem은 2개 코어에서 4 MB working set을 사용한다. 이 크기는 두 코어의 L2 용량 합보다 크고, 할당한 두 LLC way의 용량보다 작다. 따라서 LLC를 잘 활용할 수 있는 작업에 I/O 간섭이 생겼을 때 차이를 드러내기 좋다. 다른 실험에서는 크기와 접근 특성이 다른 X-Mem 변형도 사용한다. [원문 §3.1, §7.1](https://arxiv.org/html/2506.11329v1#S3.SS1)
 
 ### C1: 패킷을 읽는 순간, 분리해 둔 캐시 영역 밖에서 경쟁한다
 
 NIC가 패킷을 DCA way에 넣고, CPU가 그 패킷을 private cache로 가져왔다고 하자. 연구진은 이때 LLC 쪽 라인이 inclusive way로 이동하는 동작을 확인한다. 그곳에 다른 작업의 데이터가 있으면 서로 밀어낸다.
 
-실험에서는 패킷을 읽은 뒤 버리는 `DPDK-T`와 payload를 읽지 않고 버리는 `DPDK-NT`를 비교한다. 함께 실행하는 X-Mem의 할당 위치를 바꾸자, payload를 읽는 경우에 inclusive way에서 추가 간섭이 나타났다. DCA를 끄면 이 간섭이 사라지는지도 확인했다.
+실험에서는 위의 DPDK-T와 DPDK-NT를 비교해 **NIC가 패킷을 쓰는 효과와 CPU가 그 패킷을 읽는 효과를 분리**한다. 함께 실행하는 X-Mem의 할당 위치를 바꾸자, payload를 읽는 경우에 inclusive way에서 추가 간섭이 나타났다. DCA를 끄면 이 간섭이 사라지는지도 확인했다.
 
 따라서 코어에 서로 다른 CAT 영역을 배정했다고 해서 I/O와 관련된 모든 간섭이 사라지는 것은 아니다. **소프트웨어가 지정한 할당 영역과 하드웨어 내부의 라인 이동을 함께 살펴야 한다.** [원문 §3.1, Figures 3–4](https://arxiv.org/html/2506.11329v1#S3.SS1)
 
@@ -148,3 +191,6 @@ A4가 보여주는 가장 중요한 사실은 **캐시 공간을 나누는 것�
 - [arXiv 서지 정보 및 버전 이력](https://arxiv.org/abs/2506.11329) — 공개 원고의 저자와 제출일 확인.
 - [Crossref 등록 정보](https://api.crossref.org/works/10.1145/3695053.3731114) — 정식 출판일, 학회와 수록 페이지 확인.
 - [ISCA-2025-A4 공식 실험 아티팩트](https://github.com/ece-fast-lab/ISCA-2025-A4) — 실험 구성과 재현 자료.
+
+- [A4 공개 원문 PDF v1](https://arxiv.org/pdf/2506.11329v1) — Figure 1·2 추출 원본, 3쪽.
+- [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — 공개 원고와 그림의 재사용 조건.
