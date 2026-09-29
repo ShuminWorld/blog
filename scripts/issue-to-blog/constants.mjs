@@ -27,13 +27,7 @@ export const REQUIRED_SECTIONS = {
   'it news': ['Background', 'Why It Matters', 'What Happened', 'Impact', 'Summary', 'Reference'],
 };
 
-export const ALLOWED_MDX_COMPONENTS = [
-  'Callout',
-  'ImageCaption',
-  'Mermaid',
-  'PlantUML',
-  'BertiReviewFigure',
-];
+export const ALLOWED_MDX_COMPONENTS = ['Callout', 'ImageCaption', 'Mermaid', 'PlantUML'];
 
 export const LIVE_AI_GATES = {
   APPROVED_AI_PROVIDER: 'openai',
