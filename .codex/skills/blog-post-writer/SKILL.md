@@ -1,11 +1,11 @@
 ---
 name: blog-post-writer
-description: Convert normalized Paper Review or AI news research JSON into safe Astro Markdown/MDX blog drafts.
+description: Write or revise Astro paper reviews and AI news posts from verified research, selecting and explaining relevant graphs and mechanism diagrams by default.
 ---
 
 # Blog Post Writer
 
-Use this skill inside the GitHub Issue-to-blog automation after a label-specific researcher has produced normalized JSON.
+Use this skill for direct blog-writing requests and GitHub Issue-to-blog drafts. Start from verified research JSON; for a direct request, gather the same source and visual evidence before drafting.
 
 ## Required behavior
 
@@ -25,6 +25,17 @@ Use this skill inside the GitHub Issue-to-blog automation after a label-specific
 - Set generated posts to `draft: false`; the generated PR and its preview are the review gate before publication on `main`.
 - Every fenced code block must declare a syntax language on the opening fence, for example bash, sh, js, ts, python, json, diff, or log.
 - Use the actual source language for source code; use console only for terminal sessions and log only for plain logs/output.
+
+## Automatic figure selection for paper reviews
+
+- Include explanatory visuals in the first draft without waiting for the user to request figure numbers. By default, select both a mechanism/block diagram and a quantitative graph when the paper provides meaningful candidates. Add a motivating graph when it explains the problem better than prose alone; do not copy every figure or enforce a fixed count.
+- Before writing, inspect the full paper's figures and captions. Match each selected figure to the claim it supports and its source page/figure number. If research JSON lacks useful visual candidates, complete that research before producing a text-only draft.
+- Put each visual beside the relevant Background, Motivation, Main Idea, or Experimental Results explanation. Introduce why it matters, then explain how to read it and what conclusion it supports. Do not collect unexplained images at the end.
+- For graphs, explain axes, units, workload/setup, normalization baseline, and whether higher or lower is better. Distinguish relative percentages from percentage-point changes and avoid treating normalized bars as absolute throughput. Do not invent missing values; clearly label any values estimated from a plot.
+- For block diagrams, identify the main components, inputs/outputs, arrows, and any training versus prediction paths. Walk through meaningful stages in the figure's order and define new abbreviations on first use.
+- Prefer original figures when the reuse evidence below permits them. Otherwise create an original explanatory diagram or a graph from verified numerical data, cite its source, and label it as a reconstruction. A request to include figures is not itself evidence of permission from the rights holder. Do not fabricate a license or numerical data to satisfy the visual default.
+- When neither reuse nor a faithful reconstruction is possible, link the source figure with its reading guide, complete the rest of the article, and briefly report the omitted visual and reason. A paper without a useful graph or block diagram does not need a decorative substitute.
+- Use the existing extraction helper, diagram style, and per-figure sizing rules below. Keep each main label close to body-text size, center images, and preserve mobile sizing and expansion.
 
 ## Language and typography rules
 
@@ -70,7 +81,7 @@ date: 2026-05-28
 description: 'Short summary'
 tags: ['paper-review']
 category: 'Paper Review'
-draft: true
+draft: false
 ---
 ```
 
@@ -111,6 +122,7 @@ For Paper Review requests, use the category selected by the researcher. Prefer a
 - Source thresholds must pass before writing.
 - Paper Review JSON must include verified venue, publication date/status, public paper URL, category rationale, and public full-text access evidence.
 - Reused visuals must pass the rights/provenance gate before rendering.
+- Before completion, confirm the selected graph and mechanism diagram are rendered with adjacent explanations, or record why a useful visual could not be included. Check that source figure numbers, graph baselines, and diagram steps match the paper.
 - Content is staged under `.tmp/issue-to-blog/<issue-number>/`.
 - Final path must stay under `src/content/posts/`.
 - Run content safety validation, `npm run test`, `npm run lint`, and `npm run build`.

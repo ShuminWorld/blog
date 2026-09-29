@@ -39,6 +39,8 @@
 | `wordpress-migration` | `.codex/skills/wordpress-migration/SKILL.md` | NAS WordPress 글을 Astro MDX로 이전하는 3단계 workflow    |
 | `blog-post-writer`    | `.codex/skills/blog-post-writer/SKILL.md`    | researcher JSON을 안전한 Astro Markdown/MDX 초안으로 변환 |
 
+직접 논문 리뷰 요청과 Issue 초안 모두 첫 작성부터 핵심 동작/block diagram과 정량 그래프를 자동 선정합니다. 필요하면 Background·Motivation용 그림도 추가하며, 각 그림 옆에 축·정규화 기준 또는 구성요소·동작 단계를 설명합니다. 유용한 그림이 없거나 재사용·재구성이 불가능하면 출처 링크와 이유를 남깁니다. 상세 기준은 `blog-post-writer`의 Automatic figure selection 절을 따릅니다.
+
 Paper Review researcher는 abstract-only 자료로 본문 분석을 완료하지 않습니다. 원본 Figure와
 evaluation graph는 재사용 라이선스 또는 명시적 허가 근거가 확인된 경우에만 `allowed`로
 표시하며, 그 외에는 `link-only`, `recreate`, `omit`로 넘깁니다. Writer는 이 권리 상태를
