@@ -12,7 +12,7 @@ GitHub Actions가 D1 migration을 먼저 적용한 뒤 Worker를 배포합니다
 - 인증: Cloudflare Access가 전달하는 `Cf-Access-Jwt-Assertion` JWT
 - 추가 권한 확인: JWT의 `email` claim이 `ADMIN_EMAIL`과 같아야 함
 - 기본 카테고리: `회고록`
-- 초기 카테고리 preset: `회고록`, `부동산`
+- 카테고리 작성 선택지: `회고록`, `부동산`, `연구 자료` (목록에는 저장된 글의 카테고리가 표시됨)
 
 비공개 글은 D1에만 저장합니다. `src/content/posts/` Astro 콘텐츠 컬렉션에 쓰지 않으므로
 Pagefind, sitemap, RSS, 공개 포스트 상세 페이지에 포함되지 않습니다. `/admin` 페이지도
@@ -128,3 +128,21 @@ npm run build
 - Access 로그인 이메일과 `ADMIN_EMAIL` 일치 확인
 - `/admin`에서 `회고록`, `부동산` 예제 글 확인
 - `/admin`에서 Markdown 새 글 저장 후 목록과 본문에 즉시 반영되는지 확인
+
+## 비공개 자료 가져오기
+
+HTML 문헌 자료는 로컬에서 안전한 Markdown으로 변환한 뒤 D1에 저장한다. 본문, 원본 파일,
+운영 데이터 SQL을 Git·공개 assets·migration·Actions artifact에 넣지 않는다.
+`.codex-remote-attachments/`와 `.tmp/`는 Git에서 제외된다. 원본 HTML의 스크립트는 실행하거나 admin에 삽입하지 않는다.
+
+운영 Access 세션이나 로컬 Cloudflare 로그인이 없을 때는 수동 전용
+`.github/workflows/import-private-post.yml`을 사용할 수 있다.
+
+1. 로컬에서 `{slug, title, category, description, content}` JSON을 준비하고 출처·누락 여부를 확인한다.
+2. JSON을 gzip 후 base64로 인코딩하여 임시 GitHub Actions Secret `PRIVATE_POST_IMPORT_GZIP_BASE64`에 저장한다. Workflow input이나 명령행 인수로 본문을 전달하지 않는다.
+3. main에서 `Import private admin post`를 수동 실행한다. 기존 Cloudflare 배포 Secrets로 D1에 parameterized INSERT를 실행한다.
+4. 스크립트는 저장된 본문과 메타데이터를 읽어 일치 여부를 확인한다. 동일 slug의 동일 내용은 재시도 가능하며, 다른 내용은 덮어쓰지 않고 실패한다.
+5. 성공 또는 실패 확인 후 임시 Secret을 삭제한다. 로그에는 본문·제목·토큰·원시 API 오류를 출력하지 않는다.
+
+이 workflow는 공개 페이지 배포와 별개다. 글 내용은 D1에만 남으며, 인증·관리자 이메일 확인과
+`no-store` 정책은 기존 `/api/private/*`에 그대로 적용된다. 연구 자료는 `연구 자료` 카테고리로 보관한다.

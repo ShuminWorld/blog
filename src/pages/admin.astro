@@ -346,6 +346,7 @@ import BaseLayout from '@layouts/BaseLayout.astro';
       const categories = new Set([
         DEFAULT_CATEGORY,
         '부동산',
+        '연구 자료',
         ...state.posts.map((post) => normalizeCategory(post.category)),
       ]);
       editorCategoryOptionsEl.innerHTML = [...categories]

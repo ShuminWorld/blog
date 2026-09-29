@@ -79,7 +79,7 @@ Codex App에서 이 저장소를 다룰 때 프로젝트 실제 위치는 WSL �
 
 - `/admin`은 정적 Astro 페이지이지만 `noindex` 메타를 포함하고 sitemap filter에서 제외됩니다.
 - 비공개 글은 `PRIVATE_POSTS_DB` D1 binding의 `private_posts` 테이블에 저장되며 `category`로 분류합니다.
-- 기본 카테고리는 `회고록`이고 초기 preset은 `회고록`, `부동산`입니다.
+- 기본 카테고리는 `회고록`이고 작성 선택지는 `회고록`, `부동산`, `연구 자료`입니다. 목록 카테고리는 저장된 글에서 생성됩니다.
 - `/admin`은 Markdown 원문과 실시간 미리보기로 새 글 작성을 지원하며 `POST /api/private/posts`로 D1에 저장합니다.
 - 기존 글 수정과 삭제는 아직 제공하지 않습니다.
 - `/api/private/*`는 `Cf-Access-Jwt-Assertion` JWT의 RS256 서명, issuer, audience, exp/nbf,
