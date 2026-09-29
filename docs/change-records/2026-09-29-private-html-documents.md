@@ -17,7 +17,8 @@ HTML 문헌 조사 자료를 Markdown으로 변환하면서 제목과 카드·�
 - Edge 브라우저: 전체 제목, 논문 카드 32개, 검색 결과, 분류·초기화, 목록 복귀 확인.
 - 데스크톱 1440px 및 모바일 390px 화면 확인. 페이지 가로 넘침 없음.
 - iframe에 `allow-same-origin` 없음 확인. 보안 리뷰에서 blocking issue 없음.
-- 최종 테스트·배포 결과는 아래 운영 완료 기록에 추가한다.
+- main 릴리스 `051ee12`: 배포 run `36507944642` 성공, D1 migration 및 Worker deploy 완료.
+- 문서 교체 run `36508094824`: `updated id=3`, 저장 본문·형식 검증 성공. 임시 GitHub Secret 삭제 및 부재 확인.
 
 - 최종 로컬 검증: 테스트 67개 통과, npm run lint 및 npm run build 통과. 공개 dist에 비공개 문서 제목·slug 없음 확인.
 - 합성 공격 HTML의 script/event/iframe/javascript URL 제거 및 부모 DOM 접근 차단을 Edge에서 확인.
