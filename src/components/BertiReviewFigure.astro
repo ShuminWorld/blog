@@ -1,0 +1,297 @@
+---
+interface Props {
+  kind: 'mechanism' | 'results';
+}
+const { kind } = Astro.props;
+const stages = [
+  ['Observe', 'Demand access', 'IP · Line address · Time'],
+  ['Measure', 'Fetch latency', 'Keep per-IP access history'],
+  ['Learn', 'Timely local deltas', 'Estimate coverage per delta'],
+  ['Select', 'Delta + fill level', 'Coverage and MSHR occupancy'],
+  ['Issue', 'Prefetch candidate', 'Current line address + delta'],
+];
+const results = [
+  { label: 'SPEC CPU2017', detail: 'Memory-intensive traces', gain: 11.6 },
+  { label: 'GAP', detail: 'Graph workloads', gain: 1.9 },
+];
+---
+
+<figure class="berti-figure not-prose" data-berti-figure={kind}>
+  {
+    kind === 'mechanism' ? (
+      <>
+        <header>
+          <span class="eyebrow">Mechanism · Conceptual redraw</span>
+          <h4>Learning what to fetch — and how early</h4>
+        </header>
+        <ol class="flow" aria-label="Berti learning and issue flow">
+          {stages.map(([phase, title, detail]) => (
+            <li>
+              <span class="phase">{phase}</span>
+              <strong>{title}</strong>
+              <span class="detail">{detail}</span>
+            </li>
+          ))}
+        </ol>
+        <div class="feedback">
+          <span aria-hidden="true">↶</span>
+          <p>
+            <strong>Training feedback</strong> Measured latency and demand use update future
+            choices.
+          </p>
+        </div>
+        <figcaption>
+          Original explanatory diagram based on{' '}
+          <a href="https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=5">
+            Berti §III / Figure 5
+          </a>
+          . Not a cycle-accurate hardware layout.
+        </figcaption>
+      </>
+    ) : (
+      <>
+        <header>
+          <span class="eyebrow">Evaluation · Reported results</span>
+          <h4>Berti speedup over L1D IP-stride</h4>
+          <p class="subtitle">Geometric mean · Single-core simulation · Higher is better</p>
+        </header>
+        <div
+          class="chart"
+          role="img"
+          aria-label="Berti speedup over IP-stride: SPEC CPU2017 memory-intensive traces 11.6 percent; GAP 1.9 percent. Axis from zero to twelve percent."
+        >
+          <div class="ticks" aria-hidden="true">
+            <>
+              <span>0%</span>
+              <span>4%</span>
+              <span>8%</span>
+              <span>12%</span>
+            </>
+          </div>
+          {results.map(({ label, detail, gain }) => (
+            <div class="result">
+              <div class="result-label">
+                <strong>{label}</strong>
+                <span>{detail}</span>
+              </div>
+              <div class="track">
+                <div class="bar" style={`width:${(gain / 12) * 100}%`} />
+              </div>
+              <strong class="value">+{gain}%</strong>
+            </div>
+          ))}
+        </div>
+        <p class="baseline">Baseline: IP-stride = 0% gain. This is not a no-prefetch baseline.</p>
+        <figcaption>
+          Original chart from reported values in{' '}
+          <a href="https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=8">
+            Berti §IV-C / Figure 8
+          </a>
+          . Values were not measured by this blog.
+        </figcaption>
+      </>
+    )
+  }
+</figure>
+
+<style>
+  .berti-figure {
+    --panel: #f8fafc;
+    --card: #fff;
+    --ink: #172b3a;
+    --muted: #526779;
+    --border: #dce5eb;
+    --accent: #087f77;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 52rem;
+    margin: 2rem auto;
+    padding: 1.4rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    background: var(--panel);
+    color: var(--ink);
+    font-family: 'Pretendard', sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .berti-figure * {
+    box-sizing: border-box;
+  }
+  header {
+    margin-bottom: 1.3rem;
+  }
+  .eyebrow {
+    color: var(--accent);
+    font-weight: 650;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+  }
+  h4 {
+    margin: 0.35rem 0;
+    font-size: 16px;
+    line-height: 1.4;
+    color: var(--ink);
+  }
+  .subtitle {
+    margin: 0.4rem 0 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .flow {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+  }
+  .flow li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    min-width: 0;
+    padding: 0.8rem 0.6rem;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 0.65rem;
+  }
+  .flow li:not(:last-child)::after {
+    content: '→';
+    position: absolute;
+    right: -1rem;
+    top: 45%;
+    width: 1rem;
+    text-align: center;
+    color: var(--accent);
+  }
+  .phase {
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 650;
+  }
+  .detail {
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .feedback {
+    display: flex;
+    gap: 0.65rem;
+    align-items: center;
+    margin-top: 1rem;
+    padding: 0.7rem 1rem;
+    border: 1px dashed var(--accent);
+    border-radius: 0.5rem;
+  }
+  .feedback > span {
+    color: var(--accent);
+    font-size: 24px;
+  }
+  .feedback p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .feedback strong {
+    color: var(--ink);
+    margin-right: 0.4rem;
+  }
+  .chart {
+    display: grid;
+    gap: 1.2rem;
+  }
+  .ticks {
+    display: flex;
+    justify-content: space-between;
+    margin-left: 11rem;
+    margin-right: 4rem;
+    font-size: 11px;
+    color: var(--muted);
+  }
+  .result {
+    display: grid;
+    grid-template-columns: 10rem minmax(0, 1fr) 3rem;
+    align-items: center;
+    gap: 1rem;
+  }
+  .result-label {
+    display: flex;
+    flex-direction: column;
+    font-size: 13px;
+  }
+  .result-label span {
+    color: var(--muted);
+    font-size: 11px;
+  }
+  .track {
+    height: 1.6rem;
+    background: var(--border);
+    border-radius: 3px;
+  }
+  .bar {
+    height: 100%;
+    border-radius: 3px;
+    background: var(--accent);
+  }
+  .value {
+    font-size: 13px;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .baseline {
+    margin: 1rem 0;
+    color: var(--muted);
+    font-size: 12px;
+  }
+  figcaption {
+    margin-top: 1rem;
+    color: var(--muted);
+    font-size: 11px;
+  }
+  a {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  :global(.dark) .berti-figure {
+    --panel: #121f2c;
+    --card: #192a39;
+    --ink: #e6f0f7;
+    --muted: #adc0d0;
+    --border: #304658;
+    --accent: #58d5b6;
+  }
+  @media (max-width: 700px) {
+    .berti-figure {
+      padding: 1rem;
+    }
+    .flow {
+      grid-template-columns: 1fr;
+      gap: 1.1rem;
+    }
+    .flow li {
+      padding: 0.65rem 0.8rem;
+      gap: 0.2rem;
+    }
+    .flow li:not(:last-child)::after {
+      content: '↓';
+      top: auto;
+      bottom: -1.1rem;
+      left: 50%;
+      right: auto;
+      transform: translateX(-50%);
+    }
+    .ticks {
+      margin-left: 0;
+      margin-right: 3.5rem;
+    }
+    .result {
+      grid-template-columns: minmax(0, 1fr) 2.8rem;
+      gap: 0.6rem;
+    }
+    .result-label {
+      grid-column: 1 / -1;
+    }
+  }
+</style>
