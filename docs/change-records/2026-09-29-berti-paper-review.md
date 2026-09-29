@@ -23,3 +23,13 @@ Berti 논문을 읽고 한국어 리뷰와 PR을 작성한다. Publication 목�
 - `npm run lint`, `npm run build`: 통과.
 - Edge 브라우저: 1440px 데스크톱 및 390px 모바일에서 가로 넘침·실행 오류 없음. 그림 2개와 그래프 비율 확인.
 - 밝은 화면과 다크 모드의 시각 검토 통과. 모바일 세로 흐름, 캡션, 수치와 출처 링크 가독성 확인.
+
+## 후속 요청: Design overview와 핵심 평가 Figure 보강
+
+- Fig. 5의 하드웨어 구조를 기준으로 일반 흐름도를 교체하고 History table, Table of deltas, MSHR, PQ, L1D latency 저장, 주소 변환의 역할을 설명했다.
+- 학습 경로와 prefetch 발행 경로를 분리해 실제 정보 이동을 읽을 수 있게 했다.
+- 주요 결과로 Fig. 8(single-core speedup)과 Fig. 15(memory hierarchy dynamic energy)를 선정했다. Fig. 8은 Berti 두 집합, Fig. 15는 L1D 기법 세 가지의 명시된 수치를 발췌해 새로 그렸다.
+- Fig. 10의 accuracy·timeliness 읽는 법과 원문 링크를 추가했다. 수치가 명시되지 않은 막대는 추정하지 않았다.
+- 원본 재배포 권한은 확인되지 않았으므로 그림에는 재구성 및 발췌 범위를 명시한다.
+- 변경 파일: 리뷰 MDX, BertiReviewFigure.astro, 이 기록. 장기 운영 규칙 변경 없음.
+- 검증: 콘텐츠·출처 검사 통과, npm test 67개 통과. npm run lint와 npm run build 통과. Edge 1440px·390px 및 다크 모드에서 그림 3개, 가로 넘침 없음, 클라이언트 실행 오류 없음 확인. 그래프의 정확한 값과 비교 기준, 설계 경로는 연구 agent 대조 및 시각 검토를 거쳤다.

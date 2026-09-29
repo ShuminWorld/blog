@@ -1,14 +1,25 @@
 ---
 interface Props {
-  kind: 'mechanism' | 'results';
+  kind: 'mechanism' | 'results' | 'energy';
 }
 const { kind } = Astro.props;
-const stages = [
-  ['Observe', 'Demand access', 'IP · Line address · Time'],
-  ['Measure', 'Fetch latency', 'Keep per-IP access history'],
-  ['Learn', 'Timely local deltas', 'Estimate coverage per delta'],
-  ['Select', 'Delta + fill level', 'Coverage and MSHR occupancy'],
-  ['Issue', 'Prefetch candidate', 'Current line address + delta'],
+const energy = [
+  {
+    label: 'SPEC CPU2017 · Memory-intensive',
+    values: [
+      ['MLOP', 1.291],
+      ['IPCP', 1.301],
+      ['Berti', 1.09],
+    ],
+  },
+  {
+    label: 'GAP · Graph workloads',
+    values: [
+      ['MLOP', 1.142],
+      ['IPCP', 1.869],
+      ['Berti', 1.143],
+    ],
+  },
 ];
 const results = [
   { label: 'SPEC CPU2017', detail: 'Memory-intensive traces', gain: 11.6 },
@@ -21,37 +32,156 @@ const results = [
     kind === 'mechanism' ? (
       <>
         <header>
-          <span class="eyebrow">Mechanism · Conceptual redraw</span>
-          <h4>Learning what to fetch — and how early</h4>
-        </header>
-        <ol class="flow" aria-label="Berti learning and issue flow">
-          {stages.map(([phase, title, detail]) => (
-            <li>
-              <span class="phase">{phase}</span>
-              <strong>{title}</strong>
-              <span class="detail">{detail}</span>
-            </li>
-          ))}
-        </ol>
-        <div class="feedback">
-          <span aria-hidden="true">↶</span>
-          <p>
-            <strong>Training feedback</strong> Measured latency and demand use update future
-            choices.
+          <span class="eyebrow">Figure 5 · Design overview reconstructed</span>
+          <h4>Cache requests and Berti's learning feedback</h4>
+          <p class="subtitle">
+            Separate paths share metadata; arrows do not imply a serial pipeline.
           </p>
-        </div>
+        </header>
+        <section class="lane">
+          <h5>Cache request path</h5>
+          <div class="entry">Demand access · IP + VA → L1 dTLB → PA</div>
+          <ol class="flow">
+            <li>
+              <>
+                <strong>L1D cache</strong>
+                <span class="detail">Lookup / Miss / Fill</span>
+                <span class="added">Added: Prefetch latency</span>
+              </>
+            </li>
+            <li>
+              <>
+                <strong>MSHR</strong>
+                <span class="detail">Track outstanding misses</span>
+                <span class="added">Added: Start timestamp</span>
+              </>
+            </li>
+            <li>
+              <>
+                <strong>Next level · L2</strong>
+                <span class="detail">Serve requests from the hierarchy</span>
+                <span class="detail">Return data → L1D fill</span>
+              </>
+            </li>
+          </ol>
+        </section>
+        <section class="lane learning">
+          <h5>Learning path</h5>
+          <div class="event-grid">
+            <p>
+              <strong>Write history</strong>Demand miss or demand hit on a prefetched line
+            </p>
+            <p>
+              <strong>Search history</strong>Demand fill or demand use of a prefetched line; IP + VA
+              + measured latency
+            </p>
+          </div>
+          <ol class="flow learning-flow">
+            <li>
+              <>
+                <strong>History table</strong>
+                <span class="detail">IP · Line address · Timestamp</span>
+                <span class="added">Find sufficiently early accesses</span>
+              </>
+            </li>
+            <li>
+              <>
+                <strong>Table of deltas</strong>
+                <span class="detail">IP · Delta · Coverage · Status</span>
+                <span class="added">Update with timely deltas</span>
+              </>
+            </li>
+          </ol>
+          <p class="path-note">
+            Fill time − start timestamp → Fetch latency. Keep prefetch latency in L1D until demand
+            use.
+          </p>
+        </section>
+        <section class="lane issuing">
+          <h5>Prefetch issue path</h5>
+          <div class="entry">IP → Table of deltas → Selected delta + current VA</div>
+          <ol class="flow">
+            <li>
+              <>
+                <strong>PQ</strong>
+                <span class="detail">Queue prefetch candidates</span>
+                <span class="added">Added: Start timestamp</span>
+              </>
+            </li>
+            <li>
+              <>
+                <strong>STLB</strong>
+                <span class="detail">VA → PA translation</span>
+                <span class="detail">Drop on translation miss</span>
+              </>
+            </li>
+            <li>
+              <>
+                <strong>Target cache</strong>
+                <span class="detail">Check before requesting</span>
+                <span class="detail">Miss → MSHR → L2</span>
+              </>
+            </li>
+          </ol>
+          <p class="path-note">
+            On a prefetch miss, PQ passes its start timestamp to MSHR. Coverage and MSHR occupancy
+            select the fill level.
+          </p>
+        </section>
         <figcaption>
-          Original explanatory diagram based on{' '}
+          Original explanatory reconstruction of{' '}
           <a href="https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=5">
-            Berti §III / Figure 5
+            Berti Figure 5 / §III-C
           </a>
-          . Not a cycle-accurate hardware layout.
+          . Highlighted metadata and the two learning tables are Berti additions. Wiring and ports
+          are simplified.
+        </figcaption>
+      </>
+    ) : kind === 'energy' ? (
+      <>
+        <header>
+          <span class="eyebrow">Figure 15 · Selected reported values</span>
+          <h4>Memory hierarchy dynamic energy</h4>
+          <p class="subtitle">Normalized to no-prefetching = 1.0 · Lower is better</p>
+        </header>
+        {energy.map(({ label, values }) => (
+          <section class="energy-group">
+            <h5>{label}</h5>
+            <div class="energy-ticks" aria-hidden="true">
+              <span>0</span>
+              <span>1.0</span>
+              <span>2.0</span>
+            </div>
+            {values.map(([name, value]) => (
+              <div class="energy-row">
+                <strong>{name}</strong>
+                <div class="energy-track" aria-hidden="true">
+                  <div
+                    class:list={['energy-bar', { berti: name === 'Berti' }]}
+                    style={`width:${(Number(value) / 2) * 100}%`}
+                  />
+                </div>
+                <span class="value">{Number(value).toFixed(3)}</span>
+              </div>
+            ))}
+          </section>
+        ))}
+        <p class="baseline">
+          Dashed marker: No-prefetching = 1.0. Includes L1D, L2, LLC and DRAM; not whole-system
+          energy.
+        </p>
+        <figcaption>
+          Original chart of three L1D prefetchers using values reported in{' '}
+          <a href="https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=11">
+            Berti Figure 15 / §IV-E
+          </a>
+          . Multi-level combinations are omitted. Not independently reproduced.
         </figcaption>
       </>
     ) : (
       <>
         <header>
-          <span class="eyebrow">Evaluation · Reported results</span>
+          <span class="eyebrow">Figure 8 · Selected Berti results</span>
           <h4>Berti speedup over L1D IP-stride</h4>
           <p class="subtitle">Geometric mean · Single-core simulation · Higher is better</p>
         </header>
@@ -87,7 +217,7 @@ const results = [
           <a href="https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=8">
             Berti §IV-C / Figure 8
           </a>
-          . Values were not measured by this blog.
+          . Only Berti suite averages are shown. Not independently reproduced.
         </figcaption>
       </>
     )
@@ -140,7 +270,7 @@ const results = [
   }
   .flow {
     display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 1rem;
     list-style: none;
     padding: 0;
@@ -175,27 +305,86 @@ const results = [
     color: var(--muted);
     font-size: 12px;
   }
-  .feedback {
-    display: flex;
-    gap: 0.65rem;
-    align-items: center;
-    margin-top: 1rem;
-    padding: 0.7rem 1rem;
-    border: 1px dashed var(--accent);
-    border-radius: 0.5rem;
+  h5 {
+    margin: 0 0 0.7rem;
+    font-size: 14px;
+    color: var(--ink);
   }
-  .feedback > span {
-    color: var(--accent);
-    font-size: 24px;
+  .lane {
+    margin-top: 1.2rem;
+    padding-top: 1.1rem;
+    border-top: 1px solid var(--border);
   }
-  .feedback p {
-    margin: 0;
+  .entry,
+  .path-note {
+    font-size: 12px;
     color: var(--muted);
+    margin: 0.65rem 0;
+  }
+  .added {
+    color: var(--accent);
     font-size: 12px;
   }
-  .feedback strong {
+  .learning-flow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .learning-flow li {
+    border-color: var(--accent);
+  }
+  .event-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+  }
+  .event-grid p {
+    margin: 0 0 0.8rem;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .event-grid strong {
+    display: block;
     color: var(--ink);
-    margin-right: 0.4rem;
+    margin-bottom: 0.2rem;
+  }
+  .energy-group {
+    margin-top: 1.2rem;
+  }
+  .energy-row {
+    display: grid;
+    grid-template-columns: 3.5rem minmax(0, 1fr) 3rem;
+    gap: 0.6rem;
+    align-items: center;
+    margin-top: 0.65rem;
+  }
+  .energy-track {
+    position: relative;
+    height: 1.4rem;
+    background: var(--border);
+    border-radius: 3px;
+  }
+  .energy-track::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: -3px;
+    bottom: -3px;
+    border-left: 1px dashed var(--ink);
+  }
+  .energy-bar {
+    height: 100%;
+    border-radius: 3px;
+    background: #7d94a5;
+  }
+  .energy-bar.berti {
+    background: var(--accent);
+  }
+  .energy-ticks {
+    display: flex;
+    justify-content: space-between;
+    margin-left: 4.1rem;
+    margin-right: 3.6rem;
+    font-size: 11px;
+    color: var(--muted);
   }
   .chart {
     display: grid;
@@ -265,6 +454,10 @@ const results = [
   @media (max-width: 700px) {
     .berti-figure {
       padding: 1rem;
+    }
+    .event-grid {
+      grid-template-columns: 1fr;
+      gap: 0;
     }
     .flow {
       grid-template-columns: 1fr;
