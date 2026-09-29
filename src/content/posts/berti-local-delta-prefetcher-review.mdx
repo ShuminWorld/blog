@@ -1,0 +1,277 @@
+---
+title: 'Berti: an Accurate Local-Delta Data Prefetcher 리뷰'
+date: 2026-09-29
+description: 'Berti가 명령어별 local delta와 실제 fetch latency를 이용해 제때 도착할 prefetch를 학습하는 방법, 캐시 계층 제어와 MICRO 2022 평가 결과를 설명한다.'
+tags: ['paper-review', 'computer-architecture', 'prefetching', 'cache', 'memory-system']
+category: 'Computer Architecture'
+draft: false
+---
+
+## Publication
+
+- 논문: **Berti: an Accurate Local-Delta Data Prefetcher**
+- 저자: Agustín Navarro-Torres, Biswabandan Panda, Jesús Alastruey-Benedé, Pablo Ibáñez, Víctor Viñals-Yúfera, Alberto Ros
+- 학회: **55th IEEE/ACM International Symposium on Microarchitecture (MICRO 2022)**, 2022년 10월 1–5일, 미국 Chicago
+- 출판 상태: IEEE 정식 proceedings 수록, 2022년 10월, pp. 975–991
+- DOI: [10.1109/MICRO56248.2022.00072](https://doi.org/10.1109/MICRO56248.2022.00072)
+- 공개 본문: [저자 공개 PDF](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf)
+- 연구 자료: [저자 프로젝트 페이지](https://webdiis.unizar.es/~chus/pubs/berti/berti.html), [MICRO 발표 슬라이드](https://webdiis.unizar.es/~agusnt/PDF/22/22_MICRO_Beamer.pdf)
+
+Berti는 **같은 명령어의 접근 이력에서, 데이터를 제때 가져올 수 있는 주소 차이를 학습하는 L1 data prefetcher**다. 공개 논문과 발표 자료를 읽고 작성했으며, Fig. 5·6·8·10·15는 저자 공개 PDF에서 원본 그림과 캡션을 함께 발췌했다. 성능 실험은 직접 재현하지 않았다.
+
+## Background
+
+### Stride와 delta는 어떻게 다른가
+
+Prefetch는 앞으로 사용할 데이터를 미리 가져와 메모리 대기 시간을 숨기는 기법이다. 연속 접근의 간격이 반복된다면 다음 주소를 예상하기 쉽다. 하지만 바로 다음 주소를 알아도, 가져오는 데 필요한 시간이 부족하면 CPU는 여전히 기다린다.
+
+먼저 용어를 구분하자.
+
+| 용어            | 이 글에서의 의미                                                      |
+| --------------- | --------------------------------------------------------------------- |
+| IP              | 접근을 발생시킨 명령어의 주소. 데이터 주소와 구분한다.                |
+| Stride          | 같은 명령어의 연속된 두 접근 사이 주소 차이                           |
+| Local delta     | 같은 명령어의 두 접근 사이 주소 차이. 바로 이웃한 접근일 필요는 없다. |
+| Global delta    | 서로 다른 명령어의 접근을 함께 고려한 주소 차이                       |
+| Timely prefetch | 데이터가 실제로 필요해지기 전에 도착하는 prefetch                     |
+
+주소는 아래 예시에서 모두 byte 주소가 아닌 **cache-line 번호**다. `+4`는 4 byte가 아니라 4개 cache line만큼 떨어져 있다는 뜻이다.
+
+### 주소를 맞히는 것과 제때 가져오는 것
+
+한 명령어가 `100 → 102 → 104 → 106 → 108`에 접근한다고 가정하자. 인접 접근의 stride는 `+2`다. 그러나 108과 과거 주소의 delta는 `+2`, `+4`, `+6`, `+8`이 될 수 있다.
+
+다음은 논문 수치를 옮긴 것이 아닌 설명용 예시다. 데이터 가져오기에 30 cycle이 걸리고, 108을 40 cycle에 요구한다고 가정한다.
+
+| 과거 접근 | 발생 시각 | 108까지 delta | 그때 요청했을 경우 도착 시각 | 결과             |
+| --------- | --------- | ------------- | ---------------------------- | ---------------- |
+| 100       | 0 cycle   | +8            | 30 cycle                     | 제시간에 도착    |
+| 102       | 10 cycle  | +6            | 40 cycle                     | 경계 시점에 도착 |
+| 104       | 20 cycle  | +4            | 50 cycle                     | 늦음             |
+| 106       | 30 cycle  | +2            | 60 cycle                     | 늦음             |
+
+`+2`가 맞는 주소를 가리키더라도 요청 시점이 늦다. 반대로 `+8`은 멀리 있는 주소지만 필요한 시점 전에 도착할 수 있다. **먼 주소를 예측한다는 사실 자체보다, 현재 접근과 미래 사용 시점 사이에 충분한 시간이 있는지가 중요하다.** 실제 하드웨어에서는 큐와 캐시 상태에 따라 지연이 달라지므로 이 예시는 고정 지연을 가정한 개념 설명이다.
+
+## Motivation
+
+### 하나의 delta로 여러 명령어를 설명하기 어렵다
+
+서로 다른 두 load가 실행 중이라고 하자. 하나는 배열을 순차적으로 읽고 다른 하나는 일정 간격으로 건너뛴다. 이들을 시간순으로 섞으면 두 접근 사이의 차이에는 각 load의 패턴뿐 아니라 실행 순서도 섞인다.
+
+Berti의 출발점은 **IP별로 접근을 나누고, 각 IP에 맞는 timely delta를 찾자**는 것이다. 단순히 최근 stride를 여러 배로 늘리는 방식과 달리 과거 접근을 후보로 비교한다. [저자 프로젝트 개요](https://webdiis.unizar.es/~chus/pubs/berti/berti.html)
+
+이 아이디어를 읽을 때에는 세 질문을 따로 놓는 편이 좋다.
+
+- **주소 예측:** 나중에 정말 사용할 데이터인가?
+- **시간 예측:** 요청하면 사용 전에 도착하는가?
+- **자원 사용:** 그 데이터를 L1까지 가져올 만큼 가치가 있는가?
+
+첫 질문만 해결하면 늦게 도착하는 요청이 남고, 두 번째까지만 해결해도 필요 없는 데이터를 너무 많이 가져올 수 있다. 마지막 질문은 작은 L1 공간과 미완료 요청 슬롯까지 고려하게 만든다.
+
+## Main Idea
+
+### Figure 5: 어떤 하드웨어가 학습하고 요청을 만드는가
+
+[논문 Fig. 5의 design overview](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=5)는 **기존 캐시의 요청 처리 경로에 Berti의 학습 구조가 어떻게 붙는지** 보여준다. 아래는 논문의 원본 그림이다. 화살표와 회색으로 표시한 확장 영역을 그대로 보면서 설명을 따라가면 된다. 원본의 회색 부분은 기존 하드웨어에 추가하는 필드와 구조를 뜻한다.
+
+<ImageCaption
+  src="/images/posts/berti/figure-5.png"
+  alt="Figure 5. Berti design overview."
+  caption="Figure 5. Berti design overview. Original figure and caption; click to enlarge."
+  maxWidth="34rem"
+  expandable
+/>
+
+Source: Agustín Navarro-Torres et al., _Berti: an Accurate Local-Delta Data Prefetcher_, MICRO 2022, [Figure 5](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=5). Cropped from the author-hosted PDF; figure content unchanged.
+
+먼저 주소 용어를 구분하면 **VA**는 가상 주소, **PA**는 물리 주소다. **PQ**(Prefetch Queue)는 생성한 요청을 기다리게 하는 큐이고, **MSHR**은 진행 중인 miss를 추적한다. **dTLB/STLB**는 주소 변환을 위한 1·2차 translation lookaside buffer다.
+
+| 구성 요소             | 저장하거나 처리하는 정보               | 설계에서 맡은 역할                                      |
+| --------------------- | -------------------------------------- | ------------------------------------------------------- |
+| L1D cache의 추가 정보 | Prefetch로 가져온 라인의 fetch latency | 나중에 demand가 사용했을 때 학습에 활용                 |
+| MSHR·PQ의 timestamp   | 요청이 시작된 시각                     | Fill 시각과 비교해 실제 fetch latency 측정              |
+| History table         | IP, 과거 line address, timestamp       | 같은 IP의 접근 중 충분히 일찍 발생한 후보 탐색          |
+| Table of deltas       | IP별 delta, coverage, status           | 학습한 후보를 보관하고 다음 요청의 delta·fill 수준 선택 |
+
+그림은 다음 두 경로로 나누어 읽으면 된다.
+
+1. **학습 경로:** Demand miss 또는 prefetched line에 대한 demand hit가 발생하면 History table에 접근을 기록한다. Demand miss가 채워지거나 미리 가져온 라인이 사용될 때, 측정한 latency로 과거 이력을 검색하고 timely delta를 Table of deltas에 반영한다. PQ에서 시작한 prefetch가 miss가 되면 timestamp를 MSHR로 넘겨 지연 측정을 이어간다.
+2. **요청 발행 경로:** 현재 접근의 IP로 delta를 조회하고, 현재 VA에 선택한 delta를 더해 PQ에 넣는다. STLB에서 주소를 변환한 뒤 대상 캐시를 확인하며, 필요한 요청은 MSHR와 다음 캐시 계층으로 이어진다. STLB에서 변환을 찾지 못한 prefetch는 버린다.
+
+예를 들어 앞의 주소 예시에서 `+8`을 학습했다면, 다음 접근에서는 **그때의 현재 주소에 `+8`을 더해** 요청 후보를 만든다. History table은 과거를 설명하는 자료이고, delta table은 그 관찰을 다음 접근에 적용하기 위한 요약이다. 화살표는 정보와 요청의 이동을 뜻하며, 모든 블록을 매 접근마다 한 cycle 안에 직렬 실행한다는 뜻은 아니다.
+
+### Figure 6: 두 테이블은 어떤 정보를 저장하고 어떻게 조회하는가
+
+Fig. 5가 블록 사이의 연결을 보여준다면, **Fig. 6은 각 테이블의 entry 안에 무엇이 들어 있는지** 보여준다. 그림의 숫자는 entry 번호가 아니라 각 필드의 **비트 수**다.
+
+<ImageCaption
+  src="/images/posts/berti/figure-6.png"
+  alt="Figure 6. History table and Table of deltas entry formats and field widths."
+  caption="Figure 6. Original entry formats; numbers indicate bit widths. Click to enlarge."
+  maxWidth="36rem"
+  expandable
+/>
+
+Source: Agustín Navarro-Torres et al., _Berti: an Accurate Local-Delta Data Prefetcher_, MICRO 2022, [Figure 6](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=5). Cropped from the author-hosted PDF; figure content unchanged.
+
+| 구조            | Entry에 저장하는 필드                                                                      | 조회 방식                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| History table   | IP tag 7 bit, line address 24 bit, timestamp 16 bit                                        | IP로 8개 set 중 하나를 고르고, 해당 set의 16개 way에서 IP tag가 맞는 과거 접근들을 검색 |
+| Table of deltas | IP tag 10 bit, 검색 횟수 counter 4 bit, delta별로 delta 13 bit·coverage 4 bit·status 2 bit | IP를 해시한 10-bit tag로 16개 entry를 fully associative 검색                            |
+
+두 테이블의 **IP는 데이터 주소가 아니라 접근을 발생시킨 명령어의 주소**다. 같은 load 명령어가 데이터 100, 102, 104에 차례로 접근하더라도 IP는 같다. History의 7-bit tag는 인덱스에 사용한 비트를 제외한 IP의 하위 7비트이고, delta table의 10-bit tag는 IP 해시로 만든다. 두 tag를 서로 변환하거나 History entry 번호를 delta table의 인덱스로 사용하는 구조가 아니다.
+
+예를 들어 `IP_A`가 요구한 주소 108을 학습한다면, `IP_A`로 History를 검색해 충분히 일찍 접근했던 주소 100을 찾고 `108 − 100 = +8`을 계산한다. 이어 **같은 `IP_A`의 해시 tag로 delta table의 entry를 찾고, 그 안의 `+8`에 해당하는 coverage를 갱신**한다. 즉, IP는 학습 결과의 주인을 찾는 키이고, 과거 주소와 timestamp는 학습할 delta와 timeliness를 계산하는 자료다.
+
+History에는 같은 IP의 여러 과거 접근이 개별 entry로 들어간다. 반면 delta table의 한 entry에는 그 IP의 delta 후보를 최대 16개 보관한다. 그림에서 반복되는 `delta / coverage / status` 묶음이 이 후보 배열이다. 왼쪽의 `counter`는 History 검색 횟수, 각 후보의 `coverage`는 그 delta가 timely 후보로 발견된 횟수를 센다. Prefetch 발행 시에는 현재 접근의 IP로 delta table을 직접 조회하므로, 매번 History 검색을 먼저 수행하는 것은 아니다. [원문 §III-C](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=6)
+
+### Prefetch가 성공한 뒤에도 학습해야 한다
+
+Berti는 demand miss가 채워질 때뿐 아니라, prefetch한 라인이 실제로 demand에 사용될 때도 timely delta를 학습한다. Prefetch fill만으로는 사용 시점을 모르므로, 측정한 latency를 저장해 두었다가 demand 시점과 함께 사용한다. [원문 §III-A](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=4)
+
+이 설계가 필요한 이유는 간단하다. Prefetch가 잘 동작하면 원래 발생했을 miss가 hit로 바뀐다. 학습을 miss에만 의존시키면 성공할수록 관찰할 사례가 줄어든다. 데이터를 미리 가져왔다는 사실과 프로그램이 실제로 사용했다는 사실을 함께 봐야 피드백이 이어진다.
+
+### Coverage에 따라 L1D와 L2를 구분한다
+
+발표 자료는 coverage 기준을 **65%와 35%**로 설명한다. 구현에서는 16회 검색으로 갱신하며, 11회 이상 검출한 delta는 L1D 후보, 6–10회는 L2 후보가 된다. L1D 후보도 MSHR 점유율이 70% 이상이면 L2까지만 가져온다. LLC에만 넣는 선택지는 평가 설정에서 비활성화했다. [발표 자료](https://webdiis.unizar.es/~agusnt/PDF/22/22_MICRO_Beamer.pdf#page=21), [원문 §III-C](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=6)
+
+**MSHR**(Miss Status Holding Register)은 완료되지 않은 cache miss를 추적하는 슬롯이다. 따라서 위 제어는 “정확할 것 같은 데이터는 가까운 캐시로 가져오되, L1의 요청 처리 자원이 혼잡하면 더 먼 계층에 둔다”는 의미다. 이 coverage는 관찰 이력에서 얻은 통계이지, 다음 요청이 맞을 확률을 보장하는 값은 아니다.
+
+### Cycle별 예시: 관찰한 miss가 다음 prefetch로 이어지는 과정
+
+이번에는 Fig. 5의 블록에 실제 값을 넣어 보자. 아래는 **논문의 실험 trace나 RTL timing을 재현한 것이 아닌 설명용 예시**다. 변화가 있는 cycle만 표시하고, 주소는 byte 주소가 아닌 cache-line 번호로 쓴다.
+
+- 같은 load 명령어 `IP_A`가 10 cycle 간격으로 `100, 102, 104, 106, 108`을 요청한다. 여러 요청을 동시에 진행할 수 있어 앞선 miss의 완료를 기다리지 않고 다음 접근이 발생한다고 가정한다.
+- Demand와 prefetch의 fetch latency는 모두 30 cycle로 고정한다. 이 값은 요청 timestamp부터 fill까지이며, 실제 PQ·주소 변환·캐시 접근의 개별 소요 cycle은 나누지 않는다.
+- 필요한 history entry는 유지되고 주소 변환은 성공한다. 예시의 prefetch 대상은 캐시에 없으며, fill 후 사용 전까지 퇴출되지 않는다.
+- 한 번의 관찰로 바로 prefetch가 활성화되지는 않는다. **학습 장면과 충분한 워밍업 후 발행 장면을 나누어** 보여준다.
+
+#### 1. Miss가 돌아오면 “언제 요청했어야 했는가”를 배운다
+
+첫 장면에서는 아직 사용할 만한 delta가 없다고 가정한다. 다른 라인의 fill과 부수적인 학습은 생략하고, **108에 대한 학습 한 건**에 집중한다.
+
+| Cycle | 관찰한 접근·응답           | Fig. 5의 구조에서 일어나는 일                                                            |
+| ----- | -------------------------- | ---------------------------------------------------------------------------------------- |
+| 0     | `IP_A`가 100을 demand miss | History에 `(IP_A, 100, 0)` 기록                                                          |
+| 10    | 102를 demand miss          | History에 `(IP_A, 102, 10)` 기록                                                         |
+| 20    | 104를 demand miss          | History에 `(IP_A, 104, 20)` 기록                                                         |
+| 30    | 106을 demand miss          | History에 `(IP_A, 106, 30)` 기록                                                         |
+| 40    | 108을 demand miss          | History에 `(IP_A, 108, 40)` 기록. MSHR에 이 요청의 시작 시각 40 저장                     |
+| 70    | 108의 데이터가 L1D에 fill  | Latency를 `70 − 40 = 30`으로 계산하고, 108의 demand 시점 40을 기준으로 과거 History 검색 |
+
+여기서 **학습하는 시각은 70이지만, 데이터를 필요로 했던 시각은 40**이다. 따라서 “70보다 30 cycle 앞”을 찾는 것이 아니라, **40에 도착하려면 언제 요청했어야 하는가**를 따져야 한다.
+
+- Cycle 0의 100에서 요청했다면 `0 + 30 = 30`에 도착한다. 108의 demand보다 이르므로 `108 − 100 = +8`은 timely delta 후보다.
+- Cycle 20의 104에서 요청했다면 `20 + 30 = 50`에 도착한다. `+4`는 주소는 맞지만 너무 늦다.
+- Cycle 30의 106에서 요청하는 `+2`도 60에 도착하므로 늦다. 인접 접근의 stride가 맞는 것만으로 충분하지 않은 이유다.
+
+`+6`은 이 예시에서 정확히 cycle 40에 도착하는 경계 사례이므로 설명에서 제외한다. `+8`만이 유일한 정답이라는 뜻도 아니다. 실제 검색에서는 조건을 만족하는 다른 delta도 함께 학습할 수 있다.
+
+이 관찰은 delta table에서 `+8`의 coverage를 높이는 근거가 된다. **아직 “한 번 맞았으니 계속 발행”하는 단계는 아니다.** 여러 검색에서 반복되는지 확인해야 한다. [학습 기준: 원문 §III-A, Fig. 4](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=4)
+
+#### 2. 충분히 학습한 delta로 미리 가져오고, 사용된 뒤 다시 배운다
+
+이제 시간을 건너뛰어 같은 IP가 충분히 워밍업됐다고 하자. `+8`이 **16회 검색 중 12회** 나타나 L1D 후보가 되었고, MSHR 점유율도 70% 미만이라고 가정한다. 아래 cycle 번호는 새로운 예시 구간이며, 앞 표와 연속된 전체 실행 기록은 아니다.
+
+| Cycle   | 프로그램·캐시의 사건                          | Berti의 동작과 상태                                                                                     |
+| ------- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 200     | `IP_A`가 200을 접근. 이전 prefetch 덕분에 hit | 이 접근을 History에 기록. 학습된 `+8`로 `200 + 8 = 208`을 계산해 PQ에 요청과 timestamp 200을 넣음       |
+| 201–229 | 208 요청이 처리 중                            | 주소 변환과 캐시 확인을 거쳐 miss를 처리. PQ의 시작 timestamp를 MSHR로 넘겨 유지함                      |
+| 230     | 208의 prefetch fill                           | `230 − 200 = 30`을 L1D의 해당 라인에 저장. **아직 208에 대한 delta 학습은 하지 않음**                   |
+| 240     | `IP_A`가 208을 실제로 demand                  | 데이터가 이미 있어 hit. 저장한 latency 30과 현재 demand 시각 240으로 History를 검색해 delta를 다시 학습 |
+
+Cycle 240에서 되돌아보면 cycle 200의 접근은 demand보다 40 cycle 먼저 발생했다. 따라서 `+8`을 사용한 요청은 30 cycle의 fetch latency를 숨기고 **10 cycle 먼저 도착**했다. 반대로 cycle 230의 fill 시점에는 프로그램이 208을 사용할지, 언제 사용할지 모르므로 그때 바로 유용한 delta라고 학습하지 않는다.
+
+이 두 표가 연결하는 흐름은 **miss의 지연 측정 → 과거 접근에서 timely delta 학습 → 반복 관찰로 coverage 확보 → 다음 접근에서 발행 → 실제 demand hit로 학습 지속**이다. 예시의 10 cycle 여유가 프로그램 전체의 10 cycle 성능 향상을 뜻하지는 않는다. 실행 시간에 대한 효과는 다른 명령어와의 겹침, miss 병렬성, 자원 경합에 따라 달라진다.
+
+## Experimental Results
+
+### Figure 8: 실제 실행 성능이 좋아졌는가
+
+평가는 ChampSim 기반이다. 주요 성능 결과는 **Fig. 8**로, 여러 prefetcher의 single-core speedup을 비교한다. 원본 그래프의 가로축은 workload 집합, 세로축은 **L1D IP-stride 대비 speedup 배율**이다. 1.0은 IP-stride와 같은 성능, 1.1은 10% 향상을 뜻하며 높을수록 좋다. 흰색·회색·검은색 막대는 각각 MLOP·IPCP·Berti다. SPEC 쪽은 memory-intensive 부분집합이다.
+
+<ImageCaption
+  src="/images/posts/berti/figure-8.png"
+  alt="Figure 8. L1D prefetcher speedup relative to IP-stride."
+  caption="Figure 8. L1D prefetcher speedup relative to IP-stride. Original figure and caption; click to enlarge."
+  maxWidth="34rem"
+  expandable
+/>
+
+Source: Agustín Navarro-Torres et al., _Berti: an Accurate Local-Delta Data Prefetcher_, MICRO 2022, [Figure 8](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=8). Cropped from the author-hosted PDF; figure content unchanged.
+
+각 막대는 해당 기법과 workload 집합의 기하평균 speedup이다. 따라서 막대 높이가 같더라도 절대 실행 시간이나 처리량이 같다는 뜻은 아니다. 전체 결과를 얻으려고 두 향상률을 단순 산술평균해서도 안 된다. [원문 §IV-B–C, Figures 7–8](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=8)
+
+Fig. 8의 핵심은 SPEC memory-intensive에서 11.6%, GAP에서 1.9%로 **효과의 크기가 workload에 따라 다르다**는 점이다. 이를 모든 프로그램이 같은 비율로 빨라진다고 해석하면 안 된다. [Fig. 9](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=9)는 trace별 결과를 보여줘 이 평균의 편차를 확인하는 데 적합하다.
+
+### Figure 10: 성능 향상이 나온 이유를 확인한다
+
+[Fig. 10](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=9)은 L1D prefetch accuracy를 보여주며, 유용한 요청을 timely와 late로 나눈다. 가로축은 prefetcher, 세로축은 요청 중 유용했던 비율(%)이다. 전체 높이가 accuracy이고 그 안의 late 부분은 주소를 맞혔지만 늦게 도착한 경우다. 따라서 높은 accuracy와 작은 late 부분을 함께 봐야 한다.
+
+<ImageCaption
+  src="/images/posts/berti/figure-10.png"
+  alt="Figure 10. L1D prefetch accuracy split into timely and late requests."
+  caption="Figure 10. Original accuracy and timeliness comparison; click to enlarge."
+  maxWidth="34rem"
+  expandable
+/>
+
+Source: Agustín Navarro-Torres et al., _Berti: an Accurate Local-Delta Data Prefetcher_, MICRO 2022, [Figure 10](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=9). Cropped from the author-hosted PDF; figure content unchanged.
+
+회색은 timely, 검은색은 late 요청이다. 이 그림에서 Berti의 대부분의 요청은 timely하다는 것이 저자의 해석이다. 앞서 Fig. 5에서 설명한 latency 기반 학습이 왜 필요한지 연결해 읽을 수 있다. 개별 막대의 작은 차이를 임의의 정확한 수치로 환산하기보다, 전체 accuracy와 그 안의 late 비중을 함께 비교하는 것이 중요하다.
+
+### Figure 15: 성능을 얻기 위해 얼마나 많은 에너지를 쓰는가
+
+성능만으로는 불필요한 prefetch의 비용을 알 수 없다. **Fig. 15**는 L1D·L2·LLC·DRAM을 합친 메모리 계층의 동적 에너지를 비교한다. 아래 원본 그래프에는 L1D prefetcher뿐 아니라 L2 prefetcher를 결합한 구성도 함께 들어 있다. 범례의 단일 기법 이름은 먼저 비교할 L1D 구성이고, `+`로 연결된 이름은 L1D와 L2 기법의 조합이다.
+
+<ImageCaption
+  src="/images/posts/berti/figure-15.png"
+  alt="Figure 15. Memory hierarchy dynamic energy relative to no-prefetching."
+  caption="Figure 15. Memory hierarchy dynamic energy relative to no-prefetching. Original figure and caption; click to enlarge."
+  maxWidth="36rem"
+  expandable
+/>
+
+Source: Agustín Navarro-Torres et al., _Berti: an Accurate Local-Delta Data Prefetcher_, MICRO 2022, [Figure 15](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=11). Cropped from the author-hosted PDF; figure content unchanged.
+
+가로축은 workload 집합, 세로축은 정규화한 동적 에너지다. 세로축이 1.0부터 시작하므로 막대의 보이는 높이를 전체 에너지 비율로 해석하면 안 된다. 이 그래프는 Fig. 8과 **비교 기준이 다르다**. Prefetch를 사용하지 않은 구성이 1.0이며 낮을수록 좋다. SPEC에서 Berti의 1.090은 9.0%의 추가 에너지, IPCP의 1.301은 30.1%의 추가 에너지를 의미한다. 두 증가율의 차이 21.1%p를 IPCP 대비 에너지 절감률 21.1%로 읽으면 안 된다.
+
+GAP에서는 Berti와 MLOP의 에너지가 거의 같지만 IPCP는 훨씬 높다. Fig. 8의 성능과 Fig. 15의 비용을 함께 보면, “많이 가져와서 빠른가”보다 **유용한 데이터를 제때 가져오면서 낭비를 억제했는가**가 Berti의 평가 포인트임을 알 수 있다. Multi-level 조합의 빗금·점무늬 막대까지 보면, L2 prefetcher를 추가한다고 비용 없이 성능만 좋아지는 것은 아니라는 점도 확인할 수 있다. [원문 §IV-E](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=11)
+
+### 주요 수치와 비교 기준 정리
+
+저자 프로젝트 페이지가 요약한 결과는 다음과 같다.
+
+| 항목                    | 보고 결과  | 비교 기준                    |
+| ----------------------- | ---------- | ---------------------------- |
+| 성능                    | 8.5% 향상  | IP-stride                    |
+| 성능                    | 3.5% 향상  | IPCP                         |
+| 메모리 계층 동적 에너지 | 33.6% 감소 | IPCP                         |
+| 추가 저장 공간          | 2.55 KB    | Berti의 메타데이터 저장 비용 |
+
+IPCP는 **Instruction Pointer Classifier-based Prefetching**으로, IP의 접근 패턴을 분류하는 비교 기법이다. 에너지 감소는 CPU 전체 전력이나 시스템 전체 소비전력이 아니라 **캐시와 메모리 계층의 동적 에너지**에 관한 결과다. 저장 공간 역시 회로 전체 면적과 같지 않다. [저자 프로젝트 페이지](https://webdiis.unizar.es/~chus/pubs/berti/berti.html)
+
+### 재현 자료와 적용 범위
+
+[공개 artifact](https://github.com/agusnt/Berti-Artifact)는 기본 실행으로 SPEC CPU2017 single-thread의 일부 성능·정확도 결과를 재현하도록 구성되어 있다. GAP·CloudSuite·다중 코어까지 포함한 전체 평가와 기본 실행 범위는 구분해야 한다. 이 리뷰에서는 시뮬레이션을 실행하지 않았다.
+
+### Local이 언제나 이기는 것은 아니다
+
+CactuBSSN에서는 많은 IP가 뒤섞여 실행되어 작은 per-IP history·delta table에 부담을 준다. 논문은 이를 global pattern이 유리할 수 있는 사례로 설명한다. [원문 §IV-C](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=8)
+
+이 결과를 실제 설계에 적용한다면 평균 speedup 외에도 동시에 추적할 IP 수, 테이블 충돌과 교체, 메모리 혼잡을 살펴봐야 한다. 이는 리뷰에서 제안하는 검토 관점이며, 모든 워크로드에서 같은 임계값이 최적이라는 결론은 아니다.
+
+## Summary
+
+Berti를 이해하는 핵심은 **“다음 주소”뿐 아니라 “얼마나 일찍 요청할 주소인가”를 함께 학습한다**는 점이다. 주소 차이는 수치 하나지만, 어떤 명령어의 이력에서 배웠는지와 얼마의 fetch latency를 숨겨야 하는지에 따라 의미가 달라진다.
+
+앞서 다룬 [CLIP 리뷰](/posts/clip-load-criticality-prefetching-review/)와 연결하면 역할이 구분된다. Berti를 읽을 때에는 timely·accurate한 후보를 어떻게 만드는지에 집중하고, CLIP을 읽을 때에는 혼잡한 시스템에서 어떤 후보가 실행을 막는 기다림을 줄일지에 집중하면 된다. 주소 예측의 품질과 공유 자원 배분의 품질을 함께 평가해야 한다는 설계 관점으로 이어진다.
+
+## Reference
+
+1. [Berti 저자 프로젝트 페이지](https://webdiis.unizar.es/~chus/pubs/berti/berti.html) — 출판 정보, 공개 자료, 결과 요약.
+2. [공개 논문 PDF](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf) — §III 설계, Figure 5 구조, §IV, Figures 8–10 성능·정확도, Figure 15 동적 에너지 평가.
+3. [DOI: 10.1109/MICRO56248.2022.00072](https://doi.org/10.1109/MICRO56248.2022.00072).
+4. [MICRO 2022 저자 발표 슬라이드](https://webdiis.unizar.es/~agusnt/PDF/22/22_MICRO_Beamer.pdf) — local delta·timeliness·학습 과정 설명.
+
+5. [Berti-Artifact](https://github.com/agusnt/Berti-Artifact) — 재현 코드와 기본 평가 범위.
