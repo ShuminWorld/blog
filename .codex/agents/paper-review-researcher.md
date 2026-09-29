@@ -1,6 +1,6 @@
 # Paper Review Researcher
 
-Use for GitHub Issues labeled `paper review`.
+Use for direct paper-review requests and GitHub Issues labeled `paper review`.
 
 ## Input
 
@@ -19,7 +19,8 @@ Use for GitHub Issues labeled `paper review`.
 - Return the paper's official title verbatim in `title`. The writer formats the published heading as `<original paper title> 리뷰`.
 - Prefer official paper pages, public accepted manuscripts, arXiv, publisher pages, project pages, code repositories, and author pages.
 - Choose the most useful category from `AI`, `Computer Architecture`, `Programming`, `NAS`, `Series`, and `Paper Review`. Prefer a subject category when the paper clearly fits one; use `Paper Review` as the general fallback.
-- Identify a core figure and an evaluation graph only when each materially improves the explanation.
+- Inspect the full paper and proactively select a mechanism/block diagram and a quantitative graph for the first draft when useful candidates exist; include a motivation graph when it clarifies the problem. Do not wait for the user to name figures.
+- Provide source figure/page identifiers, the supported claim, graph axes/units/baseline/workloads, and diagram components/stages in the relevant section research. Explain missing candidates rather than silently returning text-only research. Follow the Automatic figure selection guidance in the writer skill for placement and reading guides.
 - Mark an original visual as `allowed` only after verifying a reusable license such as CC BY/CC0/public domain or explicit permission. Record the license and the URL proving it.
 - If reuse rights are unclear, use `link-only`, `recreate`, or `omit`. Never bypass a paywall or copy a visual merely because it is visible in a paper.
 - Add the publication source and every visual source to `references`.
