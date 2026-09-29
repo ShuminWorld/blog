@@ -28,16 +28,16 @@ Codex App에서 이 저장소를 다룰 때 프로젝트 실제 위치는 WSL �
 
 포스트 스키마는 `src/content.config.ts`가 기준입니다.
 
-| 필드          | 상태             | 설명                                                                                           |
-| ------------- | ---------------- | ---------------------------------------------------------------------------------------------- |
-| `title`       | 필수             | 포스트 제목                                                                                    |
-| `date`        | 필수             | 날짜, `z.coerce.date()`로 파싱                                                                 |
-| `description` | 필수             | SEO와 카드 설명                                                                                |
-| `tags`        | 필수 기본값 있음 | 배열, 기본값 `[]`                                                                              |
+| 필드          | 상태             | 설명                                                                          |
+| ------------- | ---------------- | ----------------------------------------------------------------------------- |
+| `title`       | 필수             | 포스트 제목                                                                   |
+| `date`        | 필수             | 날짜, `z.coerce.date()`로 파싱                                                |
+| `description` | 필수             | SEO와 카드 설명                                                               |
+| `tags`        | 필수 기본값 있음 | 배열, 기본값 `[]`                                                             |
 | `category`    | 선택             | `AI`, `Computer Architecture`, `Programming`, `NAS`, `Series`, `Paper Review` |
-| `subcategory` | 선택             | Playground 하위 분류에 사용                                                                    |
-| `draft`       | 선택 기본값 있음 | `true`면 공개 목록과 정적 경로에서 제외                                                        |
-| `cover`       | 선택             | OG 이미지 후보                                                                                 |
+| `subcategory` | 선택             | Playground 하위 분류에 사용                                                   |
+| `draft`       | 선택 기본값 있음 | `true`면 공개 목록과 정적 경로에서 제외                                       |
+| `cover`       | 선택             | OG 이미지 후보                                                                |
 
 ## 페이지 동작
 
@@ -81,7 +81,8 @@ Codex App에서 이 저장소를 다룰 때 프로젝트 실제 위치는 WSL �
 - 비공개 글은 `PRIVATE_POSTS_DB` D1 binding의 `private_posts` 테이블에 저장되며 `category`로 분류합니다.
 - 기본 카테고리는 `회고록`이고 작성 선택지는 `회고록`, `부동산`, `연구 자료`입니다. 목록 카테고리는 저장된 글에서 생성됩니다.
 - `/admin`은 Markdown 원문과 실시간 미리보기로 새 글 작성을 지원하며 `POST /api/private/posts`로 D1에 저장합니다.
-- 기존 글 수정과 삭제는 아직 제공하지 않습니다.
+- 관리자 UI의 기존 글 수정과 삭제는 아직 제공하지 않습니다. 승인된 수동 importer는 기존 본문 SHA-256을 확인하는 조건부 교체를 지원합니다.
+- `content_format=html` 문서는 원본 CSS를 유지하는 격리 iframe에서 표시하며, 원본 스크립트는 제거하고 검색·분류 기능만 앱에서 제공합니다.
 - `/api/private/*`는 `Cf-Access-Jwt-Assertion` JWT의 RS256 서명, issuer, audience, exp/nbf,
   `email` claim을 검증합니다.
 - `ADMIN_EMAIL`과 JWT 로그인 이메일이 일치해야 요청을 처리합니다.

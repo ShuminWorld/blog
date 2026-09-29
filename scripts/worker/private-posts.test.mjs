@@ -111,7 +111,8 @@ function createWriteDbMock() {
           if (sql.includes('INSERT INTO private_posts')) {
             return {
               async run() {
-                const [slug, title, category, description, content, authorEmail] = values;
+                const [slug, title, category, description, content, contentFormat, authorEmail] =
+                  values;
                 inserted = {
                   id: 7,
                   slug,
@@ -119,6 +120,7 @@ function createWriteDbMock() {
                   category,
                   description,
                   content,
+                  content_format: contentFormat,
                   created_at: '2026-09-17T00:00:00.000Z',
                   updated_at: '2026-09-17T00:00:00.000Z',
                   author_email: authorEmail,
@@ -199,6 +201,7 @@ test('private API verifies Access JWT issuer, audience, signature, and admin ema
   assert.equal(payload.posts.length, 1);
   assert.equal(payload.posts[0].slug, 'private-note');
   assert.equal(payload.posts[0].category, 'Memo');
+  assert.equal(payload.posts[0].contentFormat, 'markdown');
   assert.equal(db.calls.length, 1);
 });
 
@@ -276,6 +279,47 @@ test('private API creates a Markdown post with the verified admin identity', asy
   assert.equal(payload.post.content, '# 오늘의 기록\n\n본문입니다.');
   assert.equal(payload.post.authorEmail, adminEmail);
   assert.equal(db.calls.length, 2);
+});
+
+
+test('private API rejects HTML content format through authenticated web creation', async () => {
+  const issuer = 'https://team.cloudflareaccess.com';
+  const audience = 'access-audience-tag';
+  const adminEmail = 'admin@example.com';
+  const { jwt, jwk } = await createAccessJwt({ issuer, audience, email: adminEmail });
+  const db = createWriteDbMock();
+
+  globalThis.fetch = async () => Response.json({ keys: [jwk] });
+
+  const response = await handlePrivatePosts(
+    new Request('https://example.com/api/private/posts', {
+      method: 'POST',
+      headers: {
+        'Cf-Access-Jwt-Assertion': jwt,
+        'content-type': 'application/json',
+        origin: 'https://example.com',
+      },
+      body: JSON.stringify({
+        slug: 'html-through-api',
+        title: 'HTML through API',
+        category: 'Memo',
+        description: 'Blocked',
+        content: '<article>Blocked</article>',
+        contentFormat: 'html',
+      }),
+    }),
+    {
+      PRIVATE_POSTS_DB: db,
+      CF_ACCESS_ISSUER: issuer,
+      CF_ACCESS_AUD: audience,
+      ADMIN_EMAIL: adminEmail,
+    }
+  );
+  const payload = await response.json();
+
+  assert.equal(response.status, 400);
+  assert.equal(payload.error, 'Content format must be markdown');
+  assert.equal(db.calls.length, 0);
 });
 
 test('private API rejects cross-origin post creation before D1 access', async () => {
@@ -379,21 +423,34 @@ test('private post migrations seed memoir and real estate examples without dupli
     new URL('../../migrations/0002_example_private_posts.sql', import.meta.url),
     'utf8'
   );
+  const formatMigration = await readFile(
+    new URL('../../migrations/0003_private_post_format.sql', import.meta.url),
+    'utf8'
+  );
   const db = new DatabaseSync(':memory:');
 
   try {
     db.exec(schema);
+    db.exec(formatMigration);
     db.exec(examples);
     db.exec(examples);
 
     const posts = db
-      .prepare('SELECT slug, category FROM private_posts ORDER BY slug')
+      .prepare('SELECT slug, category, content_format FROM private_posts ORDER BY slug')
       .all()
-      .map(({ slug, category }) => ({ slug, category }));
+      .map(({ slug, category, content_format }) => ({ slug, category, content_format }));
 
     assert.deepEqual(posts, [
-      { slug: 'example-real-estate-home-search-criteria', category: '부동산' },
-      { slug: 'example-retrospective-blog-renewal', category: '회고록' },
+      {
+        slug: 'example-real-estate-home-search-criteria',
+        category: '부동산',
+        content_format: 'markdown',
+      },
+      {
+        slug: 'example-retrospective-blog-renewal',
+        category: '회고록',
+        content_format: 'markdown',
+      },
     ]);
   } finally {
     db.close();

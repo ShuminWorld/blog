@@ -9,10 +9,11 @@ const MAX_PRIVATE_SLUG_LENGTH = 160;
 const MAX_PRIVATE_TITLE_LENGTH = 200;
 const MAX_PRIVATE_DESCRIPTION_LENGTH = 500;
 const MAX_PRIVATE_CONTENT_LENGTH = 200_000;
+const PRIVATE_CONTENT_FORMATS = new Set(['markdown', 'html']);
 const PRIVATE_POST_SELECT =
-  'id, slug, title, category, description, content, created_at, updated_at, author_email';
+  "id, slug, title, category, description, content, COALESCE(content_format, 'markdown') AS content_format, created_at, updated_at, author_email";
 const PRIVATE_POST_LIST_SELECT =
-  'id, slug, title, category, description, created_at, updated_at, author_email';
+  "id, slug, title, category, description, COALESCE(content_format, 'markdown') AS content_format, created_at, updated_at, author_email";
 const DEFAULT_PRIVATE_CATEGORY = '회고록';
 
 function json(body, init = {}) {
@@ -205,6 +206,14 @@ function normalizePrivateText(value) {
   return typeof value === 'string' ? value.trim() : '';
 }
 
+function normalizePrivateContentFormat(value) {
+  if (value === undefined) return 'markdown';
+  if (typeof value !== 'string') return null;
+
+  const contentFormat = value.trim().toLowerCase();
+  return PRIVATE_CONTENT_FORMATS.has(contentFormat) ? contentFormat : null;
+}
+
 function validatePrivatePostInput(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return { error: 'Invalid request body' };
@@ -215,6 +224,7 @@ function validatePrivatePostInput(value) {
   const category = normalizePrivateCategory(value.category);
   const description = normalizePrivateText(value.description);
   const content = normalizePrivateText(value.content);
+  const contentFormat = normalizePrivateContentFormat(value.contentFormat);
 
   if (
     !slug ||
@@ -234,7 +244,9 @@ function validatePrivatePostInput(value) {
     return { error: `Content must be between 1 and ${MAX_PRIVATE_CONTENT_LENGTH} characters` };
   }
 
-  return { post: { slug, title, category, description, content } };
+  if (contentFormat !== 'markdown') return { error: 'Content format must be markdown' };
+
+  return { post: { slug, title, category, description, content, contentFormat } };
 }
 
 function privatePostPublicShape(row) {
@@ -245,6 +257,7 @@ function privatePostPublicShape(row) {
     category: row.category ?? DEFAULT_PRIVATE_CATEGORY,
     description: row.description,
     content: row.content,
+    contentFormat: row.content_format ?? 'markdown',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     authorEmail: row.author_email,
@@ -258,6 +271,7 @@ function privatePostListShape(row) {
     title: row.title,
     category: row.category ?? DEFAULT_PRIVATE_CATEGORY,
     description: row.description,
+    contentFormat: row.content_format ?? 'markdown',
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     authorEmail: row.author_email,
@@ -332,10 +346,18 @@ async function createPrivatePost(request, env, authorEmail) {
   let result;
   try {
     result = await env.PRIVATE_POSTS_DB.prepare(
-      `INSERT INTO private_posts (slug, title, category, description, content, author_email)
-       VALUES (?, ?, ?, ?, ?, ?)`
+      `INSERT INTO private_posts (slug, title, category, description, content, content_format, author_email)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`
     )
-      .bind(post.slug, post.title, post.category, post.description, post.content, authorEmail)
+      .bind(
+        post.slug,
+        post.title,
+        post.category,
+        post.description,
+        post.content,
+        post.contentFormat,
+        authorEmail
+      )
       .run();
   } catch (error) {
     if (String(error?.message ?? error).includes('UNIQUE constraint failed')) {

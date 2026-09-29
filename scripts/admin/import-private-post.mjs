@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -5,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 const MAX_GZIP_OUTPUT_BYTES = 1024 * 1024;
 const MAX_ENCODED_BYTES = 2 * 1024 * 1024;
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const CONTENT_FORMATS = new Set(['markdown', 'html']);
 const DEFAULT_WRANGLER_PATH = new URL('../../wrangler.toml', import.meta.url);
 
 export class ImportError extends Error {
@@ -53,6 +55,8 @@ export function validatePayload(payload) {
     category: requireString(payload.category, 'category', 80),
     description: requireString(payload.description, 'description', 500),
     content: requireString(payload.content, 'content', 200_000),
+    contentFormat: normalizeContentFormat(payload.contentFormat),
+    expectedContentSha256: normalizeExpectedSha256(payload.expectedContentSha256),
   };
 
   if (!SLUG_PATTERN.test(normalized.slug)) {
@@ -98,12 +102,22 @@ export async function importPrivatePost({
     accountId,
   )}/d1/database/${encodeURIComponent(databaseId)}/query`;
 
+  if (normalizedPayload.expectedContentSha256) {
+    return updateExistingPrivatePost({
+      endpoint,
+      apiToken,
+      fetchImpl,
+      payload: normalizedPayload,
+      adminEmail,
+    });
+  }
+
   const insertResult = await d1Query({
     endpoint,
     apiToken,
     fetchImpl,
-    sql: `INSERT INTO private_posts (slug, title, category, description, content, author_email)
-VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+    sql: `INSERT INTO private_posts (slug, title, category, description, content, content_format, author_email)
+VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
 ON CONFLICT(slug) DO NOTHING
 RETURNING id`,
     params: [
@@ -112,6 +126,7 @@ RETURNING id`,
       normalizedPayload.category,
       normalizedPayload.description,
       normalizedPayload.content,
+      normalizedPayload.contentFormat,
       adminEmail,
     ],
   });
@@ -164,6 +179,38 @@ function requireString(value, fieldName, maxLength) {
   return value;
 }
 
+function normalizeContentFormat(value) {
+  if (value === undefined) return 'markdown';
+  if (typeof value !== 'string') {
+    throw new ImportError('Import payload contentFormat is invalid.');
+  }
+
+  const contentFormat = value.trim().toLowerCase();
+  if (!CONTENT_FORMATS.has(contentFormat)) {
+    throw new ImportError('Import payload contentFormat is invalid.');
+  }
+
+  return contentFormat;
+}
+
+function normalizeExpectedSha256(value) {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string') {
+    throw new ImportError('Import payload expectedContentSha256 is invalid.');
+  }
+
+  const normalized = value.trim().toLowerCase();
+  if (!/^[a-f0-9]{64}$/.test(normalized)) {
+    throw new ImportError('Import payload expectedContentSha256 is invalid.');
+  }
+
+  return normalized;
+}
+
+function contentSha256(content) {
+  return createHash('sha256').update(content, 'utf8').digest('hex');
+}
+
 function extractTomlString(toml, key) {
   const escapedKey = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const match = toml.match(new RegExp(`^\\s*${escapedKey}\\s*=\\s*(['"])(.*?)\\1\\s*$`, 'm'));
@@ -175,7 +222,7 @@ async function fetchStoredPost({ endpoint, apiToken, fetchImpl, slug }) {
     endpoint,
     apiToken,
     fetchImpl,
-    sql: `SELECT id, slug, title, category, description, content, author_email
+    sql: `SELECT id, slug, title, category, description, content, content_format, author_email
 FROM private_posts
 WHERE slug = ?1
 LIMIT 1`,
@@ -188,6 +235,72 @@ LIMIT 1`,
   }
 
   return stored;
+}
+
+async function updateExistingPrivatePost({ endpoint, apiToken, fetchImpl, payload, adminEmail }) {
+  const existing = await fetchStoredPost({
+    endpoint,
+    apiToken,
+    fetchImpl,
+    slug: payload.slug,
+  });
+
+  if (storedPostMatches({ stored: existing, payload, adminEmail })) {
+    return { id: existing.id, status: 'verified' };
+  }
+
+  if (existing.author_email !== adminEmail) {
+    throw new ImportError('Existing private post metadata differs; refusing to overwrite.');
+  }
+
+  if (contentSha256(existing.content) !== payload.expectedContentSha256) {
+    throw new ImportError('Existing private post content hash differs; refusing to overwrite.');
+  }
+
+  const existingFormat = existing.content_format ?? 'markdown';
+  const updateResult = await d1Query({
+    endpoint,
+    apiToken,
+    fetchImpl,
+    sql: `UPDATE private_posts
+SET title = ?1,
+    category = ?2,
+    description = ?3,
+    content = ?4,
+    content_format = ?5,
+    updated_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+WHERE id = ?6
+  AND content = ?7
+  AND content_format = ?8
+  AND author_email = ?9
+RETURNING id`,
+    params: [
+      payload.title,
+      payload.category,
+      payload.description,
+      payload.content,
+      payload.contentFormat,
+      existing.id,
+      existing.content,
+      existingFormat,
+      adminEmail,
+    ],
+  });
+
+  const updatedRow = rowsFromD1Result(updateResult)[0];
+  if (!updatedRow) {
+    throw new ImportError('Existing private post changed during import; refusing to overwrite.');
+  }
+
+  const stored = await fetchStoredPost({
+    endpoint,
+    apiToken,
+    fetchImpl,
+    slug: payload.slug,
+  });
+  assertStoredPostMatches({ stored, payload, adminEmail });
+
+  return { id: stored.id, status: 'updated' };
 }
 
 async function d1Query({ endpoint, apiToken, fetchImpl, sql, params }) {
@@ -240,15 +353,20 @@ function rowsFromD1Result(body) {
 }
 
 function assertStoredPostMatches({ stored, payload, adminEmail }) {
+  if (!storedPostMatches({ stored, payload, adminEmail })) {
+    throw new ImportError('Existing private post differs; refusing to overwrite.');
+  }
+}
+
+function storedPostMatches({ stored, payload, adminEmail }) {
   for (const field of ['slug', 'title', 'category', 'description', 'content']) {
-    if (stored[field] !== payload[field]) {
-      throw new ImportError('Existing private post differs; refusing to overwrite.');
-    }
+    if (stored[field] !== payload[field]) return false;
   }
 
-  if (stored.author_email !== adminEmail) {
-    throw new ImportError('Existing private post metadata differs; refusing to overwrite.');
-  }
+  if ((stored.content_format ?? 'markdown') !== payload.contentFormat) return false;
+  if (stored.author_email !== adminEmail) return false;
+
+  return true;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

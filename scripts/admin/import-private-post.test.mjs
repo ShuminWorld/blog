@@ -50,6 +50,7 @@ test('importPrivatePost uses bound params and verifies inserted content', async 
     payload.category,
     payload.description,
     payload.content,
+    'markdown',
     'owner@example.com',
   ]);
   assert.deepEqual(calls[1].params, [payload.slug]);
@@ -74,6 +75,142 @@ test('importPrivatePost treats an identical existing row as idempotent success',
   });
 
   assert.deepEqual(result, { id: 7, status: 'verified' });
+});
+
+
+test('validatePayload defaults to markdown content format', () => {
+  assert.equal(validatePayload(payload).contentFormat, 'markdown');
+});
+
+test('importPrivatePost imports HTML content with explicit private content format', async () => {
+  const htmlPayload = {
+    ...payload,
+    content: '<article><h1>Private</h1></article>',
+    contentFormat: 'html',
+  };
+  const calls = [];
+  const fetchImpl = async (_url, init) => {
+    calls.push(JSON.parse(init.body));
+    return calls.length === 1
+      ? d1Response([{ id: 44 }])
+      : d1Response([
+          {
+            id: 44,
+            ...htmlPayload,
+            content_format: 'html',
+            author_email: 'owner@example.com',
+          },
+        ]);
+  };
+
+  const result = await importPrivatePost({
+    payload: htmlPayload,
+    apiToken: 'token',
+    accountId: 'account',
+    databaseId: 'db-123',
+    adminEmail: 'owner@example.com',
+    fetchImpl,
+  });
+
+  assert.deepEqual(result, { id: 44, status: 'imported' });
+  assert.equal(calls[0].params[5], 'html');
+});
+
+test('importPrivatePost updates only when expected content hash matches existing content', async () => {
+  const existingContent = '# Old private draft';
+  const expectedContentSha256 = await sha256(existingContent);
+  const nextPayload = {
+    ...payload,
+    content: '<article><h1>New private draft</h1></article>',
+    contentFormat: 'html',
+    expectedContentSha256,
+  };
+  const calls = [];
+  const fetchImpl = async (_url, init) => {
+    const call = JSON.parse(init.body);
+    calls.push(call);
+    if (calls.length === 1) {
+      return d1Response([
+        {
+          id: 7,
+          ...payload,
+          content: existingContent,
+          content_format: 'markdown',
+          author_email: 'owner@example.com',
+        },
+      ]);
+    }
+    if (calls.length === 2) return d1Response([{ id: 7 }]);
+    return d1Response([
+      {
+        id: 7,
+        ...nextPayload,
+        content_format: 'html',
+        author_email: 'owner@example.com',
+      },
+    ]);
+  };
+
+  const result = await importPrivatePost({
+    payload: nextPayload,
+    apiToken: 'token',
+    accountId: 'account',
+    databaseId: 'db-123',
+    adminEmail: 'owner@example.com',
+    fetchImpl,
+  });
+
+  assert.deepEqual(result, { id: 7, status: 'updated' });
+  assert.match(calls[1].sql, /UPDATE private_posts/);
+  assert.deepEqual(calls[1].params, [
+    nextPayload.title,
+    nextPayload.category,
+    nextPayload.description,
+    nextPayload.content,
+    'html',
+    7,
+    existingContent,
+    'markdown',
+    'owner@example.com',
+  ]);
+});
+
+test('importPrivatePost leaves mismatched CAS content unchanged', async () => {
+  const calls = [];
+  const fetchImpl = async (_url, init) => {
+    const call = JSON.parse(init.body);
+    calls.push(call);
+    return d1Response([
+      {
+        id: 7,
+        ...payload,
+        content: '# Unexpected existing draft',
+        content_format: 'markdown',
+        author_email: 'owner@example.com',
+      },
+    ]);
+  };
+
+  await assert.rejects(
+    () =>
+      importPrivatePost({
+        payload: {
+          ...payload,
+          content: '<article>New</article>',
+          contentFormat: 'html',
+          expectedContentSha256: '0'.repeat(64),
+        },
+        apiToken: 'token',
+        accountId: 'account',
+        databaseId: 'db-123',
+        adminEmail: 'owner@example.com',
+        fetchImpl,
+      }),
+    /content hash differs/,
+  );
+
+  assert.equal(calls.length, 1);
+  assert.equal(calls.some((call) => /UPDATE private_posts/.test(call.sql)), false);
 });
 
 test('importPrivatePost refuses to overwrite an existing different row', async () => {
@@ -143,6 +280,11 @@ test('runImport sanitizes unauthorized API failures and logs no payload data', a
 test('decodePayload and validatePayload reject invalid payloads', () => {
   assert.throws(() => decodePayload('not gzip'), /could not be decoded/);
   assert.throws(() => validatePayload({ ...payload, slug: 'Bad-Slug' }), /slug is invalid/);
+  assert.throws(() => validatePayload({ ...payload, contentFormat: 'javascript' }), /contentFormat is invalid/);
+  assert.throws(
+    () => validatePayload({ ...payload, expectedContentSha256: 'abc' }),
+    /expectedContentSha256 is invalid/,
+  );
   assert.throws(
     () => validatePayload({ ...payload, content: 'x'.repeat(200_001) }),
     /content is too long/,
@@ -169,4 +311,9 @@ function d1Response(results) {
       ],
     }),
   };
+}
+async function sha256(value) {
+  const bytes = new TextEncoder().encode(value);
+  const hash = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(hash)].map((byte) => byte.toString(16).padStart(2, '0')).join('');
 }

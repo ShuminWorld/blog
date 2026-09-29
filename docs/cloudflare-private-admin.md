@@ -80,11 +80,11 @@ Access 정책에는 관리자 이메일만 허용합니다. API도 JWT를 직접
 
 Worker 환경 변수는 `wrangler.toml`의 `[vars]`에 설정되어 있습니다.
 
-| 이름               | 값                                                            |
-| ------------------ | ------------------------------------------------------------- |
-| `CF_ACCESS_ISSUER` | `https://shumin-private.cloudflareaccess.com`                  |
-| `CF_ACCESS_AUD`    | Access application audience tag                               |
-| `ADMIN_EMAIL`      | Access 정책에서 허용한 관리자 이메일                          |
+| 이름               | 값                                            |
+| ------------------ | --------------------------------------------- |
+| `CF_ACCESS_ISSUER` | `https://shumin-private.cloudflareaccess.com` |
+| `CF_ACCESS_AUD`    | Access application audience tag               |
+| `ADMIN_EMAIL`      | Access 정책에서 허용한 관리자 이메일          |
 
 이 값들은 암호나 API 자격 증명이 아니라 JWT 검증 대상 식별값입니다. Cloudflare API token과
 account ID 같은 배포 자격 증명은 계속 GitHub Secrets에만 저장합니다.
@@ -131,17 +131,17 @@ npm run build
 
 ## 비공개 자료 가져오기
 
-HTML 문헌 자료는 로컬에서 안전한 Markdown으로 변환한 뒤 D1에 저장한다. 본문, 원본 파일,
+HTML 문헌 자료는 `contentFormat: html`로 원본 레이아웃을 보존하여 D1에 저장한다. 기본 형식은 Markdown이다. 본문, 원본 파일,
 운영 데이터 SQL을 Git·공개 assets·migration·Actions artifact에 넣지 않는다.
-`.codex-remote-attachments/`와 `.tmp/`는 Git에서 제외된다. 원본 HTML의 스크립트는 실행하거나 admin에 삽입하지 않는다.
+`.codex-remote-attachments/`와 `.tmp/`는 Git에서 제외된다. 원본 HTML의 스크립트는 제거하며 admin DOM에 직접 삽입하지 않는다. HTML은 same-origin 권한이 없는 sandbox iframe과 제한적인 CSP로 격리한다. 검색·분류·초기화는 앱에서 제공하는 제한된 스크립트로 동작한다.
 
 운영 Access 세션이나 로컬 Cloudflare 로그인이 없을 때는 수동 전용
 `.github/workflows/import-private-post.yml`을 사용할 수 있다.
 
-1. 로컬에서 `{slug, title, category, description, content}` JSON을 준비하고 출처·누락 여부를 확인한다.
+1. 로컬에서 `{slug, title, category, description, content, contentFormat}` JSON을 준비하고 출처·누락 여부를 확인한다.
 2. JSON을 gzip 후 base64로 인코딩하여 임시 GitHub Actions Secret `PRIVATE_POST_IMPORT_GZIP_BASE64`에 저장한다. Workflow input이나 명령행 인수로 본문을 전달하지 않는다.
 3. main에서 `Import private admin post`를 수동 실행한다. 기존 Cloudflare 배포 Secrets로 D1에 parameterized INSERT를 실행한다.
-4. 스크립트는 저장된 본문과 메타데이터를 읽어 일치 여부를 확인한다. 동일 slug의 동일 내용은 재시도 가능하며, 다른 내용은 덮어쓰지 않고 실패한다.
+4. 스크립트는 저장된 본문과 메타데이터를 읽어 일치 여부를 확인한다. 동일 slug의 동일 내용은 재시도 가능하며, 다른 내용은 기본적으로 덮어쓰지 않고 실패한다. 명시적 교체 시 `expectedContentSha256`에 기존 본문의 SHA-256을 제공하며, 작성자와 기존 본문이 일치할 때만 조건부 UPDATE를 수행한다.
 5. 성공 또는 실패 확인 후 임시 Secret을 삭제한다. 로그에는 본문·제목·토큰·원시 API 오류를 출력하지 않는다.
 
 이 workflow는 공개 페이지 배포와 별개다. 글 내용은 D1에만 남으며, 인증·관리자 이메일 확인과
