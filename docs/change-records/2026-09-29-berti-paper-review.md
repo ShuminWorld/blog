@@ -33,3 +33,10 @@ Berti 논문을 읽고 한국어 리뷰와 PR을 작성한다. Publication 목�
 - 원본 재배포 권한은 확인되지 않았으므로 그림에는 재구성 및 발췌 범위를 명시한다.
 - 변경 파일: 리뷰 MDX, BertiReviewFigure.astro, 이 기록. 장기 운영 규칙 변경 없음.
 - 검증: 콘텐츠·출처 검사 통과, npm test 67개 통과. npm run lint와 npm run build 통과. Edge 1440px·390px 및 다크 모드에서 그림 3개, 가로 넘침 없음, 클라이언트 실행 오류 없음 확인. 그래프의 정확한 값과 비교 기준, 설계 경로는 연구 agent 대조 및 시각 검토를 거쳤다.
+## 후속 요청: Cycle별 동작 예시
+
+- 설명용 cycle 표 두 개를 추가했다. 첫 표는 demand miss의 latency 측정과 timely delta 학습, 두 번째는 워밍업 후 prefetch 발행·fill·demand hit 피드백을 설명한다.
+- 30-cycle 지연, 같은 IP의 접근, history 유지, 변환 성공 등의 가정을 명시했다. 실제 RTL 타이밍이나 실험 trace가 아니며 표의 두 구간은 별도 장면이다.
+- 학습 시점 70과 demand 시점 40을 구분했다. 한 번의 관찰만으로 발행하지 않으며, +6의 경계 사례와 다른 delta 후보는 별도 취급한다.
+- 변경 파일: 리뷰 MDX와 이 기록. 컴포넌트 및 장기 운영 규칙 변경 없음.
+- 검증: 연구 agent의 논리·사실 검토, 콘텐츠 안전성·출처 검사, npm test 67개, npm run lint, npm run build 모두 통과.
