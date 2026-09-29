@@ -47,3 +47,10 @@ Berti 논문을 읽고 한국어 리뷰와 PR을 작성한다. Publication 목�
 - ImageCaption의 그림별 maxWidth(34rem/36rem)와 expandable을 사용한다. 원본 speedup 배율 및 energy 축·범례에 맞게 본문을 수정하고 cycle별 예시는 유지했다.
 - 사용하지 않는 BertiReviewFigure 컴포넌트 및 등록을 제거했다. 이미지 네 개, 리뷰, component map, allowlist와 이 기록이 변경 대상이다. 공통 skill 및 장기 운영 규칙은 변경하지 않는다.
 - 검증: 추출본 네 개의 원본 캡션·범례·축·그림 경계를 직접 확인했다. 콘텐츠·메타데이터·이미지·출처 검사, npm test 67개, npm run lint, npm run build 통과. Edge 1440px·390px·다크 모드에서 이미지 네 개 로드, 가로 넘침 없음, 확대 링크 모두 정상 확인. 데스크톱 표시 폭 544px/576px, 모바일 342px.
+## 후속 요청: Figure 6과 테이블 조회 설명
+
+- 원본 Fig. 6을 300 DPI로 추출해 Fig. 5 설명 뒤에 배치했다. 우측 coverage/status 라벨과 원본 캡션을 모두 보존했다.
+- History table의 set index·7-bit tag, fully associative delta table의 10-bit IP hash tag, 후보별 delta/coverage/status와 검색 counter를 설명했다.
+- History entry 번호를 delta table 인덱스로 사용하지 않고 같은 요청 IP를 기준으로 조회한다는 점을 +8 학습 예시에 연결했다.
+- 변경 파일: 리뷰 MDX, public/images/posts/berti/figure-6.png, 이 기록. 공통 컴포넌트·장기 운영 문서 변경 없음.
+- 검증: npm test 67개, npm run lint, npm run build, git diff --check 통과. Edge 1440px/390px에서 원본 이미지 로드·가로 넘침 없음·확대 링크 확인, 캡션과 라벨 시각 검토 통과.

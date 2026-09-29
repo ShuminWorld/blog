@@ -17,7 +17,7 @@ draft: false
 - 공개 본문: [저자 공개 PDF](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf)
 - 연구 자료: [저자 프로젝트 페이지](https://webdiis.unizar.es/~chus/pubs/berti/berti.html), [MICRO 발표 슬라이드](https://webdiis.unizar.es/~agusnt/PDF/22/22_MICRO_Beamer.pdf)
 
-Berti는 **같은 명령어의 접근 이력에서, 데이터를 제때 가져올 수 있는 주소 차이를 학습하는 L1 data prefetcher**다. 공개 논문과 발표 자료를 읽고 작성했으며, Fig. 5·8·10·15는 저자 공개 PDF에서 원본 그림과 캡션을 함께 발췌했다. 성능 실험은 직접 재현하지 않았다.
+Berti는 **같은 명령어의 접근 이력에서, 데이터를 제때 가져올 수 있는 주소 차이를 학습하는 L1 data prefetcher**다. 공개 논문과 발표 자료를 읽고 작성했으며, Fig. 5·6·8·10·15는 저자 공개 PDF에서 원본 그림과 캡션을 함께 발췌했다. 성능 실험은 직접 재현하지 않았다.
 
 ## Background
 
@@ -99,6 +99,31 @@ Source: Agustín Navarro-Torres et al., _Berti: an Accurate Local-Delta Data Pre
 2. **요청 발행 경로:** 현재 접근의 IP로 delta를 조회하고, 현재 VA에 선택한 delta를 더해 PQ에 넣는다. STLB에서 주소를 변환한 뒤 대상 캐시를 확인하며, 필요한 요청은 MSHR와 다음 캐시 계층으로 이어진다. STLB에서 변환을 찾지 못한 prefetch는 버린다.
 
 예를 들어 앞의 주소 예시에서 `+8`을 학습했다면, 다음 접근에서는 **그때의 현재 주소에 `+8`을 더해** 요청 후보를 만든다. History table은 과거를 설명하는 자료이고, delta table은 그 관찰을 다음 접근에 적용하기 위한 요약이다. 화살표는 정보와 요청의 이동을 뜻하며, 모든 블록을 매 접근마다 한 cycle 안에 직렬 실행한다는 뜻은 아니다.
+
+### Figure 6: 두 테이블은 어떤 정보를 저장하고 어떻게 조회하는가
+
+Fig. 5가 블록 사이의 연결을 보여준다면, **Fig. 6은 각 테이블의 entry 안에 무엇이 들어 있는지** 보여준다. 그림의 숫자는 entry 번호가 아니라 각 필드의 **비트 수**다.
+
+<ImageCaption
+  src="/images/posts/berti/figure-6.png"
+  alt="Figure 6. History table and Table of deltas entry formats and field widths."
+  caption="Figure 6. Original entry formats; numbers indicate bit widths. Click to enlarge."
+  maxWidth="36rem"
+  expandable
+/>
+
+Source: Agustín Navarro-Torres et al., _Berti: an Accurate Local-Delta Data Prefetcher_, MICRO 2022, [Figure 6](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=5). Cropped from the author-hosted PDF; figure content unchanged.
+
+| 구조            | Entry에 저장하는 필드                                                                      | 조회 방식                                                                               |
+| --------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| History table   | IP tag 7 bit, line address 24 bit, timestamp 16 bit                                        | IP로 8개 set 중 하나를 고르고, 해당 set의 16개 way에서 IP tag가 맞는 과거 접근들을 검색 |
+| Table of deltas | IP tag 10 bit, 검색 횟수 counter 4 bit, delta별로 delta 13 bit·coverage 4 bit·status 2 bit | IP를 해시한 10-bit tag로 16개 entry를 fully associative 검색                            |
+
+두 테이블의 **IP는 데이터 주소가 아니라 접근을 발생시킨 명령어의 주소**다. 같은 load 명령어가 데이터 100, 102, 104에 차례로 접근하더라도 IP는 같다. History의 7-bit tag는 인덱스에 사용한 비트를 제외한 IP의 하위 7비트이고, delta table의 10-bit tag는 IP 해시로 만든다. 두 tag를 서로 변환하거나 History entry 번호를 delta table의 인덱스로 사용하는 구조가 아니다.
+
+예를 들어 `IP_A`가 요구한 주소 108을 학습한다면, `IP_A`로 History를 검색해 충분히 일찍 접근했던 주소 100을 찾고 `108 − 100 = +8`을 계산한다. 이어 **같은 `IP_A`의 해시 tag로 delta table의 entry를 찾고, 그 안의 `+8`에 해당하는 coverage를 갱신**한다. 즉, IP는 학습 결과의 주인을 찾는 키이고, 과거 주소와 timestamp는 학습할 delta와 timeliness를 계산하는 자료다.
+
+History에는 같은 IP의 여러 과거 접근이 개별 entry로 들어간다. 반면 delta table의 한 entry에는 그 IP의 delta 후보를 최대 16개 보관한다. 그림에서 반복되는 `delta / coverage / status` 묶음이 이 후보 배열이다. 왼쪽의 `counter`는 History 검색 횟수, 각 후보의 `coverage`는 그 delta가 timely 후보로 발견된 횟수를 센다. Prefetch 발행 시에는 현재 접근의 IP로 delta table을 직접 조회하므로, 매번 History 검색을 먼저 수행하는 것은 아니다. [원문 §III-C](https://webdiis.unizar.es/~chus/pubs/2022_MICRO.pdf#page=6)
 
 ### Prefetch가 성공한 뒤에도 학습해야 한다
 
