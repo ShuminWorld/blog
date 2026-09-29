@@ -93,6 +93,7 @@ export async function importPrivatePost({
     throw new ImportError('Missing CF_ACCOUNT_ID.');
   }
 
+  const normalizedPayload = validatePayload(payload);
   const endpoint = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(
     accountId,
   )}/d1/database/${encodeURIComponent(databaseId)}/query`;
@@ -106,18 +107,23 @@ VALUES (?1, ?2, ?3, ?4, ?5, ?6)
 ON CONFLICT(slug) DO NOTHING
 RETURNING id`,
     params: [
-      payload.slug,
-      payload.title,
-      payload.category,
-      payload.description,
-      payload.content,
+      normalizedPayload.slug,
+      normalizedPayload.title,
+      normalizedPayload.category,
+      normalizedPayload.description,
+      normalizedPayload.content,
       adminEmail,
     ],
   });
 
   const insertedRow = rowsFromD1Result(insertResult)[0];
-  const stored = await fetchStoredPost({ endpoint, apiToken, fetchImpl, slug: payload.slug });
-  assertStoredPostMatches({ stored, payload, adminEmail });
+  const stored = await fetchStoredPost({
+    endpoint,
+    apiToken,
+    fetchImpl,
+    slug: normalizedPayload.slug,
+  });
+  assertStoredPostMatches({ stored, payload: normalizedPayload, adminEmail });
 
   return {
     id: stored.id ?? insertedRow?.id,
@@ -129,7 +135,7 @@ export async function runImport({
   env = process.env,
   fetchImpl = fetch,
   wranglerToml = readFileSync(DEFAULT_WRANGLER_PATH, 'utf8'),
-  log = (message) => process.stdout.write(`${message}` + '`n'),
+  log = (message) => process.stdout.write(`${message}\n`),
 } = {}) {
   const payload = decodePayload(env.PRIVATE_POST_IMPORT_GZIP_BASE64);
   const { databaseId, adminEmail } = readConfig(wranglerToml);
@@ -206,7 +212,7 @@ async function d1Query({ endpoint, apiToken, fetchImpl, sql, params }) {
     throw new ImportError('Cloudflare D1 returned an invalid response.');
   }
 
-  if (!response.ok || body?.success === false || hasFailedD1Result(body)) {
+  if (!response.ok || body?.success !== true || hasFailedD1Result(body)) {
     throw new ImportError('Cloudflare D1 request was rejected.');
   }
 
@@ -214,7 +220,7 @@ async function d1Query({ endpoint, apiToken, fetchImpl, sql, params }) {
 }
 
 function hasFailedD1Result(body) {
-  return Array.isArray(body?.result) && body.result.some((entry) => entry?.success === false);
+  return Array.isArray(body?.result) && body.result.some((entry) => entry?.success !== true);
 }
 
 function rowsFromD1Result(body) {
@@ -248,7 +254,7 @@ function assertStoredPostMatches({ stored, payload, adminEmail }) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   runImport().catch((error) => {
     const message = error instanceof ImportError ? error.message : 'Private post import failed.';
-    process.stderr.write(`${message}` + '`n');
+    process.stderr.write(`${message}\n`);
     process.exitCode = 1;
   });
 }
